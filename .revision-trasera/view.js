@@ -1,116 +1,417 @@
-function mountViewer(T) {
-  const container=document.getElementById('horizontes-ebox');
-  const stage=container.querySelector('.escena-ebox'), canvas=stage.querySelector('canvas');
-  const poster=stage.querySelector('img');
-  const select=container.querySelector('select'),help=container.querySelector('.ayuda-ebox');
+// Motor del visor: renderer, estudio, cámara con transiciones suaves entre vistas, piezas que se
+// pueden mostrar, ocultar, aislar y resaltar, selección con el puntero y captura PNG.
+// La interfaz (paneles, lista, atajos) vive en ui.js y se comunica con esto mediante la API devuelta.
+// El modo RGB (LED encendidos, halo y giro de las aspas) vive en rgb.js.
+function mountViewer(T, app) {
+  const stage = app.querySelector('.escena-ebox'), canvas = stage.querySelector('canvas');
   let renderer;
-  try {renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});}
-  catch(err) {
-    poster.hidden=false;canvas.hidden=true;
-    container.querySelector('.mandos-ebox').hidden=true;help.textContent='Vista renderizada del montaje. El modo interactivo necesita WebGL.';return;
-  }
-  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.0;renderer.setClearColor(0x000000,0);
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(24,1,1,6500);
-  const {root,pieces}=buildEbox(T);scene.add(root);
-  // A floating-point studio environment supplies broad gradients in reflective metal and glass.
-  const W=192,H=96,data=new Float32Array(W*H*4);
-  const boxes=[[-2.02,.65,.50,.59,4.8,[.95,.98,1.0]],[.65,.36,.38,.66,3.8,[1,.93,.86]],[2.68,.47,.19,.7,4.2,[.79,.90,1]],[-.25,1.19,1.1,.15,3.1,[1,1,1]]];
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const lon=(x/W-.5)*Math.PI*2,lat=(y/H-.5)*Math.PI;
-    const color=[.115+.08*Math.sin(lat),.126+.08*Math.sin(lat),.143+.08*Math.sin(lat)];
-    for(const [a,b,sw,sh,energy,hue] of boxes){
-      const delta=Math.atan2(Math.sin(lon-a),Math.cos(lon-a));
-      const light=energy*Math.exp(-Math.pow(delta/sw,6)-Math.pow((lat-b)/sh,6));
-      for(let i=0;i<3;i++)color[i]+=light*hue[i];
-    }
-    data.set([...color,1],(y*W+x)*4);
-  }
-  const env=new T.DataTexture(data,W,H,T.RGBAFormat,T.FloatType);env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;
-  const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(env).texture;pm.dispose();env.dispose();
-  scene.add(new T.HemisphereLight(0xf3f7ff,0x979080,.57));
-  function direct(x,y,z,color,energy){
-    const l=new T.DirectionalLight(color,energy);l.position.set(x,y,z);l.target.position.set(0,145,0);scene.add(l,l.target);return l;
-  }
-  const key=direct(330,510,540,0xfff5e9,1.75);key.castShadow=true;key.shadow.mapSize.set(1536,1536);
-  Object.assign(key.shadow.camera,{left:-278,right:278,top:275,bottom:-275,near:90,far:1180});
-  key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.50;key.shadow.bias=-.00018;
-  direct(-320,340,160,0xdce9ff,.98);direct(190,260,-430,0xe3edff,.85);
-  const shadeCanvas=document.createElement('canvas');shadeCanvas.width=256;shadeCanvas.height=256;
-  const ctx=shadeCanvas.getContext('2d'),img=ctx.createImageData(256,256);
-  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
-    const u=(x-128)/128,v=(y-128)/128;
-    const distance=Math.pow(Math.pow(Math.abs(u),4)+Math.pow(Math.abs(v),4),.25);
-    img.data[(y*256+x)*4+3]=Math.round(103*Math.exp(-Math.pow(distance/.76,5)));
-  }
-  ctx.putImageData(img,0,0);const shadow=new T.Mesh(new T.PlaneGeometry(538,439),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadeCanvas),transparent:true,depthWrite:false,toneMapped:false}));
-  shadow.rotation.x=-Math.PI/2;shadow.position.set(-5,-.3,-3);scene.add(shadow);
-  const views={
-    closed:{t:[0,155,0],a:.74,b:.237,f:463,w:480},
-    open:{t:[-13,158,10],a:.59,b:.12,f:386,w:458},
-    service:{t:[-9,157,-41],a:-2.96,b:.13,f:392,w:433},
-    gpu:{t:[-15,117,33],a:.28,b:-.88,f:219,w:350},
-    cooler:{t:[-49,211,49],a:1.06,b:.33,f:205,w:219}
-  };
-  let view='closed',yaw=0,elev=0,zoom=1,scheduled=false;
-  const target=new T.Vector3();
-  function draw(){
-    scheduled=false;const rect=stage.getBoundingClientRect();
-    if(!rect.width||!rect.height)return;
-    camera.aspect=rect.width/rect.height;
-    const p=views[view],h=Math.max(p.f,p.w/camera.aspect)/zoom,r=h/(2*Math.tan(Math.PI/15)); // half of 24 degrees
-    target.set(...p.t);
-    camera.position.set(target.x+r*Math.sin(yaw)*Math.cos(elev),target.y+r*Math.sin(elev),target.z+r*Math.cos(yaw)*Math.cos(elev));
-    camera.lookAt(target);camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(rect.width,rect.height,false);
-    renderer.render(scene,camera);
-  }
-  function requestDraw(){if(!scheduled){scheduled=true;requestAnimationFrame(draw);}}
-  function choose(id) {
-    if(!views[id])id='closed';view=id;select.value=id;
-    yaw=views[id].a;elev=views[id].b;zoom=1;
-    const isolated=id==='gpu'||id==='cooler';
-    for(const [key,g] of Object.entries(pieces))g.visible=isolated?key===id:true;
-    if(id==='open'){pieces.glassSide.visible=false;pieces.glassFront.visible=false;}
-    if(id==='service')pieces.service.visible=false;
-    poster.hidden=!(id==='closed'&&poster.hasAttribute('src'));
-    shadow.visible=!isolated;renderer.shadowMap.needsUpdate=true;requestDraw();
-  }
-  const limit=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
-  function save(){
-    const host=window.openai;if(typeof host?.setWidgetState==='function')host.setWidgetState({modelContent:{vista:select.selectedOptions[0].textContent},privateContent:{view,yaw,elev,zoom}}).catch(()=>{});
-  }
-  function restore(s){
-    const p=s?.privateContent;if(!p||!views[p.view])return;
-    choose(p.view);
-    if(Number.isFinite(p.yaw))yaw=p.yaw;if(Number.isFinite(p.elev))elev=limit(p.elev,-1.48,1.48);
-    if(Number.isFinite(p.zoom))zoom=limit(p.zoom,.55,3.8);
-    if(yaw!==views[view].a||elev!==views[view].b||zoom!==1)poster.hidden=true;
-    requestDraw();
-  }
-  choose('closed');restore(window.openai?.widgetState);
-  window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState));
-  select.addEventListener('change',()=>{choose(select.value);save();});
-  const pointers=new Map();let pinch=0;
-  const span=()=>{const [a,b]=Array.from(pointers.values());return Math.hypot(a.x-b.x,a.y-b.y);};
-  canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2)pinch=span();});
-  canvas.addEventListener('pointermove',e=>{
-    const p=pointers.get(e.pointerId);if(!p)return;
-    const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;poster.hidden=true;
-    if(pointers.size===2){const next=span();if(pinch>2&&next>2)zoom=limit(zoom*next/pinch,.55,3.8);pinch=next;}
-    else {yaw-=dx*.009;elev=limit(elev+dy*.008,-1.48,1.48);}requestDraw();
-  });
-  function up(e){if(pointers.delete(e.pointerId)){pinch=0;save();}}
-  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
-  let wheelTimer;
-  canvas.addEventListener('wheel',e=>{e.preventDefault();poster.hidden=true;zoom=limit(zoom*Math.exp(-e.deltaY*.00115),.55,3.8);requestDraw();clearTimeout(wheelTimer);wheelTimer=setTimeout(save,220);},{passive:false});
-  for(const b of container.querySelectorAll('[data-op]'))b.addEventListener('click',()=>{
-    poster.hidden=true;const op=b.dataset.op;if(op==='left')yaw-=Math.PI/8;else if(op==='right')yaw+=Math.PI/8;else zoom=limit(zoom*(op==='in'?1.2:1/1.2),.55,3.8);
-    requestDraw();save();
-  });
-  new ResizeObserver(requestDraw).observe(stage);
-}
+  try {
+    renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: 'high-performance'});
+  } catch (err) { return null; }
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08; renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 1, 6500);
+  const {root, pieces, rgb} = buildEbox(T); scene.add(root);
 
-mountViewer(THREE);
+  // Entorno de estudio en coma flotante: degradados amplios que se reflejan en el metal y el vidrio.
+  const EW = 192, EH = 96, data = new Float32Array(EW * EH * 4);
+  const boxes = [[-2.02,.65,.50,.59,4.8,[.95,.98,1.0]],[.65,.36,.38,.66,3.8,[1,.93,.86]],[2.68,.47,.19,.7,4.2,[.79,.90,1]],[-.25,1.19,1.1,.15,3.1,[1,1,1]]];
+  for (let y = 0; y < EH; y++) for (let x = 0; x < EW; x++) {
+    const lon = (x / EW - .5) * Math.PI * 2, lat = (y / EH - .5) * Math.PI;
+    const color = [.115 + .08 * Math.sin(lat), .126 + .08 * Math.sin(lat), .143 + .08 * Math.sin(lat)];
+    for (const [a, b, sw, sh, energy, hue] of boxes) {
+      const delta = Math.atan2(Math.sin(lon - a), Math.cos(lon - a));
+      const light = energy * Math.exp(-Math.pow(delta / sw, 6) - Math.pow((lat - b) / sh, 6));
+      for (let i = 0; i < 3; i++) color[i] += light * hue[i];
+    }
+    data.set([...color, 1], (y * EW + x) * 4);
+  }
+  const env = new T.DataTexture(data, EW, EH, T.RGBAFormat, T.FloatType);
+  env.mapping = T.EquirectangularReflectionMapping; env.needsUpdate = true;
+  const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(env).texture; pm.dispose(); env.dispose();
+  const estudio = [new T.HemisphereLight(0xf3f7ff, 0x979080, .57)]; scene.add(estudio[0]);
+  function direct(x, y, z, color, energy) {
+    const l = new T.DirectionalLight(color, energy); l.position.set(x, y, z); l.target.position.set(0, 145, 0); scene.add(l, l.target); estudio.push(l); return l;
+  }
+  const key = direct(330, 510, 540, 0xfff5e9, 1.75); key.castShadow = true; key.shadow.mapSize.set(1536, 1536);
+  Object.assign(key.shadow.camera, {left: -278, right: 278, top: 275, bottom: -275, near: 90, far: 1180});
+  key.shadow.camera.updateProjectionMatrix(); key.shadow.normalBias = .50; key.shadow.bias = -.00018;
+  direct(-320, 340, 160, 0xdce9ff, .98); direct(190, 260, -430, 0xe3edff, .85);
+  direct(-560, 420, -220, 0xc9dcff, .55); // contraluz frío: separa la silueta del fondo oscuro
+  const shadeCanvas = document.createElement('canvas'); shadeCanvas.width = 256; shadeCanvas.height = 256;
+  const ctx = shadeCanvas.getContext('2d'), img = ctx.createImageData(256, 256);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const u = (x - 128) / 128, v = (y - 128) / 128;
+    const distance = Math.pow(Math.pow(Math.abs(u), 4) + Math.pow(Math.abs(v), 4), .25);
+    img.data[(y * 256 + x) * 4 + 3] = Math.round(120 * Math.exp(-Math.pow(distance / .76, 5)));
+  }
+  ctx.putImageData(img, 0, 0);
+  const shadow = new T.Mesh(new T.PlaneGeometry(538, 439), new T.MeshBasicMaterial({map: new T.CanvasTexture(shadeCanvas), transparent: true, depthWrite: false, toneMapped: false}));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.set(-5, -.3, -3); scene.add(shadow);
+
+  // ── Piezas ─────────────────────────────────────────────────────────────────────────────────────
+  // Cada pieza recibe copias propias de sus materiales para poder atenuarla o resaltarla sin tocar
+  // las demás (model.js comparte materiales entre piezas).
+  root.updateMatrixWorld(true);
+  const parts = [], byKey = new Map(), pickables = [], caja = new T.Box3(), copias = new Map(); // copias: material de model.js → sus copias
+  for (const [k, group] of Object.entries(pieces)) {
+    caja.setFromObject(group);
+    const box = caja.isEmpty() ? new T.Box3(new T.Vector3(-20, 130, -20), new T.Vector3(20, 170, 20)) : caja.clone();
+    const mats = [];
+    const propio = m => {
+      const c = m.clone();
+      c.userData.base = {opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite,
+        emissive: c.emissive ? c.emissive.clone().multiplyScalar(c.emissiveIntensity ?? 1) : null};
+      if (c.emissive) { c.emissive.copy(c.userData.base.emissive); c.emissiveIntensity = 1; }
+      if (!copias.has(m)) copias.set(m, []); copias.get(m).push(c);
+      mats.push(c); return c;
+    };
+    group.traverse(o => {
+      if (!o.isMesh) return;
+      o.material = Array.isArray(o.material) ? o.material.map(propio) : propio(o.material);
+      o.userData.pieza = k; pickables.push(o);
+    });
+    const p = {key: k, name: group.name || k, group, box, alpha: 1, goal: 1, glow: 0, glowGoal: 0, glowColor: new T.Color(), mats};
+    parts.push(p); byKey.set(k, p);
+  }
+  function aplicarAlfa(p) {
+    const a = p.alpha, solido = a > .999;
+    p.group.visible = a > .003;
+    for (const m of p.mats) {
+      const b = m.userData.base, tr = b.transparent || !solido;
+      if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+      m.opacity = b.opacity * a; m.depthWrite = b.depthWrite && solido;
+    }
+  }
+  const tinte = new T.Color();
+  function aplicarBrillo(p) {
+    for (const m of p.mats) {
+      const b = m.userData.base; if (!b.emissive) continue;
+      m.emissive.copy(b.emissive);
+      if (p.glow > 0) m.emissive.add(tinte.copy(p.glowColor).multiplyScalar(.15 * p.glow));
+    }
+  }
+
+  const modoRgb = rgb && typeof crearModoRgb === 'function'
+    ? crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo}) : null;
+
+  // ── Vistas ─────────────────────────────────────────────────────────────────────────────────────
+  // t: punto al que mira la cámara · a: giro (yaw) · b: elevación · f/w: alto y ancho que deben caber.
+  const vistas = {
+    closed: {t: [0, 155, 0], a: .74, b: .237, f: 455, w: 475},
+    open: {t: [-13, 158, 10], a: .59, b: .12, f: 372, w: 440, ocultar: ['glassSide', 'glassFront']},
+    service: {t: [-9, 157, -41], a: -2.96, b: .13, f: 380, w: 420, ocultar: ['service']},
+    rear: {t: [-163, 158, 0], a: -Math.PI / 2, b: .045, f: 352, w: 312},
+    gpu: {t: [-15, 117, 33], a: .28, b: -.88, f: 214, w: 372, solo: ['gpu']},
+    cooler: {t: [-49, 211, 49], a: 1.06, b: .33, f: 196, w: 210, solo: ['cooler']}
+  };
+  const chasis = byKey.get('chassis');
+  if (chasis) { // la trasera se encuadra con las medidas reales del chasis, por si cambia la geometría
+    const c = chasis.box.getCenter(new T.Vector3()), s = chasis.box.getSize(new T.Vector3());
+    Object.assign(vistas.rear, {t: [chasis.box.min.x, c.y, c.z], f: s.y * 1.24, w: s.z * 1.3});
+  }
+
+  const limitar = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const ZMIN = .45, ZMAX = 4.2, BMAX = 1.48;
+  const cam = {t: new T.Vector3(), a: 0, b: 0, f: 400, w: 400, z: 1};
+  const foto = () => ({t: cam.t.clone(), a: cam.a, b: cam.b, f: cam.f, w: cam.w, z: cam.z});
+  const deVista = v => ({t: new T.Vector3(...v.t), a: v.a, b: v.b, f: v.f, w: v.w, z: v.z ?? 1});
+  const fijar = s => { cam.t.copy(s.t); cam.a = s.a; cam.b = s.b; cam.f = s.f; cam.w = s.w; cam.z = s.z; };
+  const cercano = (desde, hacia) => desde + Math.atan2(Math.sin(hacia - desde), Math.cos(hacia - desde));
+  const suave = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  let vuelo = null, vista = 'closed', auto = false, inercia = {a: 0, b: 0};
+
+  function volar(destino, ms) {
+    const to = {...destino, t: destino.t.clone(), a: cercano(cam.a, destino.a)};
+    inercia = {a: 0, b: 0};
+    if (quieto.matches || !ms) { fijar(to); vuelo = null; despertar(); emitir('reposo'); return; }
+    const from = foto();
+    const giro = Math.abs(to.a - from.a) + Math.abs(to.b - from.b), tramo = from.t.distanceTo(to.t);
+    vuelo = {from, to, t0: performance.now(), ms, arco: Math.min(.2, giro * .06 + tramo / 2600)};
+    despertar();
+  }
+  const duracion = destino => limitar(820 + 300 * (Math.abs(cercano(cam.a, destino.a) - cam.a) + Math.abs(destino.b - cam.b)) + cam.t.distanceTo(destino.t) * 1.3, 700, 1700);
+
+  // Encuadre de un conjunto de piezas desde el ángulo actual, midiendo su caja en el plano de la cámara.
+  function encuadre(keys, a = cam.a, b = cam.b) {
+    const box = new T.Box3();
+    for (const k of keys) { const p = byKey.get(k); if (p) box.union(p.box); }
+    if (box.isEmpty()) return null;
+    const c = box.getCenter(new T.Vector3());
+    const fwd = new T.Vector3(-Math.sin(a) * Math.cos(b), -Math.sin(b), -Math.cos(a) * Math.cos(b));
+    const der = new T.Vector3().crossVectors(fwd, new T.Vector3(0, 1, 0)).normalize(), arr = new T.Vector3().crossVectors(der, fwd).normalize();
+    let ancho = 0, alto = 0; const q = new T.Vector3();
+    for (let i = 0; i < 8; i++) {
+      q.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c);
+      ancho = Math.max(ancho, Math.abs(q.dot(der))); alto = Math.max(alto, Math.abs(q.dot(arr)));
+    }
+    return {t: c, a, b, f: Math.max(36, alto * 2.36), w: Math.max(36, ancho * 2.36), z: 1};
+  }
+
+  // ── Visibilidad ────────────────────────────────────────────────────────────────────────────────
+  const ocultas = new Set(); let ocultasVista = new Set(), aislado = null, camPrevia = null;
+  function refrescar(instantaneo) {
+    for (const p of parts) {
+      p.goal = (ocultas.has(p.key) || ocultasVista.has(p.key) || (aislado && !aislado.has(p.key))) ? 0 : 1;
+      if (instantaneo || quieto.matches) { p.alpha = p.goal; aplicarAlfa(p); }
+    }
+    renderer.shadowMap.needsUpdate = true; despertar(); emitirEstado();
+  }
+  let sobre = new Set(), elegida = null;
+  const cSobre = new T.Color(0x6cd5ff), cElegida = new T.Color(0x8aee55);
+  function refrescarBrillo() {
+    for (const p of parts) {
+      const s = sobre.has(p.key), e = p.key === elegida;
+      p.glowGoal = s || e ? 1 : 0;
+      if (s) p.glowColor.copy(cSobre); else if (e) p.glowColor.copy(cElegida);
+    }
+    despertar();
+  }
+
+  // ── Márgenes: el modelo se centra en el área que dejan libre los paneles ────────────────────────
+  const margen = {l: 0, r: 0, t: 0, b: 0}, margenMeta = {...margen};
+  function encuadrar(W, H) {
+    const fw = Math.max(60, W - margen.l - margen.r), fh = Math.max(60, H - margen.t - margen.b);
+    const hLibre = Math.max(cam.f, cam.w * fh / fw) / cam.z, h = hLibre * H / fh;
+    const r = h / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2))), ce = Math.cos(cam.b);
+    camera.position.set(cam.t.x + r * Math.sin(cam.a) * ce, cam.t.y + r * Math.sin(cam.b), cam.t.z + r * Math.cos(cam.a) * ce);
+    camera.lookAt(cam.t);
+    camera.aspect = W / H; camera.near = Math.max(4, r - 900); camera.far = r + 1500;
+    camera.setViewOffset(W, H, (margen.r - margen.l) / 2, (margen.b - margen.t) / 2, W, H);
+    camera.updateProjectionMatrix();
+  }
+  let medida = '';
+  function render() {
+    const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), m = W + 'x' + H + '@' + dpr;
+    if (m !== medida) { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); medida = m; }
+    encuadrar(W, H); renderer.render(scene, camera); if (modoRgb) modoRgb.pintar();
+  }
+
+  // ── Bucle: solo anima mientras hay algo en movimiento ──────────────────────────────────────────
+  let raf = 0, ultimo = 0, arrastrando = false, primero = true;
+  function despertar() { if (!raf) raf = requestAnimationFrame(tick); }
+  function tick(now) {
+    raf = 0; const dt = ultimo ? Math.min(.05, (now - ultimo) / 1000) : 1 / 60; ultimo = now;
+    let activo = false;
+    if (vuelo) {
+      const k = Math.min(1, (now - vuelo.t0) / vuelo.ms), e = suave(k), {from, to} = vuelo;
+      cam.t.lerpVectors(from.t, to.t, e);
+      cam.a = from.a + (to.a - from.a) * e; cam.b = from.b + (to.b - from.b) * e;
+      cam.f = from.f + (to.f - from.f) * e; cam.w = from.w + (to.w - from.w) * e;
+      cam.z = (from.z + (to.z - from.z) * e) * (1 - vuelo.arco * Math.sin(Math.PI * k));
+      if (k >= 1) { vuelo = null; emitir('reposo'); } else activo = true;
+    } else if (!arrastrando) {
+      if (Math.abs(inercia.a) + Math.abs(inercia.b) > .004) {
+        cam.a += inercia.a * dt; cam.b = limitar(cam.b + inercia.b * dt, -BMAX, BMAX);
+        const d = Math.exp(-dt * 5.2); inercia.a *= d; inercia.b *= d; activo = true;
+        if (Math.abs(inercia.a) + Math.abs(inercia.b) <= .004) emitir('reposo');
+      }
+      if (auto) { cam.a += dt * .2; activo = true; }
+    }
+    let sombras = false;
+    for (const p of parts) {
+      if (p.alpha !== p.goal) {
+        const paso = dt / .42;
+        p.alpha = p.goal > p.alpha ? Math.min(p.goal, p.alpha + paso) : Math.max(p.goal, p.alpha - paso);
+        aplicarAlfa(p); sombras = true; if (p.alpha !== p.goal) activo = true;
+      }
+      if (p.glow !== p.glowGoal) {
+        const paso = dt / (quieto.matches ? .001 : .2);
+        p.glow = p.glowGoal > p.glow ? Math.min(p.glowGoal, p.glow + paso) : Math.max(p.glowGoal, p.glow - paso);
+        aplicarBrillo(p); if (p.glow !== p.glowGoal) activo = true;
+      }
+    }
+    const base = chasis ? chasis.alpha : (aislado ? 0 : 1);
+    shadow.material.opacity = base; shadow.visible = base > .003;
+    if (sombras) renderer.shadowMap.needsUpdate = true;
+    if (modoRgb && modoRgb.paso(dt)) activo = true;
+    for (const k in margen) {
+      const d = margenMeta[k] - margen[k];
+      if (!d) continue;
+      if (Math.abs(d) < .5 || quieto.matches) margen[k] = margenMeta[k];
+      else { margen[k] += d * (1 - Math.exp(-dt * 7.5)); activo = true; }
+    }
+    render(); emitir('cuadro');
+    if (primero) { primero = false; emitir('listo'); }
+    if (activo) despertar(); else ultimo = 0;
+  }
+
+  // ── Eventos hacia la interfaz ──────────────────────────────────────────────────────────────────
+  const oyentes = {};
+  function emitir(n, d) { for (const f of oyentes[n] || []) f(d); }
+  function emitirEstado() { emitir('estado', api.estado); }
+
+  // ── Puntero: arrastrar gira, dos dedos o la rueda acercan, un toque elige y el doble clic aísla ─
+  const rayo = new T.Raycaster(), ndc = new T.Vector2();
+  function elegirEn(x, y) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
+    rayo.setFromCamera(ndc, camera);
+    const visibles = pickables.filter(o => { const p = byKey.get(o.userData.pieza); return p.goal === 1 && p.alpha > .5; });
+    for (const h of rayo.intersectObjects(visibles, false)) {
+      const b = h.object.material.userData && h.object.material.userData.base;
+      if (b && b.transparent && b.opacity < .5) continue; // se mira a través del cristal
+      return h.object.userData.pieza;
+    }
+    return null;
+  }
+  const punteros = new Map(); let pellizco = 0, inicio = null, movido = false, ultimoMov = 0;
+  const separacion = () => { const [a, b] = Array.from(punteros.values()); return Math.hypot(a.x - b.x, a.y - b.y); };
+  let pasarPend = null, pasarRaf = 0;
+  function pasar(x, y) {
+    pasarPend = x == null ? null : {x, y};
+    if (!pasarRaf) pasarRaf = requestAnimationFrame(() => {
+      pasarRaf = 0; const p = pasarPend;
+      emitir('sobre', p ? {key: elegirEn(p.x, p.y), x: p.x, y: p.y} : {key: null});
+    });
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    punteros.set(e.pointerId, {x: e.clientX, y: e.clientY, t: performance.now()});
+    if (punteros.size === 1) { inicio = {x: e.clientX, y: e.clientY}; movido = false; }
+    else { movido = true; pellizco = separacion(); }
+    arrastrando = true; inercia = {a: 0, b: 0};
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = punteros.get(e.pointerId);
+    if (!p) { if (e.pointerType === 'mouse') pasar(e.clientX, e.clientY); return; }
+    const ahora = performance.now(), dx = e.clientX - p.x, dy = e.clientY - p.y, dtm = Math.max(8, ahora - p.t);
+    if (!movido && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 5) return;
+    p.x = e.clientX; p.y = e.clientY; p.t = ahora;
+    if (!movido) { movido = true; emitir('interaccion'); }
+    vuelo = null; canvas.classList.add('agarrando');
+    if (punteros.size === 2) {
+      const d = separacion(); if (pellizco > 2 && d > 2) cam.z = limitar(cam.z * d / pellizco, ZMIN, ZMAX); pellizco = d;
+    } else {
+      const da = -dx * .009, db = dy * .008;
+      cam.a += da; cam.b = limitar(cam.b + db, -BMAX, BMAX);
+      inercia.a = inercia.a * .5 + da / dtm * 1000 * .5; inercia.b = inercia.b * .5 + db / dtm * 1000 * .5;
+      ultimoMov = ahora;
+    }
+    pasar(null); despertar();
+  });
+  function soltar(e) {
+    if (!punteros.delete(e.pointerId)) return;
+    pellizco = 0;
+    if (punteros.size) return;
+    arrastrando = false; canvas.classList.remove('agarrando');
+    if (!movido && e.type === 'pointerup') emitir('toque', {key: elegirEn(e.clientX, e.clientY), tipo: e.pointerType});
+    else {
+      if (quieto.matches || performance.now() - ultimoMov > 90) inercia = {a: 0, b: 0};
+      inercia.a = limitar(inercia.a, -6, 6); inercia.b = limitar(inercia.b, -4, 4);
+      emitir('reposo');
+    }
+    despertar();
+  }
+  canvas.addEventListener('pointerup', soltar); canvas.addEventListener('pointercancel', soltar);
+  canvas.addEventListener('pointerleave', e => { if (!punteros.size && e.pointerType === 'mouse') pasar(null); });
+  canvas.addEventListener('dblclick', e => emitir('doble', {key: elegirEn(e.clientX, e.clientY)}));
+  let ruedaTimer;
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); vuelo = null;
+    cam.z = limitar(cam.z * Math.exp(-e.deltaY * .00115), ZMIN, ZMAX);
+    emitir('interaccion'); despertar();
+    clearTimeout(ruedaTimer); ruedaTimer = setTimeout(() => emitir('reposo'), 240);
+  }, {passive: false});
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); emitir('perdido'); });
+  new ResizeObserver(() => { despertar(); }).observe(stage);
+
+  // ── API ────────────────────────────────────────────────────────────────────────────────────────
+  const destinoActual = () => vuelo ? {...vuelo.to, t: vuelo.to.t.clone()} : foto();
+  const api = {
+    parts: parts.map(p => ({key: p.key, name: p.name})),
+    vistas: Object.keys(vistas),
+    tieneRgb: !!modoRgb,
+    get estado() {
+      return {vista, ocultas: new Set(ocultas), aislado: aislado ? new Set(aislado) : null,
+        aisladoPorVista: !!(aislado && vistas[vista].solo && camPrevia === null), elegida, auto, rgb: !!(modoRgb && modoRgb.activo)};
+    },
+    get camara() { return {vista, a: cam.a, b: cam.b, z: cam.z}; },
+    on(n, f) { (oyentes[n] = oyentes[n] || []).push(f); },
+    irA(id, ms) {
+      if (!vistas[id]) id = 'closed';
+      vista = id; const v = vistas[id];
+      ocultasVista = new Set(v.ocultar || []);
+      const solo = (v.solo || []).filter(k => byKey.has(k));
+      aislado = solo.length ? new Set(solo) : null; camPrevia = null;
+      for (const k of solo) ocultas.delete(k);
+      refrescar();
+      const d = deVista(v); volar(d, ms ?? duracion(d));
+    },
+    fijarCamara({a, b, z}) {
+      vuelo = null;
+      if (Number.isFinite(a)) cam.a = a; if (Number.isFinite(b)) cam.b = limitar(b, -BMAX, BMAX);
+      if (Number.isFinite(z)) cam.z = limitar(z, ZMIN, ZMAX); despertar();
+    },
+    intro() {
+      if (quieto.matches) return;
+      const v = deVista(vistas[vista]);
+      fijar({...v, a: v.a - 1.05, b: v.b + .32, z: v.z * .74});
+      vuelo = {from: foto(), to: v, t0: performance.now() + 120, ms: 2300, arco: 0}; despertar();
+    },
+    girar(da, db = 0) {
+      const d = destinoActual(); d.a += da; d.b = limitar(d.b + db, -BMAX, BMAX);
+      if (vuelo) { vuelo = null; }
+      volar(d, 520);
+    },
+    acercar(f) { const d = destinoActual(); d.z = limitar(d.z * f, ZMIN, ZMAX); volar(d, 380); },
+    restablecer() { ocultas.clear(); elegida = null; refrescarBrillo(); api.irA(vista); },
+    alternarOculta(k, valor) {
+      if (!byKey.has(k)) return;
+      const ocultar = valor ?? !ocultas.has(k);
+      if (ocultar) ocultas.add(k); else ocultas.delete(k);
+      if (!ocultar && aislado && !aislado.has(k)) aislado.add(k);
+      if (ocultar && elegida === k) { elegida = null; refrescarBrillo(); }
+      refrescar();
+    },
+    mostrarTodo() { ocultas.clear(); ocultasVista = new Set(); api.aislar(null); refrescar(); },
+    aislar(keys) {
+      const set = keys && keys.length ? new Set(keys.filter(k => byKey.has(k))) : null;
+      const mismo = set && aislado && set.size === aislado.size && [...set].every(k => aislado.has(k));
+      if (!set || mismo) { // salir del aislamiento y volver a la cámara de antes
+        if (!aislado) return;
+        aislado = null; refrescar();
+        if (camPrevia) { volar(camPrevia, duracion(camPrevia)); camPrevia = null; }
+        return;
+      }
+      if (camPrevia === null) camPrevia = destinoActual();
+      aislado = set; for (const k of set) { ocultas.delete(k); ocultasVista.delete(k); }
+      refrescar();
+      const d = encuadre([...set], destinoActual().a, destinoActual().b); if (d) volar(d, duracion(d));
+    },
+    enfocar(keys) { const d = encuadre(keys, destinoActual().a, destinoActual().b); if (d) volar(d, duracion(d)); },
+    resaltar(keys) { sobre = new Set((keys || []).filter(k => byKey.has(k))); refrescarBrillo(); },
+    elegir(k) { elegida = k && byKey.has(k) ? k : null; refrescarBrillo(); emitirEstado(); },
+    setAuto(v) { auto = !!v; if (auto) inercia = {a: 0, b: 0}; despertar(); emitirEstado(); },
+    setRgb(v) { if (!modoRgb) return; modoRgb.set(v); despertar(); emitirEstado(); },
+    setMargenes(m, instantaneo) { Object.assign(margenMeta, m); if (instantaneo) Object.assign(margen, margenMeta); despertar(); },
+    piezasQue(re) { return parts.filter(p => re.test(p.name)).map(p => p.key); },
+    proyectar(keys) {
+      const box = new T.Box3();
+      for (const k of keys) { const p = byKey.get(k); if (p && p.alpha > .05) box.union(p.box); }
+      if (box.isEmpty()) return null;
+      const v = box.getCenter(new T.Vector3()).project(camera);
+      if (v.z > 1 || v.z < -1) return null;
+      return {x: (v.x + 1) / 2 * stage.clientWidth, y: (1 - v.y) / 2 * stage.clientHeight};
+    },
+    capturar(pintarFondo) {
+      const W = stage.clientWidth, H = stage.clientHeight, escala = limitar(window.devicePixelRatio || 1, 2, 3);
+      renderer.setPixelRatio(escala); renderer.setSize(W, H, false); encuadrar(W, H); renderer.render(scene, camera);
+      if (modoRgb) modoRgb.pintar();
+      const out = document.createElement('canvas'); out.width = canvas.width; out.height = canvas.height;
+      const g = out.getContext('2d');
+      pintarFondo(g, out.width, out.height, escala, (W - margen.r + margen.l) / 2 * escala);
+      g.drawImage(canvas, 0, 0);
+      medida = ''; render();
+      return out;
+    }
+  };
+  for (const p of parts) aplicarAlfa(p);
+  fijar(deVista(vistas.closed));
+  return api;
+}

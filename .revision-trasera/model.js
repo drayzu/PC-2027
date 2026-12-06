@@ -180,6 +180,8 @@ function buildEbox(T) {
     if(style==='argb')geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     geo.setIndex(indices);geo.computeVertexNormals();return mesh(g,geo,style==='argb'?frost:style==='gamma'?gammaBlade:blackBlade);
   }
+  // Lit fans, for the viewer's RGB mode: the four diffuser segments of each ARGB ring and the GameMax crown.
+  const litFans=[];
   function fan(g,x,y,z,size,thickness,face,style,phase=0) {
     const f=group(g,x,y,z,face),r=size*.465,d=thickness/2;
     // Annular shroud with a square, chamfered outline and a genuine through-bore.
@@ -192,14 +194,14 @@ function buildEbox(T) {
       const px=Math.sign(co)*size*.4375,py=Math.sign(si)*size*.4375;
       cyl(f,px,py,d-.2,size*.043,.55,rubber,'z',20);screw(f,px,py,d+.13,size*.022);
     }
-    const rot=group(f,0,0,1.3);blades(rot,r,style==='gamma'?9:style==='argb'?9:7,style,phase);
+    const rot=group(f,0,0,1.3);rot.name='Rotor';rot.userData.giro=style==='gamma'?1.25:style==='argb'?1:.9;blades(rot,r,style==='gamma'?9:style==='argb'?9:7,style,phase);
     cyl(rot,0,0,.1,r*.318,d*.95,abs,'z',48,r*.342);
     badge(rot,0,0,d*.49+.4,r*.289,style==='gamma'?'GAMEMAX':style==='argb'?'ESGAMING':'CYCOM');
-    if(style==='gamma') {ring(f,0,0,d-.2,r+1.0,1.05,green);ring(f,0,0,d-1.05,r-1.0,.55,green);}
+    if(style==='gamma') {ring(f,0,0,d-.2,r+1.0,1.05,green);ring(f,0,0,d-1.05,r-1.0,.55,green);litFans.push({f,mats:[green],tipo:'gamma'});}
     if(style==='argb'){
-      const cols=[0x79d7e0,0x8ab7ff,0xc89af2,0xd49ada];
+      const cols=[0x79d7e0,0x8ab7ff,0xc89af2,0xd49ada],segments=[];litFans.push({f,mats:segments,tipo:'argb'});
       for(let k=0;k<4;k++){
-        const a=cols[k],m=material('Difusor ARGB '+k,a,.07,.32,{emissive:a,emissiveIntensity:.56});
+        const a=cols[k],m=material('Difusor ARGB '+k,a,.07,.32,{emissive:a,emissiveIntensity:.56});segments.push(m);
         const edge=new T.TorusGeometry(r+.55,.88,6,22,Math.PI/2-.09);
         mesh(f,edge,m,0,0,d-.2).rotation.z=k*Math.PI/2+.05;
         const stem=group(f,0,0,0);stem.rotation.z=k*Math.PI/2;
@@ -477,7 +479,7 @@ function buildEbox(T) {
   for(const x of [-93,0,93]){const hole=new T.Path();hole.absarc(x,0,43,0,tau,true);coverShape.holes.push(hole);}
   mesh(under,new T.ExtrudeGeometry(coverShape,{depth:4.1,bevelEnabled:true,bevelSize:.45,bevelThickness:.45,bevelSegments:1,curveSegments:32}),abs);
   for(const [idx,x] of [-93,0,93].entries()){
-    const rotor=group(under,x,0,2.6);rotor.rotation.z=idx*.23;blades(rotor,43,11,'gpu');
+    const rotor=group(under,x,0,2.6);rotor.rotation.z=idx*.23;rotor.name='Rotor';rotor.userData.giro=.85;blades(rotor,43,11,'gpu');
     cyl(rotor,0,0,.5,13.8,5.3,dark,'z',48);badge(rotor,0,0,3.35,12.9,'GIGABYTE');
     ring(under,x,0,4.5,44,.9,satin);
   }
@@ -541,7 +543,7 @@ function buildEbox(T) {
   const airIn=new T.Path();airIn.absarc(0,0,56.5,0,tau,true);fanFace.holes.push(airIn);
   mesh(powerFace,new T.ExtrudeGeometry(fanFace,{depth:1.0,bevelEnabled:false,curveSegments:48}),steel);
   cyl(powerFace,0,0,-14.1,59.8,.65,dark,'z',72);
-  blades(group(powerFace,0,0,-7),53.4,9,'gpu',.17);
+  const psuRotor=group(powerFace,0,0,-7);psuRotor.name='Rotor';psuRotor.userData.giro=.6;blades(psuRotor,53.4,9,'gpu',.17);
   for(let k=1;k<9;k++)ring(powerFace,0,0,1.25,k*6.65,.8,satin);
   for(let k=0;k<4;k++){const a=Math.PI*(.25+.5*k);rod(powerFace,[0,0,1.35],[Math.cos(a)*55,Math.sin(a)*55,1.35],.9,satin,8);}
   badge(powerFace,0,0,1.55,13,'XILENCE');
@@ -599,9 +601,13 @@ function buildEbox(T) {
   plug(-165.2,160.15,-34.4,24,15.5,6.8,9,[[-208,150,-36],[-216,110,-40],[-222,50,-46],[-228,12,-52],[-241,2,-58],[-292,1.9,-70],[-362,1.9,-74]],1.9);
   plug(-165.2,160.15,-27.2,24,15.5,6.8,9,[[-208,148,-26],[-217,105,-24],[-224,45,-20],[-230,12,-16],[-244,1.8,-12],[-302,1.6,-8],[-372,1.6,-14]],1.6);
   // Batch each material within each physical component. Preserve component hierarchy for CAD/DCC editors.
+  // Rotors (userData.giro) are batched on their own and kept as child nodes, so they can spin about their local Z.
+  const spinners=[];
   function consolidate(node) {
     node.updateMatrixWorld(true);
     const inv=node.matrixWorld.clone().invert(), buckets=new Map();
+    const rotors=[];node.traverse(o=>{if(o!==node&&o.userData.giro)rotors.push([o,inv.clone().multiply(o.matrixWorld)]);});
+    for(const [r] of rotors){r.removeFromParent();r.updateMatrixWorld(true);consolidate(r);}
     node.traverse(o=>{
       if(!o.isMesh)return;
       const mat=o.material, key=mat.uuid;
@@ -630,10 +636,12 @@ function buildEbox(T) {
       ob.name=b.mat.name;ob.renderOrder=b.mat===glass?3:0;
       ob.castShadow=!b.mat.transparent;ob.receiveShadow=!b.mat.transparent;
     }
+    for(const [r,m] of rotors){m.decompose(r.position,r.quaternion,r.scale);node.add(r);spinners.push(r);}
   }
   root.updateMatrixWorld(true);
+  const glow=litFans.map(({f,mats,tipo})=>({tipo,mats,centro:f.getWorldPosition(V(0,0,0)),normal:f.getWorldDirection(V(0,0,0))}));
   Object.values(pieces).forEach(consolidate);
   root.userData={modelo:'EBOX270-D1',unidadDeDiseno:'mm',dimensionesNominales:'325 × 270 × 317 mm',detalle:'Reconstrucción visual de referencia. Ventiladores CYCOM, anclajes de discos y cableado aproximados.'};
-  return {root,pieces};
+  return {root,pieces,rgb:{ventiladores:glow,aspas:frost,rotores:spinners}};
 }
 
