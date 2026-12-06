@@ -1,7 +1,7 @@
 // Motor del visor: renderer, estudio, cámara con transiciones suaves entre vistas, piezas que se
 // pueden mostrar, ocultar, aislar y resaltar, selección con el puntero y captura PNG.
 // La interfaz (paneles, lista, atajos) vive en ui.js y se comunica con esto mediante la API devuelta.
-// El modo RGB (LED encendidos, halo y giro de las aspas) vive en rgb.js.
+// El modo RGB (LED encendidos, halo y giro de las aspas) vive en rgb.js; el modo película, en pelicula.js.
 function mountViewer(T, app) {
   const stage = app.querySelector('.escena-ebox'), canvas = stage.querySelector('canvas');
   let renderer;
@@ -124,6 +124,10 @@ function mountViewer(T, app) {
   const cercano = (desde, hacia) => desde + Math.atan2(Math.sin(hacia - desde), Math.cos(hacia - desde));
   const suave = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   let vuelo = null, vista = 'closed', auto = false, inercia = {a: 0, b: 0};
+  // Mientras corre, la película maneja la cámara y las piezas; el puntero y las vistas quedan quietos.
+  const pelicula = typeof crearPelicula === 'function' ? crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, quieto,
+    emitir: d => emitir('pelicula', d), alEstado: () => emitirEstado()}) : null;
+  const enPelicula = () => !!(pelicula && pelicula.activa);
 
   function volar(destino, ms) {
     const to = {...destino, t: destino.t.clone(), a: cercano(cam.a, destino.a)};
@@ -198,7 +202,8 @@ function mountViewer(T, app) {
   function tick(now) {
     raf = 0; const dt = ultimo ? Math.min(.05, (now - ultimo) / 1000) : 1 / 60; ultimo = now;
     let activo = false;
-    if (vuelo) {
+    if (enPelicula()) { if (pelicula.paso(dt)) activo = true; }
+    else if (vuelo) {
       const k = Math.min(1, (now - vuelo.t0) / vuelo.ms), e = suave(k), {from, to} = vuelo;
       cam.t.lerpVectors(from.t, to.t, e);
       cam.a = from.a + (to.a - from.a) * e; cam.b = from.b + (to.b - from.b) * e;
@@ -271,7 +276,7 @@ function mountViewer(T, app) {
     });
   }
   canvas.addEventListener('pointerdown', e => {
-    if (e.button > 0) return;
+    if (e.button > 0 || enPelicula()) return;
     canvas.setPointerCapture(e.pointerId);
     punteros.set(e.pointerId, {x: e.clientX, y: e.clientY, t: performance.now()});
     if (punteros.size === 1) { inicio = {x: e.clientX, y: e.clientY}; movido = false; }
@@ -314,7 +319,7 @@ function mountViewer(T, app) {
   canvas.addEventListener('dblclick', e => emitir('doble', {key: elegirEn(e.clientX, e.clientY)}));
   let ruedaTimer;
   canvas.addEventListener('wheel', e => {
-    e.preventDefault(); vuelo = null;
+    e.preventDefault(); if (enPelicula()) return; vuelo = null;
     cam.z = limitar(cam.z * Math.exp(-e.deltaY * .00115), ZMIN, ZMAX);
     emitir('interaccion'); despertar();
     clearTimeout(ruedaTimer); ruedaTimer = setTimeout(() => emitir('reposo'), 240);
@@ -390,6 +395,20 @@ function mountViewer(T, app) {
     elegir(k) { elegida = k && byKey.has(k) ? k : null; refrescarBrillo(); emitirEstado(); },
     setAuto(v) { auto = !!v; if (auto) inercia = {a: 0, b: 0}; despertar(); emitirEstado(); },
     setRgb(v) { if (!modoRgb) return; modoRgb.set(v); despertar(); emitirEstado(); },
+    pelicula: pelicula && {
+      get activa() { return pelicula.activa; },
+      get pausada() { return pelicula.pausada; },
+      get progreso() { return pelicula.progreso; },
+      iniciar() {
+        ocultas.clear(); ocultasVista = new Set(); aislado = null; camPrevia = null; elegida = null; sobre = new Set();
+        vuelo = null; inercia = {a: 0, b: 0}; auto = false; vista = 'closed';
+        if (modoRgb) modoRgb.set(false);
+        refrescarBrillo(); pelicula.iniciar(); despertar(); emitirEstado();
+      },
+      pausar(v) { pelicula.pausada = v; despertar(); },
+      // Devuelve cada pieza a su sitio y la cámara a la vista exterior.
+      salir() { pelicula.detener(); refrescar(true); api.irA('closed', 1500); }
+    },
     setMargenes(m, instantaneo) { Object.assign(margenMeta, m); if (instantaneo) Object.assign(margen, margenMeta); despertar(); },
     piezasQue(re) { return parts.filter(p => re.test(p.name)).map(p => p.key); },
     proyectar(keys) {

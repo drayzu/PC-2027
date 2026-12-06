@@ -238,11 +238,13 @@ function buildEbox(T) {
       const px=Math.sign(co)*size*.4375,py=Math.sign(si)*size*.4375;
       cyl(f,px,py,d-.2,size*.043,.55,rubber,'z',20);screw(f,px,py,d+.13,size*.022);
     }
-    const rot=group(f,0,0,1.3);rot.name='Rotor';rot.userData.giro=style==='gamma'?1.25:style==='argb'?1:.9;blades(rot,r,style==='gamma'?9:style==='argb'?9:7,style,phase);
+    // CYCOM ARGB keeps its seven-blade rotor and badge but gets the opal blades and the diffuser ring.
+    const lit=style==='argb'||style==='cycomArgb';
+    const rot=group(f,0,0,1.3);rot.name='Rotor';rot.userData.giro=style==='gamma'?1.25:style==='argb'?1:.9;blades(rot,r,style==='gamma'?9:style==='argb'?9:7,lit?'argb':style,phase);
     cyl(rot,0,0,.1,r*.318,d*.95,abs,'z',48,r*.342);
     badge(rot,0,0,d*.49+.4,r*.289,style==='gamma'?'GAMEMAX':style==='argb'?'ESGAMING':'CYCOM');
     if(style==='gamma') {ring(f,0,0,d-.2,r+1.0,1.05,green);ring(f,0,0,d-1.05,r-1.0,.55,green);litFans.push({f,mats:[green],tipo:'gamma'});}
-    if(style==='argb'){
+    if(lit){
       const cols=[0x79d7e0,0x8ab7ff,0xc89af2,0xd49ada],segments=[];litFans.push({f,mats:segments,tipo:'argb'});
       for(let k=0;k<4;k++){
         const a=cols[k],m=material('Difusor ARGB '+k,a,.07,.32,{emissive:a,emissiveIntensity:.56});segments.push(m);
@@ -339,8 +341,8 @@ function buildEbox(T) {
   const includedFans=[['ladoInf','05 · ESGaming lateral inferior',97,95,-99,'z'],['ladoSup','06 · ESGaming lateral superior',97,217,-99,'z'],['trasero','07 · ESGaming trasero',-146.4,207,66,'front']];
   for(const [id,n,x,y,z,face] of includedFans)fan(part(id,n),x,y,z,120,25,face,'argb',y*.04);
   for(const [i,x] of [-65,57].entries()){
-    fan(part('suelo'+i,'CYCOM · base '+(i+1)),x,34,51,120,25,'up','cycom',i*.28);
-    fan(part('techo'+i,'CYCOM · techo '+(i+1)),x,298.5,51,120,25,'down','cycom',i*.52);
+    fan(part('suelo'+i,'CYCOM ARGB · base '+(i+1)),x,34,51,120,25,'up','cycomArgb',i*.28);
+    fan(part('techo'+i,'CYCOM ARGB · techo '+(i+1)),x,298.5,51,120,25,'down','cycomArgb',i*.52);
   }
   const board=part('board','ASUS PRIME B550M-A AC · micro-ATX');
   board.position.y=9;

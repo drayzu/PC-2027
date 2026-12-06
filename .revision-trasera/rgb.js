@@ -17,8 +17,13 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     const aspas = v.tipo === 'argb' && parte ? (copias.get(rgb.aspas) || []).filter(c => parte.mats.includes(c)) : [];
     const luz = new T.PointLight(v.tipo === 'argb' ? 0xffffff : 0x62ff2e, 0, 0, 2);
     luz.position.copy(v.centro).addScaledVector(v.normal, v.tipo === 'argb' ? 72 : 32);
-    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: aspas.map(registro), luz};
+    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: aspas.map(registro), luz, retardo: 0};
   });
+  // Encendido escalonado (lo usa el modo película): primero la corona del GameMax, luego un ventilador tras otro.
+  [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma')).forEach((f, i) => { f.retardo = .35 + i * .38; });
+  const ultimoRetardo = Math.max(0, ...fans.map(f => f.retardo));
+  let escalon = null; // segundos desde un encendido escalonado; null = todos a la vez
+  const nivel = f => escalon === null ? 1 : suave(Math.min(1, Math.max(0, (escalon - f.retardo) / .45)));
   const luces = estudio.map(l => ({l, i: l.intensity}));
   const entornos = [];
   for (const p of parts) for (const m of p.mats) if (m.envMapIntensity !== undefined) entornos.push({m, e: m.envMapIntensity});
@@ -34,8 +39,9 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     if (mezcla > 0 && !lucesPuestas) { lucesPuestas = true; for (const f of fans) scene.add(f.luz); }
   }
   function colorear() {
-    const k = suave(mezcla);
+    const kTodos = suave(mezcla);
     for (const f of fans) {
+      const k = kTodos * nivel(f);
       if (f.tipo === 'argb') {
         // Los cuatro tramos del aro van en un degradado corto que avanza; las aspas toman el tono del centro.
         const h0 = t * .06 + f.desfase;
@@ -61,6 +67,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
       aplicarEstudio();
     }
     if (mezcla <= 0 && !cambio) return false;
+    if (escalon !== null) { escalon += dt; if (escalon > ultimoRetardo + .6) escalon = null; }
     const anima = mezcla > 0 && !quieto.matches;
     if (anima) {
       t += dt;
@@ -135,7 +142,9 @@ void main(){
 
   return {
     get activo() { return meta === 1; },
-    set(v) { meta = v ? 1 : 0; },
+    set(v, escalonado) { meta = v ? 1 : 0; escalon = v && escalonado && !quieto.matches ? 0 : null; },
+    // Momento (en segundos desde el encendido escalonado) en que se prende cada ventilador, en orden.
+    get retardos() { return fans.map(f => f.retardo).sort((a, b) => a - b); },
     paso, pintar
   };
 }

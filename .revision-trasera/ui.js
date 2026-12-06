@@ -1,5 +1,5 @@
 // Interfaz del visor: vistas, lista de componentes, ficha técnica, selección, atajos,
-// autorrotación, modo RGB, pantalla completa y captura. Usa la API que devuelve mountViewer (view.js).
+// autorrotación, modo RGB, modo película, pantalla completa y captura. Usa la API que devuelve mountViewer (view.js).
 function mountUI(viewer) {
   const app = document.getElementById('horizontes-ebox');
   const q = (s, r = app) => r.querySelector(s), qa = (s, r = app) => Array.from(r.querySelectorAll(s));
@@ -350,6 +350,24 @@ function mountUI(viewer) {
   }
   herr('captura').addEventListener('click', capturar);
 
+  // Modo película (pelicula.js): esconde la interfaz y arma el PC pieza por pieza.
+  let panelAntes = false;
+  const pelicula = viewer.pelicula && typeof montarPelicula === 'function' ? montarPelicula(viewer, app, {
+    antes() {
+      panelAntes = panelAbierto(); setPanel(false); elegir(null); resaltarDesdePanel(null);
+      sobrePuntero = null; etiqueta.classList.remove('visible');
+      if (dialogo.open) dialogo.close();
+    },
+    despues(natural) {
+      medir();
+      if (natural) { viewer.setRgb(true); viewer.setAuto(true); avisar('Fin · el PC sigue encendido'); }
+      if (panelAntes && !mqMovil.matches) setPanel(true);
+    },
+    completa: {puede: puedeCompleta, activa: enCompleta, alternar: alternarCompleta}
+  }) : null;
+  herr('pelicula').hidden = !pelicula;
+  herr('pelicula').addEventListener('click', () => pelicula && pelicula.iniciar());
+
   // Atajos
   const dialogo = q('.atajos');
   const abrirAtajos = () => { if (!dialogo.open) dialogo.showModal(); };
@@ -361,7 +379,7 @@ function mountUI(viewer) {
     const k = e.key, enLista = e.target.closest && e.target.closest('[role=tablist],.lista-piezas');
     if (/^[1-9]$/.test(k)) { const b = chips[+k - 1]; if (b) { e.preventDefault(); b.click(); } return; }
     const acciones = {
-      a: alternarAuto, l: alternarRgb, r: restablecer, p: capturar, f: alternarCompleta,
+      a: alternarAuto, l: alternarRgb, v: () => pelicula && pelicula.iniciar(), r: restablecer, p: capturar, f: alternarCompleta,
       i: () => setPanel(!panelAbierto()),
       c: () => setPanel(!(panelAbierto() && pestana === 'piezas'), 'piezas'),
       e: () => setPanel(!(panelAbierto() && pestana === 'ficha'), 'ficha'),
@@ -386,7 +404,7 @@ function mountUI(viewer) {
   // ── Márgenes del encuadre según los paneles ────────────────────────────────────────────────────
   let primeraMedida = true;
   function medir() {
-    if (!viewer) return;
+    if (!viewer || app.classList.contains('en-pelicula')) return;
     const W = app.clientWidth, H = app.clientHeight, movil = mqMovil.matches, abierto = panelAbierto();
     const der = !movil && abierto ? W - inspector.offsetLeft : 0;
     app.style.setProperty('--der', der + 'px');

@@ -269,6 +269,50 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 }
 @media (max-width:360px){.marca h1{font-size:22px}.bajada{font-size:11px}}
 
+/* ── Modo película ───────────────────────────────────────────────────────────────────────────── */
+.icono-btn.icono-pelicula{color:var(--texto)}
+.estudio.en-pelicula :is(.marca,.barra,.pie,.inspector,.aislado,.seleccion,.etiqueta-3d,.aviso,.accesos-moviles,.ayuda-ebox){opacity:0!important;visibility:hidden;pointer-events:none;transition:opacity .5s,visibility 0s .5s}
+.pelicula{position:absolute;inset:0;z-index:30;cursor:none;user-select:none;-webkit-user-select:none;--barra:12vh}
+.pelicula.mueve,.pelicula.pausada{cursor:default}
+.pelicula-barra{position:absolute;left:0;right:0;height:var(--barra);background:#000;transition:transform 1.4s var(--suave)}
+.pelicula-barra.arriba{top:0;transform:translateY(-100%)}
+.pelicula-barra.abajo{bottom:0;transform:translateY(100%)}
+.pelicula.activa .pelicula-barra{transform:none}
+.pelicula-progreso{position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.05)}
+.pelicula-progreso i{display:block;height:100%;background:var(--degradado);transform-origin:left;transform:scaleX(0);opacity:.55}
+.pelicula-negro{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease}
+.pelicula.activa .pelicula-negro{opacity:1}
+.pelicula.activa.aclarada .pelicula-negro{opacity:0;transition:opacity 2.8s var(--suave)}
+.pelicula.a-negro .pelicula-negro{opacity:1!important;transition:opacity 1.3s ease!important}
+.pelicula-titulo,.pelicula-final{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;filter:drop-shadow(0 6px 30px rgba(0,0,0,.65))}
+.pelicula-titulo>*,.pelicula-final>*{opacity:0;transform:translateY(16px);filter:blur(8px);transition:opacity 1.1s var(--suave),transform 1.6s var(--suave),filter 1.1s var(--suave)}
+.pelicula-titulo.visible>*,.pelicula-final.visible>*{opacity:1;transform:none;filter:none}
+.pelicula-titulo.visible>:nth-child(2),.pelicula-final.visible>:nth-child(2){transition-delay:.3s}
+.pelicula-titulo.visible>:nth-child(3){transition-delay:.65s}
+.pelicula h2{margin:0;font:650 clamp(52px,10vw,150px)/1 var(--display);letter-spacing:-.045em;background:linear-gradient(180deg,#fff 35%,#aeb9bd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pt-sobre{display:inline-flex;align-items:center;gap:14px;margin:0 0 18px;font:600 clamp(11px,1vw,13px)/1 var(--sans);letter-spacing:.38em;text-transform:uppercase;color:var(--texto-2)}
+.pt-sobre::before,.pt-sobre::after{content:"";width:34px;height:2px;border-radius:2px;background:var(--degradado)}
+.pt-bajada,.pf-dedicatoria{margin:20px 0 0;font:500 clamp(14px,1.5vw,20px)/1.4 var(--sans);color:var(--texto-2);letter-spacing:.02em}
+.pf-dedicatoria{font-size:clamp(16px,1.8vw,24px);color:var(--texto)}
+.pelicula-rotulo{position:absolute;left:max(5vw,24px);bottom:calc(var(--barra) / 2);transform:translateY(50%);max-width:68vw;pointer-events:none}
+.pelicula-rotulo>*{opacity:0;transform:translateX(-20px);transition:opacity .7s var(--suave),transform 1s var(--suave)}
+.pelicula-rotulo.visible>*{opacity:1;transform:none}
+.pelicula-rotulo.visible>:nth-child(2){transition-delay:.1s}
+.pelicula-rotulo.visible>:nth-child(3){transition-delay:.22s}
+.pr-num{display:flex;align-items:center;gap:10px;font:600 11px/1 var(--mono);letter-spacing:.24em;color:var(--celeste)}
+.pr-num::before{content:"";width:24px;height:2px;border-radius:2px;background:var(--degradado)}
+.pr-num:empty::after{content:"EN VIVO";color:var(--verde)}
+.pelicula-rotulo h3{margin:8px 0 3px;font:650 clamp(22px,2.9vw,42px)/1.05 var(--display);letter-spacing:-.03em;color:#fff}
+.pelicula-rotulo p{margin:0;font:500 clamp(12px,1.2vw,16px)/1.4 var(--sans);color:var(--texto-2)}
+.pelicula-pausa{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:6px;padding:14px 22px 14px 18px;border-radius:999px;background:rgba(8,10,12,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--linea);font:600 15px/1 var(--sans);letter-spacing:.06em;color:var(--texto);opacity:0;transform:translate(-50%,-50%) scale(.94);transition:opacity .3s,transform .4s var(--suave);pointer-events:none}
+.pelicula-pausa i{width:5px;height:16px;border-radius:2px;background:var(--texto)}
+.pelicula-pausa span{margin-left:8px}
+.pelicula.pausada .pelicula-pausa{opacity:1;transform:translate(-50%,-50%)}
+.pelicula-ayuda{position:absolute;right:max(5vw,24px);bottom:calc(var(--barra) / 2);transform:translateY(50%);display:flex;align-items:center;gap:6px;font:500 12px/1 var(--sans);color:var(--texto-3);opacity:0;transition:opacity .6s;pointer-events:none}
+.pelicula-ayuda span{opacity:.5}
+.pelicula.mueve .pelicula-ayuda,.pelicula.pausada .pelicula-ayuda{opacity:1}
+@media (max-width:720px){.pelicula-ayuda{display:none}.pelicula-rotulo{max-width:90vw}}
+
 @media (prefers-reduced-motion:reduce){
   #horizontes-ebox *,#horizontes-ebox *::before,#horizontes-ebox *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}
   #horizontes-ebox{transition:none}
@@ -278,6 +322,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
  style="--fondo-estudio:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAACACAIAAAC5jr9pAAACZklEQVR4nJVWUZLdIAyzDUlv0r/92ftfrH2x3SEBIxKYTZmd2QQhyTaGF/799U0xmOMx91miPk0ktBiyAvLwxuDB8PLKYy1FwEepPLwyALgKkYy68HgzJ8xjHhQNUd0Y6MGLPHgIF2vFCw9eetDCg1b7wYsESZa14hcJ8pAgv5HiF4CwTDfqWsMPBpdBPAekA9KzZS7PPzJ46UEhJUW2RZxP3XlUAhbCz6jqNHepYMgJNUAAKO4BJEmQn0DmKSrKXJ67eWNQ0aIAUgqAYNEdEABynm9tAkYU6g4Y9i5Kkfqc4WQdyHkDwqcD21YBdz/U3KtaznsFzCwdalbV8takVDWlYyIlIn/+fiKsvO97MPbPoaoTxrbvMgPSr11V7QlYmZ8AyVRN0yPcZK67JWsJblstopkfthkAkbkfZh3Irezmvmkp1kRKNwWpYJgfCkDsh5rlQ5Xt7sFmpbrRoluuWyvKnyxcS4UMVpHsrrNOZPaQyiljU1vkEQyvx5PDI6S8HLVohtQ63PB0EEiVnKUjcDilHH+iB4CnhtBDTkqMfpfUe88DaMvwnFHxaMer1IO4tygy+sU3XOHXXcVzBkcq/Ue4TDEUEe7K+jf7/DjHE7hMeMYgCPeNFC0YVxE5GK0tyK9w+c44k+bYkxzlLA8MtRqcGRjg4UO4gxQMYDQ1qgCMobreNc62pvDo3i/3wxul/ecH45TnLhUrTxP+nwTdh75aV9eRQX1rIdwhwxwlKQWhQgqpIXeC6kbGDvNDVNccT6SGkjz2I8zRevEtuvCo0zOP24fX4IHAbR+mDLx+Bo/lF3KvLdE/kznTY7UvDKIAAAAASUVORK5CYII=)">
 <svg class="sprite" aria-hidden="true" width="0" height="0" focusable="false"><defs>
   <symbol id="i-capas" viewBox="0 0 24 24"><path d="M12 3.5 3.5 8 12 12.5 20.5 8Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></symbol>
+  <symbol id="i-pelicula" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M7.5 5l-1.6 4M12.5 5l-1.6 4M17.5 5l-1.6 4"/><path d="m10.5 11.8 4 2.2-4 2.2Z"/></symbol>
   <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/><path d="M17 8.5h1M17 11.5h1"/></symbol>
   <symbol id="i-orbita" viewBox="0 0 24 24"><path d="M6.2 15.8C3.6 14.9 2 13.5 2 12c0-2.8 4.5-5 10-5s10 2.2 10 5c0 2.4-3.4 4.4-8 4.9"/><path d="m11 14.2 3 2.7-3 2.7"/></symbol>
   <symbol id="i-rgb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.4"/><path d="M12 10.3c.2-1.9 1.4-2.9 3.1-2.6M13.5 12.7c1.7.9 2.2 2.3 1.1 3.6M10.5 12.9c-1.6 1.1-3.1.8-3.6-.8"/><path d="M12 2.6v1.9M12 19.5v1.9M2.6 12h1.9M19.5 12h1.9M5.4 5.4l1.3 1.3M17.3 17.3l1.3 1.3M5.4 18.6l1.3-1.3M17.3 6.7l1.3-1.3"/></symbol>
@@ -318,6 +363,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 </header>
 
 <div class="barra vidrio" role="toolbar" aria-label="Herramientas del visor">
+  <button type="button" class="icono-btn icono-pelicula" data-herr="pelicula" aria-label="Ver la película del armado" data-tip="Modo película · V"><svg class="ic"><use href="#i-pelicula"/></svg></button>
   <button type="button" class="icono-btn" data-herr="auto" aria-pressed="false" aria-label="Autorrotación" data-tip="Autorrotación · A"><svg class="ic"><use href="#i-orbita"/></svg></button>
   <button type="button" class="icono-btn" data-herr="rgb" aria-pressed="false" aria-label="Encender los ventiladores (modo RGB)" data-tip="Modo RGB · L"><svg class="ic"><use href="#i-rgb"/></svg></button>
   <button type="button" class="icono-btn" data-herr="restablecer" aria-label="Restablecer la vista" data-tip="Restablecer · R"><svg class="ic"><use href="#i-restablecer"/></svg></button>
@@ -407,8 +453,8 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
       </div>
       <div class="fila" data-resalta="ESGaming|CYCOM">
         <dt>Ventilación</dt>
-        <dd><strong>7 ventiladores</strong><span>3 ARGB originales · 4 CYCOM</span>
-          <div class="aspas" aria-hidden="true"><i class="argb"></i><i class="argb"></i><i class="argb"></i><i class="cycom"></i><i class="cycom"></i><i class="cycom"></i><i class="cycom"></i></div>
+        <dd><strong>7 ventiladores</strong><span>3 ARGB originales · 4 CYCOM ARGB</span>
+          <div class="aspas" aria-hidden="true"><i class="argb"></i><i class="argb"></i><i class="argb"></i><i class="argb"></i><i class="argb"></i><i class="argb"></i><i class="argb"></i></div>
         </dd>
       </div>
     </dl>
@@ -466,6 +512,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
     <div><dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Acercar y alejar</dd></div>
     <div><dt><kbd>A</kbd></dt><dd>Autorrotación</dd></div>
     <div><dt><kbd>L</kbd></dt><dd>Encender los ventiladores (modo RGB)</dd></div>
+    <div><dt><kbd>V</kbd></dt><dd>Modo película: el armado pieza por pieza (<kbd>Espacio</kbd> pausa, <kbd>M</kbd> sonido, <kbd>Esc</kbd> salir)</dd></div>
     <div><dt><kbd>R</kbd></dt><dd>Restablecer la vista</dd></div>
     <div><dt><kbd>I</kbd></dt><dd>Mostrar u ocultar el panel</dd></div>
     <div><dt><kbd>C</kbd></dt><dd>Lista de componentes</dd></div>
@@ -747,11 +794,13 @@ function buildEbox(T) {
       const px=Math.sign(co)*size*.4375,py=Math.sign(si)*size*.4375;
       cyl(f,px,py,d-.2,size*.043,.55,rubber,'z',20);screw(f,px,py,d+.13,size*.022);
     }
-    const rot=group(f,0,0,1.3);rot.name='Rotor';rot.userData.giro=style==='gamma'?1.25:style==='argb'?1:.9;blades(rot,r,style==='gamma'?9:style==='argb'?9:7,style,phase);
+    // CYCOM ARGB keeps its seven-blade rotor and badge but gets the opal blades and the diffuser ring.
+    const lit=style==='argb'||style==='cycomArgb';
+    const rot=group(f,0,0,1.3);rot.name='Rotor';rot.userData.giro=style==='gamma'?1.25:style==='argb'?1:.9;blades(rot,r,style==='gamma'?9:style==='argb'?9:7,lit?'argb':style,phase);
     cyl(rot,0,0,.1,r*.318,d*.95,abs,'z',48,r*.342);
     badge(rot,0,0,d*.49+.4,r*.289,style==='gamma'?'GAMEMAX':style==='argb'?'ESGAMING':'CYCOM');
     if(style==='gamma') {ring(f,0,0,d-.2,r+1.0,1.05,green);ring(f,0,0,d-1.05,r-1.0,.55,green);litFans.push({f,mats:[green],tipo:'gamma'});}
-    if(style==='argb'){
+    if(lit){
       const cols=[0x79d7e0,0x8ab7ff,0xc89af2,0xd49ada],segments=[];litFans.push({f,mats:segments,tipo:'argb'});
       for(let k=0;k<4;k++){
         const a=cols[k],m=material('Difusor ARGB '+k,a,.07,.32,{emissive:a,emissiveIntensity:.56});segments.push(m);
@@ -848,8 +897,8 @@ function buildEbox(T) {
   const includedFans=[['ladoInf','05 · ESGaming lateral inferior',97,95,-99,'z'],['ladoSup','06 · ESGaming lateral superior',97,217,-99,'z'],['trasero','07 · ESGaming trasero',-146.4,207,66,'front']];
   for(const [id,n,x,y,z,face] of includedFans)fan(part(id,n),x,y,z,120,25,face,'argb',y*.04);
   for(const [i,x] of [-65,57].entries()){
-    fan(part('suelo'+i,'CYCOM · base '+(i+1)),x,34,51,120,25,'up','cycom',i*.28);
-    fan(part('techo'+i,'CYCOM · techo '+(i+1)),x,298.5,51,120,25,'down','cycom',i*.52);
+    fan(part('suelo'+i,'CYCOM ARGB · base '+(i+1)),x,34,51,120,25,'up','cycomArgb',i*.28);
+    fan(part('techo'+i,'CYCOM ARGB · techo '+(i+1)),x,298.5,51,120,25,'down','cycomArgb',i*.52);
   }
   const board=part('board','ASUS PRIME B550M-A AC · micro-ATX');
   board.position.y=9;
@@ -1604,8 +1653,13 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     const aspas = v.tipo === 'argb' && parte ? (copias.get(rgb.aspas) || []).filter(c => parte.mats.includes(c)) : [];
     const luz = new T.PointLight(v.tipo === 'argb' ? 0xffffff : 0x62ff2e, 0, 0, 2);
     luz.position.copy(v.centro).addScaledVector(v.normal, v.tipo === 'argb' ? 72 : 32);
-    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: aspas.map(registro), luz};
+    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: aspas.map(registro), luz, retardo: 0};
   });
+  // Encendido escalonado (lo usa el modo película): primero la corona del GameMax, luego un ventilador tras otro.
+  [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma')).forEach((f, i) => { f.retardo = .35 + i * .38; });
+  const ultimoRetardo = Math.max(0, ...fans.map(f => f.retardo));
+  let escalon = null; // segundos desde un encendido escalonado; null = todos a la vez
+  const nivel = f => escalon === null ? 1 : suave(Math.min(1, Math.max(0, (escalon - f.retardo) / .45)));
   const luces = estudio.map(l => ({l, i: l.intensity}));
   const entornos = [];
   for (const p of parts) for (const m of p.mats) if (m.envMapIntensity !== undefined) entornos.push({m, e: m.envMapIntensity});
@@ -1621,8 +1675,9 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     if (mezcla > 0 && !lucesPuestas) { lucesPuestas = true; for (const f of fans) scene.add(f.luz); }
   }
   function colorear() {
-    const k = suave(mezcla);
+    const kTodos = suave(mezcla);
     for (const f of fans) {
+      const k = kTodos * nivel(f);
       if (f.tipo === 'argb') {
         // Los cuatro tramos del aro van en un degradado corto que avanza; las aspas toman el tono del centro.
         const h0 = t * .06 + f.desfase;
@@ -1648,6 +1703,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
       aplicarEstudio();
     }
     if (mezcla <= 0 && !cambio) return false;
+    if (escalon !== null) { escalon += dt; if (escalon > ultimoRetardo + .6) escalon = null; }
     const anima = mezcla > 0 && !quieto.matches;
     if (anima) {
       t += dt;
@@ -1722,14 +1778,364 @@ void main(){
 
   return {
     get activo() { return meta === 1; },
-    set(v) { meta = v ? 1 : 0; },
+    set(v, escalonado) { meta = v ? 1 : 0; escalon = v && escalonado && !quieto.matches ? 0 : null; },
+    // Momento (en segundos desde el encendido escalonado) en que se prende cada ventilador, en orden.
+    get retardos() { return fans.map(f => f.retardo).sort((a, b) => a - b); },
     paso, pintar
+  };
+}
+// Modo película: el PC se arma pieza por pieza con cámara de cine, rótulos y sonido, se enciende con el
+// modo RGB y termina con una vuelta lenta y una dedicatoria. Corre sola; Espacio la pausa.
+// crearPelicula (motor: piezas y cámara en función del tiempo) vive dentro de view.js;
+// montarPelicula (capa de cine, rótulos, teclado y sonido) la monta ui.js.
+
+// Textos de la portada y del cierre: cámbialos a gusto.
+const PELICULA = {
+  titulo: 'PC 2027',
+  sobretitulo: 'Un PC armado pieza por pieza',
+  bajada: 'Ryzen 5 5600X · Radeon RX 9070 GRE · 32 GB DDR4',
+  dedicatoria: 'Armado por Diego · diciembre 2026'
+};
+
+function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, quieto, emitir, alEstado}) {
+  // a: giro de la cámara (0 = lado del cristal, π/2 = frente, ±π = segunda cámara) · b: elevación ·
+  // z: acercamiento sobre el encuadre de `ver` · desde: de dónde llega cada pieza, en mm.
+  const LADO = [0, 0, 1], ATRAS = [0, 0, -1];
+  const PASOS = [
+    {keys: ['chassis'], titulo: 'ESGaming EBOX270-D1', detalle: 'Gabinete de doble cámara · cristal templado', a: .74, b: .24, z: .9},
+    {keys: ['board'], titulo: 'ASUS PRIME B550M-A', detalle: 'Placa madre micro-ATX con Wi-Fi', a: .42, b: .16, z: .95, desde: LADO, dist: 300},
+    {keys: ['cpu'], titulo: 'AMD Ryzen 5 5600X', detalle: 'Procesador de 6 núcleos y 12 hilos · hasta 4,6 GHz', a: .55, b: .3, z: .42, desde: LADO, dist: 170},
+    {keys: ['patriot', 'hyper1', 'hyper2'], titulo: '32 GB de memoria DDR4', detalle: 'Patriot Signature 16 GB · 2 × Kingston HyperX 8 GB', a: .95, b: .3, z: .72, desde: LADO, dist: 170},
+    {keys: ['nvme'], titulo: 'Kioxia BG6 · 512 GB', detalle: 'SSD M.2 NVMe para el sistema', a: .3, b: .42, z: .42, desde: LADO, dist: 150},
+    {keys: ['cooler'], titulo: 'GameMax Gamma 500', detalle: 'Disipador de torre · cinco heatpipes de cobre', a: 1.02, b: .26, z: .82, desde: LADO, dist: 260},
+    {keys: ['psu'], ver: ['psu', 'wd', 'bx', 'mx'], titulo: 'Xilence Performance X+', detalle: 'Fuente de poder de 750 W', a: -2.5, b: .22, z: .92, desde: ATRAS, dist: 280},
+    {keys: ['wd', 'bx', 'mx'], ver: ['psu', 'wd', 'bx', 'mx'], titulo: 'Almacenamiento', detalle: 'WD Blue 1 TB · Crucial BX500 1 TB · Crucial MX100 256 GB', a: -2.85, b: .14, z: .95, desde: ATRAS, dist: 220},
+    {keys: ['gpu'], titulo: 'Radeon RX 9070 GRE', detalle: 'Gigabyte Gaming OC · 12 GB GDDR6', a: .3, b: -.1, z: .7, desde: LADO, dist: 320},
+    {keys: ['ladoInf', 'ladoSup', 'trasero', 'suelo0', 'suelo1', 'techo0', 'techo1'], ver: ['chassis'], titulo: '7 ventiladores ARGB', detalle: '3 ESGaming · 4 CYCOM', a: .62, b: .2, z: .92, dur: 5.6, escalon: .32,
+      desde: {ladoInf: ATRAS, ladoSup: ATRAS, trasero: [-1, 0, 0], suelo0: LADO, suelo1: LADO, techo0: LADO, techo1: LADO}, dist: 260},
+    {keys: ['loom', 'cablesTraseros'], ver: ['chassis'], titulo: 'Cableado', detalle: 'Corriente y datos para cada pieza', a: .95, b: .14, z: .9, desde: [0, 1, 0], dist: 45, vuelo: 2.2},
+    {keys: ['glassSide', 'glassFront', 'service'], ver: ['chassis'], titulo: 'Cristales templados', detalle: 'Se cierra el gabinete', a: .74, b: .237, z: .86,
+      desde: {glassSide: LADO, glassFront: [1, 0, 0], service: ATRAS}, dist: 330}
+  ];
+  const DUR = 4.4, TITULO = 5.4, VUELO = 1.5;
+  const limitar = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const suave = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const rebote = k => { const c = 1.05, d = k - 1; return 1 + (c + 1) * d * d * d + c * d * d; }; // llega con un pequeño "clac"
+  const cercano = (desde, hacia) => desde + Math.atan2(Math.sin(hacia - desde), Math.cos(hacia - desde));
+
+  // ── Guion: tomas de cámara, vuelos de las piezas y eventos para la capa de cine ──────────────────
+  const tomas = [], vuelos = new Map(), eventos = [];
+  const toma = (T0, ver, a, b, z, giro = .025, tr = 1.5, acerca = .012) => {
+    const e = encuadre(ver.filter(k => byKey.has(k)), a, b); if (!e) return;
+    tomas.push({T: T0, t: e.t, a, b, f: e.f, w: e.w, z, giro, tr, acerca});
+  };
+  const ev = (t, tipo, extra) => eventos.push({t, tipo, ...extra});
+
+  toma(0, ['chassis'], .12, .42, .72, .06, 0);
+  vuelos.set('chassis', {inicio: .5, dur: 2.4, off: null});
+  ev(.25, 'aclarar'); ev(.7, 'titulo', {mostrar: true}); ev(TITULO - .7, 'titulo', {mostrar: false});
+  let t0 = TITULO; const total = PASOS.length;
+  PASOS.forEach((p, i) => {
+    const keys = p.keys.filter(k => byKey.has(k)), dur = p.dur || DUR;
+    toma(t0, p.ver || keys, p.a, p.b, p.z, i % 2 ? -.028 : .028);
+    ev(t0 + .55, 'rotulo', {mostrar: true, n: i + 1, total, titulo: p.titulo, detalle: p.detalle});
+    ev(t0 + dur - .45, 'rotulo', {mostrar: false});
+    keys.forEach((k, j) => {
+      if (vuelos.has(k)) return;
+      const inicio = t0 + .85 + j * (p.escalon ?? .3), d = p.vuelo || VUELO;
+      const dir = Array.isArray(p.desde) ? p.desde : p.desde && p.desde[k];
+      const off = dir && !quieto.matches ? new T.Vector3(...dir).normalize().multiplyScalar(p.dist || 250) : null;
+      vuelos.set(k, {inicio, dur: d, off});
+      if (off && p.dist > 100) ev(inicio, 'vuelo');
+      ev(inicio + d * .62, 'encaje', {suave: !off || p.dist <= 100});
+    });
+    t0 += dur;
+  });
+  // Encendido: se apaga el estudio, se prende la corona verde y después cada ventilador.
+  const ENC = t0, retardos = modoRgb ? modoRgb.retardos : [];
+  toma(ENC, ['chassis'], .6, .17, .95, .035, 1.8, .006);
+  ev(ENC + .7, 'boton'); ev(ENC + .9, 'encender');
+  retardos.forEach((r, i) => ev(ENC + .9 + r + .1, 'led', {i}));
+  const ORBITA = ENC + 1.2 + (retardos.length ? retardos[retardos.length - 1] : 0) + 1.6;
+  ev(ORBITA - .6, 'rotulo', {mostrar: true, n: 0, total, titulo: 'Encendido', detalle: 'Listo para jugar'});
+  ev(ORBITA + 3.4, 'rotulo', {mostrar: false});
+  toma(ORBITA, ['chassis'], .6 + .035 * (ORBITA - ENC), .17, .95, .42, 2.4, 0);
+  const FINAL = ORBITA + 11, FIN = FINAL + 7;
+  ev(FINAL, 'final'); ev(FIN - 1.4, 'negro'); ev(FIN, 'fin');
+  eventos.sort((x, y) => x.t - y.t);
+
+  // ── Estado en el tiempo t ────────────────────────────────────────────────────────────────────────
+  const pose = (s, local) => ({t: s.t, a: s.a + s.giro * local, b: s.b, f: s.f, w: s.w, z: s.z * (1 + s.acerca * Math.max(0, local))});
+  function camara(t) {
+    let i = tomas.length - 1; while (i > 0 && tomas[i].T > t) i--;
+    const s = tomas[i], local = t - s.T, P = pose(s, local);
+    if (i > 0 && local < s.tr) {
+      const prev = tomas[i - 1], Q = pose(prev, t - prev.T), k = local / s.tr, e = suave(k);
+      const a = cercano(Q.a, P.a), arco = Math.min(.22, Math.abs(a - Q.a) * .05 + Q.t.distanceTo(P.t) / 2600);
+      cam.t.lerpVectors(Q.t, P.t, e); cam.a = Q.a + (a - Q.a) * e; cam.b = Q.b + (P.b - Q.b) * e;
+      cam.f = Q.f + (P.f - Q.f) * e; cam.w = Q.w + (P.w - Q.w) * e;
+      cam.z = (Q.z + (P.z - Q.z) * e) * (1 - arco * Math.sin(Math.PI * k));
+    } else { cam.t.copy(P.t); cam.a = P.a; cam.b = P.b; cam.f = P.f; cam.w = P.w; cam.z = P.z; }
+  }
+  const bases = new Map();
+  function piezas(t) {
+    let mueve = false;
+    for (const p of parts) {
+      const v = vuelos.get(p.key);
+      const k = v ? limitar((t - v.inicio) / v.dur, 0, 1) : 1;
+      const alfa = v ? limitar(k / .35, 0, 1) : 1;
+      if (alfa !== p.alpha) { p.alpha = p.goal = alfa; aplicarAlfa(p); mueve = true; }
+      const base = bases.get(p.key), pos = p.group.position;
+      if (v && v.off && k < 1) { pos.copy(base).addScaledVector(v.off, 1 - rebote(k)); mueve = true; }
+      else if (!pos.equals(base)) { pos.copy(base); mueve = true; }
+    }
+    if (mueve) renderer.shadowMap.needsUpdate = true;
+  }
+
+  let t = 0, activa = false, pausada = false;
+  return {
+    get activa() { return activa; },
+    get pausada() { return pausada; },
+    set pausada(v) { pausada = !!v; },
+    get progreso() { return limitar(t / FIN, 0, 1); },
+    iniciar() {
+      bases.clear(); for (const p of parts) bases.set(p.key, p.group.position.clone());
+      t = -.7; activa = true; pausada = false;
+    },
+    // Deja cada pieza en su sitio; view.js recalcula después la visibilidad normal.
+    detener() {
+      if (!activa) return; activa = false;
+      for (const p of parts) { const b = bases.get(p.key); if (b) p.group.position.copy(b); }
+      renderer.shadowMap.needsUpdate = true;
+    },
+    paso(dt) {
+      if (!activa) return false;
+      if (pausada) return false;
+      const antes = t; t += dt;
+      if (t >= 0) { camara(t); piezas(t); }
+      for (const e of eventos) {
+        if (e.t <= antes) continue; if (e.t > t) break;
+        if (e.tipo === 'encender' && modoRgb) { modoRgb.set(true, true); alEstado(); }
+        emitir(e);
+        if (!activa) return false; // 'fin' cierra la película
+      }
+      return true;
+    }
+  };
+}
+
+// ── Capa de cine: franjas, rótulos, pausa, teclado y sonido ─────────────────────────────────────────
+function montarPelicula(viewer, app, h) {
+  const capa = document.createElement('div');
+  capa.className = 'pelicula'; capa.hidden = true;
+  capa.innerHTML = `
+    <div class="pelicula-barra arriba"></div>
+    <div class="pelicula-barra abajo"><div class="pelicula-progreso"><i></i></div></div>
+    <div class="pelicula-titulo"><p class="pt-sobre"></p><h2></h2><p class="pt-bajada"></p></div>
+    <div class="pelicula-rotulo" aria-live="polite"><span class="pr-num"></span><h3></h3><p></p></div>
+    <div class="pelicula-final"><h2></h2><p class="pf-dedicatoria"></p></div>
+    <div class="pelicula-pausa" aria-hidden="true"><i></i><i></i><span>Pausa</span></div>
+    <div class="pelicula-ayuda"><kbd>Espacio</kbd> pausa <span>·</span> <kbd>M</kbd> sonido <span>·</span> <kbd>Esc</kbd> salir</div>
+    <div class="pelicula-negro"></div>`;
+  app.append(capa);
+  const $ = s => capa.querySelector(s);
+  $('.pt-sobre').textContent = PELICULA.sobretitulo; $('.pelicula-titulo h2').textContent = PELICULA.titulo;
+  $('.pt-bajada').textContent = PELICULA.bajada;
+  $('.pelicula-final h2').textContent = PELICULA.titulo; $('.pf-dedicatoria').textContent = PELICULA.dedicatoria;
+
+  let activa = false, sonido = null, mudo = false, entroCompleta = false, ayudaTimer;
+  function barras() {
+    const W = app.clientWidth, H = app.clientHeight;
+    const b = Math.round(limitarP((H - W / 2.39) / 2, H * .08, H * .15));
+    capa.style.setProperty('--barra', b + 'px');
+    viewer.setMargenes({l: 0, r: 0, t: b + H * .03, b: b + H * .03});
+  }
+  const limitarP = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  function mostrarAyuda() {
+    capa.classList.add('mueve'); clearTimeout(ayudaTimer);
+    ayudaTimer = setTimeout(() => capa.classList.remove('mueve'), 2600);
+  }
+  function pausar(v) {
+    if (!activa) return;
+    viewer.pelicula.pausar(v); capa.classList.toggle('pausada', v);
+    if (sonido) v ? sonido.pausar() : sonido.seguir();
+  }
+  function iniciar() {
+    if (activa) return; activa = true;
+    h.antes();
+    app.classList.add('en-pelicula');
+    capa.hidden = false; capa.className = 'pelicula'; void capa.offsetWidth; capa.classList.add('activa');
+    barras();
+    if (h.completa.puede && !h.completa.activa()) { entroCompleta = true; h.completa.alternar(); }
+    sonido = crearSonido(); if (sonido) { sonido.iniciar(); sonido.mudo(mudo); }
+    viewer.pelicula.iniciar();
+    mostrarAyuda();
+  }
+  function terminar(natural) {
+    if (!activa) return; activa = false;
+    viewer.pelicula.salir();
+    if (sonido) { sonido.cerrar(); sonido = null; }
+    capa.classList.remove('activa', 'pausada', 'aclarada', 'mueve', 'a-negro'); // el negro se desvanece y vuelve el visor
+    for (const s of ['.pelicula-titulo', '.pelicula-rotulo', '.pelicula-final']) $(s).classList.remove('visible');
+    setTimeout(() => { if (!activa) capa.hidden = true; }, 1300);
+    app.classList.remove('en-pelicula');
+    if (entroCompleta && h.completa.activa()) h.completa.alternar();
+    entroCompleta = false;
+    h.despues(natural);
+  }
+
+  viewer.on('pelicula', e => {
+    if (!activa) return;
+    switch (e.tipo) {
+      case 'aclarar': capa.classList.add('aclarada'); break;
+      case 'titulo': $('.pelicula-titulo').classList.toggle('visible', e.mostrar); if (e.mostrar && sonido) sonido.golpe(1); break;
+      case 'rotulo': {
+        const r = $('.pelicula-rotulo');
+        if (!e.mostrar) { r.classList.remove('visible'); break; }
+        $('.pr-num').textContent = e.n ? String(e.n).padStart(2, '0') + ' / ' + String(e.total).padStart(2, '0') : '';
+        $('.pelicula-rotulo h3').textContent = e.titulo; $('.pelicula-rotulo p').textContent = e.detalle;
+        r.classList.remove('visible'); void r.offsetWidth; r.classList.add('visible');
+        break;
+      }
+      case 'vuelo': if (sonido) sonido.soplido(); break;
+      case 'encaje': if (sonido) sonido.encaje(e.suave); break;
+      case 'boton': if (sonido) sonido.boton(); break;
+      case 'encender': if (sonido) sonido.encender(); break;
+      case 'led': if (sonido) sonido.campana(e.i); break;
+      case 'final': $('.pelicula-final').classList.add('visible'); if (sonido) sonido.golpe(.7); break;
+      case 'negro': capa.classList.add('a-negro'); if (sonido) sonido.apagar(1.3); break;
+      case 'fin': terminar(true); break;
+    }
+  });
+  viewer.on('cuadro', () => { if (activa) $('.pelicula-progreso i').style.transform = 'scaleX(' + viewer.pelicula.progreso + ')'; });
+  window.addEventListener('resize', () => { if (activa) barras(); });
+  capa.addEventListener('click', () => pausar(!viewer.pelicula.pausada));
+  capa.addEventListener('pointermove', mostrarAyuda);
+  // Durante la película el teclado es solo suyo: ningún otro atajo del visor responde.
+  window.addEventListener('keydown', e => {
+    if (!activa) return;
+    e.stopPropagation();
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'k') pausar(!viewer.pelicula.pausada);
+    else if (k === 'escape') terminar(false);
+    else if (k === 'm') { mudo = !mudo; if (sonido) sonido.mudo(mudo); }
+    else if (k === 'f') h.completa.alternar();
+    else return;
+    e.preventDefault(); mostrarAyuda();
+  }, true);
+
+  return {iniciar, terminar, get activa() { return activa; }};
+}
+
+// ── Sonido sintetizado con Web Audio (sin archivos): colchón ambiental, golpes, vuelos, encajes y campanas ─
+function crearSonido() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  let ctx;
+  try { ctx = new AC(); } catch (err) { return null; }
+  const ahora = () => ctx.currentTime;
+  const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  const salida = ctx.createGain(); salida.gain.value = 1; salida.connect(master);
+  // Reverberación: respuesta de impulso de ruido que decae, para dar sensación de sala.
+  const sala = ctx.createConvolver(), largo = Math.round(ctx.sampleRate * 2.8), ir = ctx.createBuffer(2, largo, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < largo; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / largo, 3.2); }
+  sala.buffer = ir; const salaGan = ctx.createGain(); salaGan.gain.value = .32; sala.connect(salaGan).connect(master);
+  const bus = ctx.createGain(); bus.connect(salida); bus.connect(sala);
+  const ruido = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  { const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const fuenteRuido = () => { const s = ctx.createBufferSource(); s.buffer = ruido; return s; };
+  const env = (g, t, ataque, pico, caida) => {
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pico, t + ataque);
+    g.gain.exponentialRampToValueAtTime(.0001, t + ataque + caida);
+  };
+
+  // Colchón: La menor abierto que, al encender el PC, se ilumina a La mayor.
+  const MENOR = [110, 164.81, 220, 261.63, 329.63], MAYOR = [110, 164.81, 220, 277.18, 329.63];
+  const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 650; filtro.Q.value = .4;
+  const colchon = ctx.createGain(); colchon.gain.value = 0; filtro.connect(colchon).connect(bus);
+  const lfo = ctx.createOscillator(), lfoGan = ctx.createGain(); lfo.frequency.value = .07; lfoGan.gain.value = 220;
+  lfo.connect(lfoGan).connect(filtro.frequency);
+  const voces = MENOR.map((f, i) => {
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+    o1.type = 'sine'; o2.type = 'triangle'; o1.frequency.value = f; o2.frequency.value = f; o2.detune.value = i % 2 ? 6 : -6;
+    g.gain.value = .07 / (1 + i * .25); o1.connect(g); o2.connect(g); g.connect(filtro);
+    return [o1, o2];
+  });
+  let hum = null;
+
+  return {
+    iniciar() {
+      const t = ahora(); master.gain.setTargetAtTime(.85, t, .3);
+      lfo.start(t); for (const [a, b] of voces) { a.start(t); b.start(t); }
+      colchon.gain.setValueAtTime(0, t); colchon.gain.linearRampToValueAtTime(.55, t + 5);
+    },
+    mudo(v) { salida.gain.setTargetAtTime(v ? 0 : 1, ahora(), .08); salaGan.gain.setTargetAtTime(v ? 0 : .32, ahora(), .08); },
+    pausar() { ctx.suspend(); },
+    seguir() { ctx.resume(); },
+    // Golpe grave de cine (portada y cierre).
+    golpe(fuerza = 1) {
+      const t = ahora(), o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(72, t); o.frequency.exponentialRampToValueAtTime(34, t + 1.4);
+      env(g, t, .02, .55 * fuerza, 2.4); o.connect(g).connect(bus); o.start(t); o.stop(t + 2.6);
+      const n = fuenteRuido(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+      f.type = 'lowpass'; f.frequency.value = 260; env(gn, t, .01, .35 * fuerza, .9);
+      n.connect(f).connect(gn).connect(bus); n.start(t); n.stop(t + 1.2);
+    },
+    // Soplido de una pieza que vuela: ruido filtrado que sube.
+    soplido() {
+      const t = ahora(), n = fuenteRuido(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      f.type = 'bandpass'; f.Q.value = 1.3; f.frequency.setValueAtTime(350, t); f.frequency.exponentialRampToValueAtTime(2600, t + .6);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .32); g.gain.exponentialRampToValueAtTime(.0001, t + .85);
+      n.connect(f).connect(g);
+      if (p) { p.pan.value = Math.random() * .6 - .3; g.connect(p).connect(bus); } else g.connect(bus);
+      n.start(t, Math.random()); n.stop(t + 1);
+    },
+    // Encaje: un "toc" grave con un clic metálico encima.
+    encaje(suave) {
+      const t = ahora(), o = ctx.createOscillator(), g = ctx.createGain(), k = suave ? .45 : 1;
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(55, t + .14);
+      env(g, t, .004, .42 * k, .26); o.connect(g).connect(bus); o.start(t); o.stop(t + .35);
+      const n = fuenteRuido(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+      f.type = 'highpass'; f.frequency.value = 3200; env(gn, t, .001, .14 * k, .05);
+      n.connect(f).connect(gn).connect(bus); n.start(t, Math.random()); n.stop(t + .1);
+    },
+    // Botón de encendido.
+    boton() {
+      const t = ahora(), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.value = 2100; env(g, t, .001, .05, .03); o.connect(g).connect(bus); o.start(t); o.stop(t + .06);
+      colchon.gain.setTargetAtTime(.12, t, .25); // silencio expectante antes de que se prenda
+    },
+    // Zumbido de arranque y el colchón que pasa a mayor.
+    encender() {
+      const t = ahora(), o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(38, t); o.frequency.exponentialRampToValueAtTime(52, t + 2.2);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(90, t); f.frequency.exponentialRampToValueAtTime(520, t + 2.4);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + 1.4); g.gain.setTargetAtTime(.035, t + 2.4, 1.2);
+      o.connect(f).connect(g).connect(bus); o.start(t); hum = {o, g};
+      voces.forEach(([a, b], i) => { a.frequency.setTargetAtTime(MAYOR[i], t + 1, .4); b.frequency.setTargetAtTime(MAYOR[i], t + 1, .4); });
+      filtro.frequency.setTargetAtTime(1500, t + 1, 1.5);
+      colchon.gain.setTargetAtTime(.7, t + 1.2, 1.1);
+    },
+    // Una campana por cada ventilador que se prende, subiendo por La mayor pentatónica.
+    campana(i) {
+      const NOTAS = [659.25, 880, 1108.73, 1318.51, 1479.98, 1760, 2217.46, 2637.02, 2959.96];
+      const t = ahora(), f0 = NOTAS[Math.min(i, NOTAS.length - 1)];
+      for (const [m, v] of [[1, .07], [2.01, .018], [3.02, .008]]) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f0 * m; env(g, t, .004, v, 1.8 / m); o.connect(g).connect(bus); o.start(t); o.stop(t + 2);
+      }
+    },
+    apagar(s) { master.gain.setTargetAtTime(0, ahora(), s / 3); },
+    cerrar() {
+      const t = ahora(); master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(0, t, .25);
+      setTimeout(() => { try { if (hum) hum.o.stop(); ctx.close(); } catch (err) {} }, 1200);
+    }
   };
 }
 // Motor del visor: renderer, estudio, cámara con transiciones suaves entre vistas, piezas que se
 // pueden mostrar, ocultar, aislar y resaltar, selección con el puntero y captura PNG.
 // La interfaz (paneles, lista, atajos) vive en ui.js y se comunica con esto mediante la API devuelta.
-// El modo RGB (LED encendidos, halo y giro de las aspas) vive en rgb.js.
+// El modo RGB (LED encendidos, halo y giro de las aspas) vive en rgb.js; el modo película, en pelicula.js.
 function mountViewer(T, app) {
   const stage = app.querySelector('.escena-ebox'), canvas = stage.querySelector('canvas');
   let renderer;
@@ -1852,6 +2258,10 @@ function mountViewer(T, app) {
   const cercano = (desde, hacia) => desde + Math.atan2(Math.sin(hacia - desde), Math.cos(hacia - desde));
   const suave = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   let vuelo = null, vista = 'closed', auto = false, inercia = {a: 0, b: 0};
+  // Mientras corre, la película maneja la cámara y las piezas; el puntero y las vistas quedan quietos.
+  const pelicula = typeof crearPelicula === 'function' ? crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, quieto,
+    emitir: d => emitir('pelicula', d), alEstado: () => emitirEstado()}) : null;
+  const enPelicula = () => !!(pelicula && pelicula.activa);
 
   function volar(destino, ms) {
     const to = {...destino, t: destino.t.clone(), a: cercano(cam.a, destino.a)};
@@ -1926,7 +2336,8 @@ function mountViewer(T, app) {
   function tick(now) {
     raf = 0; const dt = ultimo ? Math.min(.05, (now - ultimo) / 1000) : 1 / 60; ultimo = now;
     let activo = false;
-    if (vuelo) {
+    if (enPelicula()) { if (pelicula.paso(dt)) activo = true; }
+    else if (vuelo) {
       const k = Math.min(1, (now - vuelo.t0) / vuelo.ms), e = suave(k), {from, to} = vuelo;
       cam.t.lerpVectors(from.t, to.t, e);
       cam.a = from.a + (to.a - from.a) * e; cam.b = from.b + (to.b - from.b) * e;
@@ -1999,7 +2410,7 @@ function mountViewer(T, app) {
     });
   }
   canvas.addEventListener('pointerdown', e => {
-    if (e.button > 0) return;
+    if (e.button > 0 || enPelicula()) return;
     canvas.setPointerCapture(e.pointerId);
     punteros.set(e.pointerId, {x: e.clientX, y: e.clientY, t: performance.now()});
     if (punteros.size === 1) { inicio = {x: e.clientX, y: e.clientY}; movido = false; }
@@ -2042,7 +2453,7 @@ function mountViewer(T, app) {
   canvas.addEventListener('dblclick', e => emitir('doble', {key: elegirEn(e.clientX, e.clientY)}));
   let ruedaTimer;
   canvas.addEventListener('wheel', e => {
-    e.preventDefault(); vuelo = null;
+    e.preventDefault(); if (enPelicula()) return; vuelo = null;
     cam.z = limitar(cam.z * Math.exp(-e.deltaY * .00115), ZMIN, ZMAX);
     emitir('interaccion'); despertar();
     clearTimeout(ruedaTimer); ruedaTimer = setTimeout(() => emitir('reposo'), 240);
@@ -2118,6 +2529,20 @@ function mountViewer(T, app) {
     elegir(k) { elegida = k && byKey.has(k) ? k : null; refrescarBrillo(); emitirEstado(); },
     setAuto(v) { auto = !!v; if (auto) inercia = {a: 0, b: 0}; despertar(); emitirEstado(); },
     setRgb(v) { if (!modoRgb) return; modoRgb.set(v); despertar(); emitirEstado(); },
+    pelicula: pelicula && {
+      get activa() { return pelicula.activa; },
+      get pausada() { return pelicula.pausada; },
+      get progreso() { return pelicula.progreso; },
+      iniciar() {
+        ocultas.clear(); ocultasVista = new Set(); aislado = null; camPrevia = null; elegida = null; sobre = new Set();
+        vuelo = null; inercia = {a: 0, b: 0}; auto = false; vista = 'closed';
+        if (modoRgb) modoRgb.set(false);
+        refrescarBrillo(); pelicula.iniciar(); despertar(); emitirEstado();
+      },
+      pausar(v) { pelicula.pausada = v; despertar(); },
+      // Devuelve cada pieza a su sitio y la cámara a la vista exterior.
+      salir() { pelicula.detener(); refrescar(true); api.irA('closed', 1500); }
+    },
     setMargenes(m, instantaneo) { Object.assign(margenMeta, m); if (instantaneo) Object.assign(margen, margenMeta); despertar(); },
     piezasQue(re) { return parts.filter(p => re.test(p.name)).map(p => p.key); },
     proyectar(keys) {
@@ -2145,7 +2570,7 @@ function mountViewer(T, app) {
   return api;
 }
 // Interfaz del visor: vistas, lista de componentes, ficha técnica, selección, atajos,
-// autorrotación, modo RGB, pantalla completa y captura. Usa la API que devuelve mountViewer (view.js).
+// autorrotación, modo RGB, modo película, pantalla completa y captura. Usa la API que devuelve mountViewer (view.js).
 function mountUI(viewer) {
   const app = document.getElementById('horizontes-ebox');
   const q = (s, r = app) => r.querySelector(s), qa = (s, r = app) => Array.from(r.querySelectorAll(s));
@@ -2496,6 +2921,24 @@ function mountUI(viewer) {
   }
   herr('captura').addEventListener('click', capturar);
 
+  // Modo película (pelicula.js): esconde la interfaz y arma el PC pieza por pieza.
+  let panelAntes = false;
+  const pelicula = viewer.pelicula && typeof montarPelicula === 'function' ? montarPelicula(viewer, app, {
+    antes() {
+      panelAntes = panelAbierto(); setPanel(false); elegir(null); resaltarDesdePanel(null);
+      sobrePuntero = null; etiqueta.classList.remove('visible');
+      if (dialogo.open) dialogo.close();
+    },
+    despues(natural) {
+      medir();
+      if (natural) { viewer.setRgb(true); viewer.setAuto(true); avisar('Fin · el PC sigue encendido'); }
+      if (panelAntes && !mqMovil.matches) setPanel(true);
+    },
+    completa: {puede: puedeCompleta, activa: enCompleta, alternar: alternarCompleta}
+  }) : null;
+  herr('pelicula').hidden = !pelicula;
+  herr('pelicula').addEventListener('click', () => pelicula && pelicula.iniciar());
+
   // Atajos
   const dialogo = q('.atajos');
   const abrirAtajos = () => { if (!dialogo.open) dialogo.showModal(); };
@@ -2507,7 +2950,7 @@ function mountUI(viewer) {
     const k = e.key, enLista = e.target.closest && e.target.closest('[role=tablist],.lista-piezas');
     if (/^[1-9]$/.test(k)) { const b = chips[+k - 1]; if (b) { e.preventDefault(); b.click(); } return; }
     const acciones = {
-      a: alternarAuto, l: alternarRgb, r: restablecer, p: capturar, f: alternarCompleta,
+      a: alternarAuto, l: alternarRgb, v: () => pelicula && pelicula.iniciar(), r: restablecer, p: capturar, f: alternarCompleta,
       i: () => setPanel(!panelAbierto()),
       c: () => setPanel(!(panelAbierto() && pestana === 'piezas'), 'piezas'),
       e: () => setPanel(!(panelAbierto() && pestana === 'ficha'), 'ficha'),
@@ -2532,7 +2975,7 @@ function mountUI(viewer) {
   // ── Márgenes del encuadre según los paneles ────────────────────────────────────────────────────
   let primeraMedida = true;
   function medir() {
-    if (!viewer) return;
+    if (!viewer || app.classList.contains('en-pelicula')) return;
     const W = app.clientWidth, H = app.clientHeight, movil = mqMovil.matches, abierto = panelAbierto();
     const der = !movil && abierto ? W - inspector.offsetLeft : 0;
     app.style.setProperty('--der', der + 'px');
