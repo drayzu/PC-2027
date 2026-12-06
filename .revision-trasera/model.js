@@ -272,7 +272,7 @@ function buildEbox(T) {
   for(const sx of [-1,1])for(const sy of [-1,1])screw(back,66+sx*52.5,207+sy*52.5,.75,2.3);
   for(const x of [-126,-54])for(const y of [30,168])screw(back,x,y,.75,2.2);
   // Thumbscrews holding the glass panel (right) and the service panel (left).
-  for(const x of [-130.5,130.5])for(const y of [62,268]){
+  for(const x of [-129.5,129.5])for(const y of [62,268]){
     cyl(back,x,y,2.2,5.2,1.2,satin,'z',28);cyl(back,x,y,5.1,4.3,4.6,knurl,'z',24);cyl(back,x,y,7.45,3.6,.3,satin,'z',24);
   }
   // Vented covers in slots 3 to 5. The Radeon bracket fills slots 1 and 2.
