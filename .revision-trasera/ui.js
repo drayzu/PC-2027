@@ -218,6 +218,7 @@ function mountUI(viewer) {
     } else seleccion.hidden = true;
     q('[data-herr=auto]').setAttribute('aria-pressed', s.auto);
     q('[data-herr=rgb]').setAttribute('aria-pressed', s.rgb); app.classList.toggle('modo-rgb', s.rgb);
+    q('[data-herr=aire]').setAttribute('aria-pressed', s.aire); q('.panel-aire').hidden = !s.aire; app.classList.toggle('modo-aire', s.aire);
     actualizarEtiqueta(); medir();
   });
   q('[data-accion=salir-aislado]').addEventListener('click', () => viewer.aislar(null));
@@ -279,6 +280,55 @@ function mountUI(viewer) {
     avisar(v ? 'Ventiladores encendidos' : 'Luz de estudio');
   }
   herr('rgb').hidden = !viewer.tieneRgb; herr('rgb').addEventListener('click', alternarRgb);
+
+  // Flujo de aire (aire.js): partículas que siguen el aire y se calientan en los disipadores.
+  const panelAire = q('.panel-aire');
+  const MODOS = {entra: 'Entra', sale: 'Sale', apagado: 'Apagado'}, SIGUIENTE = {entra: 'sale', sale: 'apagado', apagado: 'entra'};
+  const cfm = v => Math.round(v) + ' CFM';
+  function alternarAire() {
+    if (!viewer.tieneAire) return;
+    const v = !viewer.estado.aire;
+    if (v && viewer.estado.vista === 'closed') viewer.irA('open');
+    viewer.setAire(v);
+    avisar(v ? 'Flujo de aire · azul es aire fresco, rojo es aire caliente' : 'Flujo de aire oculto');
+  }
+  herr('aire').hidden = !viewer.tieneAire; herr('aire').addEventListener('click', alternarAire);
+  function armarVentiladores() {
+    const ul = q('.aire-vents', panelAire); ul.textContent = '';
+    for (const v of viewer.aire.ventiladores) {
+      const li = document.createElement('li'); li.dataset.id = v.id;
+      li.innerHTML = '<span class="aire-nombre"></span><span class="aire-dt"></span><button type="button" class="aire-modo"></button>';
+      q('.aire-nombre', li).textContent = v.nombre;
+      ul.append(li);
+    }
+  }
+  if (viewer.tieneAire) armarVentiladores();
+  panelAire.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.carga) { viewer.aire.setCarga(b.dataset.carga); return; }
+    const li = b.closest('li'); if (!li) return;
+    const v = viewer.aire.ventiladores.find(f => f.id === li.dataset.id);
+    if (v) viewer.aire.setModo(v.id, SIGUIENTE[v.modo]);
+  });
+  viewer.on('aire', d => {
+    for (const b of qa('[data-carga]', panelAire)) b.setAttribute('aria-pressed', b.dataset.carga === d.carga);
+    for (const v of d.ventiladores) {
+      const li = q('li[data-id="' + v.id + '"]', panelAire); if (!li) continue;
+      li.dataset.modo = v.modo;
+      const b = q('.aire-modo', li); b.textContent = MODOS[v.modo];
+      b.setAttribute('aria-label', v.nombre + ': ' + MODOS[v.modo].toLowerCase() + '. Cambiar');
+      q('.aire-dt', li).textContent = v.dT == null ? '' : '+' + v.dT.toFixed(1).replace('.', ',') + ' °C';
+    }
+    const dato = n => q('[data-dato=' + n + ']', panelAire);
+    dato('entra').textContent = cfm(d.entra); dato('sale').textContent = cfm(d.sale);
+    const r = d.rendijas;
+    dato('presion').textContent = Math.abs(r) < 4 ? 'Equilibrada'
+      : r > 0 ? 'Positiva · ' + cfm(r) + ' salen por rendijas' : 'Negativa · ' + cfm(-r) + ' entran por rendijas';
+    dato('presion').dataset.signo = Math.abs(r) < 4 ? '0' : r > 0 ? '+' : '-';
+    dato('calor').textContent = d.potencia + ' W' + (d.dTteorico != null ? ' · sale a +' + d.dTteorico.toFixed(1).replace('.', ',') + ' °C' : '');
+    q('.aire-estado', panelAire).textContent = d.calculando ? 'Calculando el flujo… ' + Math.round(d.progreso * 100) + ' %'
+      : r < -4 ? 'Con presión negativa el polvo entra por donde no hay filtro.' : r > 4 ? 'Con presión positiva el aire solo entra por los filtros.' : '';
+  });
   function restablecer() { viewer.restablecer(); avisar('Vista restablecida'); }
   herr('restablecer').addEventListener('click', restablecer);
   for (const b of qa('[data-op]')) b.addEventListener('click', () => {
@@ -379,7 +429,7 @@ function mountUI(viewer) {
     const k = e.key, enLista = e.target.closest && e.target.closest('[role=tablist],.lista-piezas');
     if (/^[1-9]$/.test(k)) { const b = chips[+k - 1]; if (b) { e.preventDefault(); b.click(); } return; }
     const acciones = {
-      a: alternarAuto, l: alternarRgb, v: () => pelicula && pelicula.iniciar(), r: restablecer, p: capturar, f: alternarCompleta,
+      a: alternarAuto, l: alternarRgb, w: alternarAire, v: () => pelicula && pelicula.iniciar(), r: restablecer, p: capturar, f: alternarCompleta,
       i: () => setPanel(!panelAbierto()),
       c: () => setPanel(!(panelAbierto() && pestana === 'piezas'), 'piezas'),
       e: () => setPanel(!(panelAbierto() && pestana === 'ficha'), 'ficha'),

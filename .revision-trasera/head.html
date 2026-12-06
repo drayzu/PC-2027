@@ -215,6 +215,35 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 .aviso{position:absolute;z-index:8;top:calc(80px + var(--sa-t));left:calc((100% - var(--der)) / 2);transform:translate(-50%,-8px);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:550;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .3s,transform .4s var(--suave)}
 .aviso.visible{opacity:1;transform:translate(-50%,0)}
 .aviso:empty{display:none}
+/* Flujo de aire */
+.panel-aire{position:absolute;z-index:5;top:calc(150px + var(--sa-t));left:calc(24px + var(--sa-l));width:276px;padding:14px 12px 12px;border-radius:18px;font-size:12.5px;color:var(--texto-2);animation:entra .45s var(--suave)}
+.panel-aire[hidden]{display:none}
+.panel-aire{max-height:calc(100% - 270px - var(--sa-t) - var(--sa-b));overflow-y:auto;scrollbar-width:thin}
+.aire-cabeza h2{margin:0 4px;font:650 14px/1.2 var(--sans);color:var(--texto)}
+.aire-sub{margin:3px 4px 12px;font-size:11.5px;color:var(--texto-3)}
+.aire-carga{display:flex;gap:2px;padding:3px;margin-bottom:12px;border-radius:11px;background:rgba(255,255,255,.05)}
+.aire-carga button{flex:1;height:28px;border:0;border-radius:8px;background:transparent;color:var(--texto-3);font:600 12px/1 var(--sans);cursor:pointer;transition:background .2s,color .2s}
+.aire-carga button[aria-pressed=true]{background:rgba(255,255,255,.1);color:var(--texto)}
+.aire-grupo{justify-content:space-between;padding:0 4px 6px}
+.aire-grupo span{font:500 10.5px/1 var(--sans);letter-spacing:.02em;text-transform:none}
+.aire-vents{list-style:none;margin:0 0 12px;padding:0}
+.aire-vents li{display:flex;align-items:center;gap:8px;padding:2px 4px}
+.aire-nombre{flex:1;color:var(--texto)}
+.aire-dt{font:500 11px/1 var(--mono);color:#ffb15c;font-variant-numeric:tabular-nums}
+.aire-modo{min-width:74px;height:24px;padding:0 8px;border:1px solid var(--linea);border-radius:999px;background:transparent;color:var(--texto-3);font:600 11px/1 var(--sans);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+li[data-modo=entra] .aire-modo{color:#7cc8ff;border-color:rgba(124,200,255,.35);background:rgba(124,200,255,.08)}
+li[data-modo=sale] .aire-modo{color:#ffb15c;border-color:rgba(255,177,92,.35);background:rgba(255,177,92,.08)}
+.aire-datos{display:grid;gap:5px;margin:0 4px 12px}
+.aire-datos div{display:flex;gap:10px}
+.aire-datos dt{flex:none;width:58px;font:650 10px/1.6 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--texto-3)}
+.aire-datos dd{margin:0;color:var(--texto);line-height:1.4}
+.aire-datos dd[data-signo="-"]{color:#ffb15c}
+.aire-escala{display:block;margin:0 4px}
+.aire-barra{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,#2980ff,#4ddbff 22%,#fff0c8 45%,#ff8020 70%,#ff1f0f)}
+.aire-marcas{display:flex;justify-content:space-between;margin-top:5px;font-size:10.5px;color:var(--texto-3)}
+.aire-estado{margin:10px 4px 0;font-size:11.5px;line-height:1.45;color:var(--texto-3)}
+.aire-estado:empty{display:none}
+@media (max-width:720px){.panel-aire{top:auto;bottom:calc(150px + var(--sa-b));left:12px;right:12px;width:auto;max-height:42vh;overflow:auto}}
 
 /* Atajos */
 .atajos{width:min(460px,calc(100% - 32px));padding:0;border-radius:24px;color:var(--texto)}
