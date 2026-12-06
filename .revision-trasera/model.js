@@ -827,20 +827,103 @@ function buildEbox(T) {
   box(powerBack,0,-57,.4,9.4,13.4,.8,abs,.8);
   const rocker=box(powerBack,0,-57,1.2,6.8,11.2,1.2,rubber,.6);rocker.rotation.x=.14;
   box(powerBack,0,-53.6,1.92,.7,2.4,.05,material('Serigrafía · blanco',0xe8e8e2,0,.5));
+  // ── Discos ─────────────────────────────────────────────────────────────────────────────────────
+  // Etiquetas pintadas en canvas. Los SSD van de pie con el conector abajo y su etiqueta se lee de
+  // abajo hacia arriba; el WD Blue va de canto con los conectores hacia el frente del gabinete.
+  function roundedPath(a,x,y,w,h,r){
+    a.beginPath();a.moveTo(x+r,y);a.arcTo(x+w,y,x+w,y+h,r);a.arcTo(x+w,y+h,x,y+h,r);a.arcTo(x,y+h,x,y,r);a.arcTo(x,y,x+w,y,r);a.closePath();
+  }
+  let ink=5150;const inkRandom=()=>(ink=(ink*1664525+1013904223)>>>0)/4294967296;
+  function barcode(a,x,y,w,h){
+    a.fillStyle='#15181c';
+    for(let u=x;u<x+w;){const bar=1+Math.floor(inkRandom()*4)*1.3;if(inkRandom()>.42)a.fillRect(u,y,bar,h);u+=bar+1+inkRandom()*2.2;}
+  }
+  function fineLines(a,x,y,w,rows,gap,color='rgba(30,36,44,.55)'){
+    a.fillStyle=color;
+    for(let i=0;i<rows;i++)for(let u=x,end=x+w*(.55+.45*inkRandom());u<end;){const word=8+inkRandom()*34;a.fillRect(u,y+i*gap,Math.min(word,end-u),gap*.42);u+=word+6;}
+  }
+  // Sticker: plano con mapa y esquinas recortadas por alfa. Gira 90° para que el lado largo del lienzo quede a lo largo del disco.
+  function decal(g,x,y,z,w,h,name,cw,ch,paint,rot=Math.PI/2,extra={}){
+    const m=material(name,0xffffff,0,.5,{map:texture(cw,ch,paint),alphaTest:.5,...extra});
+    const o=plane(g,x,y,z,w,h,m);o.rotation.z=rot;return o;
+  }
+  // Relieve a partir de una máscara (blanco = alto): normales en espacio tangente, con v hacia arriba como el lienzo volteado.
+  function normalMapFrom(mask,strength){
+    const W=mask.width,H=mask.height,src=mask.getContext('2d').getImageData(0,0,W,H).data;
+    const c=document.createElement('canvas');c.width=W;c.height=H;const a=c.getContext('2d'),out=a.createImageData(W,H);
+    const h=(x,y)=>src[(Math.min(H-1,Math.max(0,y))*W+Math.min(W-1,Math.max(0,x)))*4]/255;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const nx=-(h(x+1,y)-h(x-1,y))*strength,ny=(h(x,y+1)-h(x,y-1))*strength,l=Math.hypot(nx,ny,1),i=(y*W+x)*4;
+      out.data[i]=(nx/l*.5+.5)*255;out.data[i+1]=(ny/l*.5+.5)*255;out.data[i+2]=(.5/l+.5)*255;out.data[i+3]=255;
+    }
+    a.putImageData(out,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.anisotropy=8;return t;
+  }
+
+  // Western Digital Blue WD10EZEX: base fundida negra con rieles laterales, tapa de acero inoxidable con
+  // la etiqueta azul y, por debajo, la placa con sus chips. Medidas del formato de 3,5″: 147 × 101,6 × 26,1.
+  // Ejes locales: −x es el extremo de los conectores (hacia el frente), y a lo ancho, +z hacia la tapa.
   const drive=part('wd','Western Digital Blue · HDD SATA 3,5″ · 1 TB');
-  box(drive,-76,226,-65,147,101.6,25.3,abs,2.6);
-  const hdd=group(drive,-76,226,-78,'back');
-  box(hdd,0,0,0,144,99,1.8,silver,2.1);
-  cyl(hdd,14,0,1.15,42.4,1.0,tin,'z',64);
-  ring(hdd,14,0,1.9,36.5,1.0,silver);
-  const wdBlue = material('WD Blue · etiqueta',0x296daa,.04,.51);
-  box(hdd,-24,0,2.1,72,76,.6,material('Etiqueta gris',0xe1e0d7),1.3);
-  box(hdd,-24,25,2.51,70,19,.25,wdBlue,.10);
-  label(hdd,-24,25,2.69,51,12,'WD Blue','#f2f2ee');
-  label(hdd,-24,4,2.62,44,10,'1.0 TB','#20242b');
-  label(hdd,-24,-9,2.62,60,4,'WESTERN DIGITAL','#33383b');
-  for(let i=0;i<31;i++)box(hdd,-52+i*1.8,-22,2.61,.43+(i%3)*.27,7,.12,abs);
-  for(const x of [-64,64])for(const y of [-44,44])screw(hdd,x,y,1.0,2.3);
+  const hdd=group(drive,-76,226,-65,'back');
+  const cast=material('WD Blue · base de aluminio fundido',0x2a2d31,.38,.56);
+  const stainless=material('WD Blue · tapa de acero inoxidable',0xc3c8cb,.86,.27);
+  box(hdd,0,0,-.225,146.4,100.4,23.95,cast,1.0);
+  for(const s of [-1,1])box(hdd,0,s*47.8,-.65,147,6,24.8,cast,.6);
+  box(hdd,0,0,12.15,144.6,99.4,.8,stainless,.35);
+  box(hdd,0,0,12.75,132,92,.6,stainless,.25);
+  for(const x of [-69.5,69.5])for(const y of [-45.5,45.5]){
+    cyl(hdd,x,y,12.8,2.0,.5,nickel,'z',20);
+    for(let k=0;k<3;k++){const lobe=box(hdd,x,y,13.07,1.9,.62,.08,cavity);lobe.rotation.z=k*Math.PI/3;}
+  }
+  cyl(hdd,62,-30,12.57,.9,.06,cavity,'z',16);
+  decal(hdd,0,0,13.1,88,112,'WD Blue · etiqueta',704,896,(a,W,Hh)=>{
+    roundedPath(a,0,0,W,Hh,22);a.clip();
+    const info=Hh*.2,top=Hh-info;
+    let g=a.createLinearGradient(0,0,W*.4,top);g.addColorStop(0,'#1263b8');g.addColorStop(1,'#0a2e63');
+    a.fillStyle=g;a.fillRect(0,0,W,top);
+    g=a.createLinearGradient(W,0,W*.2,top);g.addColorStop(0,'rgba(110,190,250,.5)');g.addColorStop(1,'rgba(110,190,250,0)');
+    a.fillStyle=g;a.beginPath();a.moveTo(W*.42,0);a.lineTo(W,0);a.lineTo(W,top*.5);a.lineTo(0,top*.98);a.lineTo(0,top*.7);a.closePath();a.fill();
+    a.fillStyle='#fff';a.textBaseline='alphabetic';
+    a.font='900 96px Arial';a.fillText('WD',44,138);let u=44+a.measureText('WD').width+16;
+    a.font='400 96px Arial';a.fillText('Blue',u,138);u+=a.measureText('Blue').width+4;
+    a.font='400 26px Arial';a.fillText('®',u,96);
+    a.font='400 40px Arial';a.fillStyle='rgba(255,255,255,.9)';a.fillText('3.5" PC HDD',48,196);
+    const cx=W*.64,cy=top*.53,R=W*.21;
+    a.fillStyle='rgba(255,255,255,.13)';a.beginPath();a.arc(cx,cy,R,0,tau);a.fill();
+    a.strokeStyle='#fff';a.lineWidth=7;a.lineJoin='round';a.lineCap='round';
+    roundedPath(a,cx-R*.64,cy-R*.4,R*.92,R*.62,8);a.stroke();
+    a.beginPath();a.moveTo(cx-R*.18,cy+R*.22);a.lineTo(cx-R*.18,cy+R*.36);a.moveTo(cx-R*.38,cy+R*.38);a.lineTo(cx+R*.02,cy+R*.38);a.stroke();
+    roundedPath(a,cx+R*.4,cy-R*.46,R*.3,R*.84,6);a.stroke();
+    a.fillStyle='#fff';a.beginPath();a.arc(cx+R*.55,cy-R*.26,5.5,0,tau);a.fill();
+    a.font='700 118px Arial';a.fillText('1TB',42,top-44);
+    a.font='600 36px Arial';a.textAlign='right';a.fillText('Western Digital',W-38,top-54);a.textAlign='left';
+    a.fillStyle='#f0f1ee';a.fillRect(0,top,W,info);
+    a.fillStyle='#1b2026';a.font='700 36px Arial';a.fillText('WD10EZEX',38,top+50);
+    a.font='400 21px Arial';a.fillText('1 TB · SATA 6 Gb/s · 7200 RPM',38,top+80);
+    barcode(a,38,top+96,250,40);fineLines(a,38,top+148,260,2,11);
+    barcode(a,W-300,top+28,262,34);fineLines(a,W-300,top+76,262,6,13);
+  },-Math.PI/2);
+  for(const s of [-1,1])for(const x of [45,3.4,-56.6]){
+    cyl(hdd,x,s*50.81,-6.7,2.25,.06,tin,'y',24);
+    cyl(hdd,x,s*50.84,-6.7,1.75,.08,cavity,'y',20);
+  }
+  for(const x of [32.2,-12.2])for(const s of [-1,1])cyl(hdd,x,s*47.6,-13.09,1.75,.08,cavity,'z',20);
+  cyl(hdd,23.5,0,-12.45,16,.5,cast,'z',48);
+  cyl(hdd,23.5,0,-12.75,5.5,.4,tin,'z',32);
+  box(hdd,-33,0,-12.6,78,86,.8,pcb,.3);
+  const pcbParts=[[-46,14,14,14,1.1],[-25,17,11,8,.9],[-21,-16,9,9,.9],[-52,-22,7,5,.8],[-60,6,5,5,.7],[-6,22,6,4,.7]];
+  for(const [x,y,w,h,t] of pcbParts)box(hdd,x,y,-13-t/2,w,h,t,chip,.25);
+  for(let i=0;i<40;i++){
+    const x=-68+inkRandom()*72,y=-40+inkRandom()*80;
+    if(pcbParts.some(([px,py,w,h])=>Math.abs(x-px)<w/2+1.5&&Math.abs(y-py)<h/2+1.5))continue;
+    const r=box(hdd,x,y,-13.22,1.6,.8,.45,i%3?tin:chip,.1);r.rotation.z=(i%2)*Math.PI/2;
+  }
+  // Conectores SATA en el extremo: bolsillo oscuro en la base, toma de corriente de 15 pines y de datos de 7.
+  box(hdd,-73.26,-24,-8.6,.12,48,8.2,cavity);
+  for(const [y,w,pins] of [[-32,22.4,15],[-11.5,10.4,7]]){
+    box(hdd,-72.6,y,-9.3,2.2,w,5.0,abs,.3);
+    box(hdd,-73.72,y,-9.3,.06,w-1.8,1.5,cavity);
+    for(let k=0;k<pins;k++)box(hdd,-73.74,y+(k-(pins-1)/2)*1.27,-9.75,.05,.7,.4,gold);
+  }
   // Removable carrier behind both SSDs. The flanges tie it into the chassis.
   const carrier=group(chassis,-72,238,-104.2,'back');
   sheet(carrier,rrect(-77,-54,77,54,2.6),[rrect(-64,-33,-12,32,4),rrect(12,-33,64,32,4)],-1.2,1.2,steel);
@@ -849,17 +932,76 @@ function buildEbox(T) {
     box(carrier,s*72,48,-18.2,7.6,9.8,33.2,steel,.7);
     screw(carrier,s*74.4,48,.5,1.9);
   }
-  for(const [id,name,y,m] of [['bx','BX500 · 1 TB',238,abs],['mx','MX100 · 256 GB',237,silver]]){
-    const g=part(id,'Crucial '+name);
-    const dx=id==='bx'?-109:-35,zz=-110;
-    box(g,dx,y,zz,69.8,100.45,7,m,2.2);
-    const face=group(g,dx,y,zz-3.57,'back');
-    const blu=material('Crucial · azul',id==='bx'?0x335068:0x36536e,.25,.38);
-    box(face,0,0,.06,56,77,.2,blu,1.3);
-    label(face,0,15,.23,43,10,'crucial','#e9eef1',700);
-    label(face,0,-9,.24,41,8,id==='bx'?'BX500':'MX100','#e9eef1',600);
-    label(face,0,-21,.24,29,4,id==='bx'?'1000 GB':'256 GB','#d7e1e7',500);
-    for(const x of [-30,30])for(const v of [-39,39])screw(face,x,v,.3,1.6);
+  // Crucial MX100: carcasa de aluminio microgranallado con reborde y cuatro tornillos, etiqueta azul con
+  // vetas claras y franja blanca. Crucial BX500: plástico negro mate, "BX" en relieve y etiqueta cian.
+  const mxAlu=material('Crucial MX100 · aluminio microgranallado',0xbcc2c6,.78,.44);
+  const bxShell=material('Crucial BX500 · plástico negro mate',0x1d1f22,.02,.62);
+  for(const [id,name,y,partNo] of [['bx','BX500 · 1 TB',238,'CT1000BX500SSD1'],['mx','MX100 · 256 GB',237,'CT256MX100SSD1']]){
+    const g=part(id,'Crucial '+name),bx=id==='bx';
+    const dx=bx?-109:-35,zz=-110,b=bx?2.4:1.0;
+    box(g,dx,y,zz,69.85,100,7,bx?bxShell:mxAlu,b);
+    // Junta entre las dos mitades de la carcasa y toma SATA del extremo inferior (la tapan los enchufes).
+    sheet(g,rrect(dx-35,y-50.075,dx+35,y+50.075,b+.075),[rrect(dx-34.5,y-49.6,dx+34.5,y+49.6,Math.max(.4,b-.4))],zz+.35,.22,cavity);
+    box(g,dx-9.5,y-50.05,zz+.3,34,.3,3.2,abs,.1);
+    for(const [x,w] of [[dx,9],[dx-17,14]])box(g,x,y-50.22,zz+.3,w,.06,1.4,cavity);
+    const face=group(g,dx,y,zz-3.5,'back');
+    if(bx){
+      const cw=1024,ch=697;
+      const relief=(bg,inside,edge,blur=0)=>{
+        const c=document.createElement('canvas');c.width=cw;c.height=ch;const a=c.getContext('2d');
+        a.fillStyle=bg;a.fillRect(0,0,cw,ch);if(blur)a.filter=`blur(${blur}px)`;
+        a.font='900 560px Arial';a.textBaseline='alphabetic';a.lineJoin='round';
+        a.fillStyle=inside;a.fillText('BX',36,ch-48);a.strokeStyle=edge;a.lineWidth=15;a.strokeText('BX',36,ch-48);
+        return c;
+      };
+      const canvasTex=(c,space)=>{const t=new T.CanvasTexture(c);t.colorSpace=space;t.anisotropy=8;return t;};
+      const top=material('Crucial BX500 · tapa con BX en relieve',0xffffff,.02,1,{
+        map:canvasTex(relief('#1d1f22','#1a1c1f','#282b2f'),T.SRGBColorSpace),
+        roughnessMap:canvasTex(relief('#9e9e9e','#5a5a5a','#707070'),T.NoColorSpace),
+        normalMap:normalMapFrom(relief('#000','#000','#fff',2.5),3.2)});
+      plane(face,0,0,.05,94,64,top).rotation.z=Math.PI/2;
+      decal(face,-20,27,.09,32,18,'Crucial BX500 · etiqueta cian',512,288,(a,W,Hh)=>{
+        roundedPath(a,0,0,W,Hh,26);const grad=a.createLinearGradient(0,0,W,Hh);grad.addColorStop(0,'#22aee6');grad.addColorStop(1,'#1188c8');
+        a.fillStyle=grad;a.fill();
+        a.fillStyle='#fff';a.textBaseline='alphabetic';a.textAlign='center';a.font='700 128px Arial';a.fillText('crucial',W/2,Hh*.6);
+        a.textAlign='right';a.font='400 34px Arial';a.fillText('by Micron',W*.84,Hh*.84);
+      });
+    } else {
+      sheet(face,rrect(-33.9,-49,33.9,49,1.2),[rrect(-32.5,-47.6,32.5,47.6,.8)],0,.4,mxAlu);
+      for(const sx of [-31.2,31.2])for(const sy of [-46.2,46.2])screw(face,sx,sy,.05,1.1);
+      decal(face,0,0,.06,86,58,'Crucial MX100 · etiqueta',1032,696,(a,W,Hh)=>{
+        roundedPath(a,0,0,W,Hh,34);a.clip();
+        const band=Hh*.2,top=Hh-band;
+        const grad=a.createLinearGradient(0,top,W,0);grad.addColorStop(0,'#081a36');grad.addColorStop(.6,'#0f3c78');grad.addColorStop(1,'#1c6cc4');
+        a.fillStyle=grad;a.fillRect(0,0,W,top);
+        a.lineCap='round';a.lineJoin='round';
+        for(let i=0;i<36;i++){
+          const len=W*(.25+inkRandom()*.6),x0=inkRandom()*W-len*.3,y0=inkRandom()*top*1.25,amp=4+inkRandom()*18,steps=6+Math.floor(inkRandom()*10);
+          a.strokeStyle=`rgba(${150+inkRandom()*70|0},${205+inkRandom()*50|0},255,${(.05+inkRandom()*.2).toFixed(2)})`;
+          a.lineWidth=.7+inkRandom()*1.7;a.beginPath();
+          for(let k=0;k<=steps;k++){const t=k/steps,x=x0+t*len,v=y0-t*len*.28+(k%2?amp:-amp);k?a.lineTo(x,v):a.moveTo(x,v);}
+          a.stroke();
+        }
+        a.fillStyle='#fff';a.textBaseline='alphabetic';a.font='700 112px Arial';a.fillText('MX100',54,150);
+        a.font='400 48px Arial';a.fillStyle='rgba(255,255,255,.88)';a.fillText('256GB',58,214);
+        a.fillStyle='#e6e9eb';a.fillRect(0,top,W,band);
+        a.fillStyle='#2b9bd8';a.fillRect(0,top,W,5);
+        a.fillStyle='#14263d';a.font='700 76px Arial';a.fillText('crucial',48,top+band*.66);
+        const u=48+a.measureText('crucial').width+12;
+        a.font='400 24px Arial';a.fillStyle='#4b5866';a.fillText('by Micron',u,top+band*.66);
+        a.textAlign='right';a.font='600 32px Arial';a.fillStyle='#3a4756';a.fillText('2.5-inch SOLID STATE DRIVE',W-48,top+band*.62);
+      });
+    }
+    // Etiqueta de datos por debajo, contra el portadiscos.
+    decal(group(g,dx,y,zz+3.5),0,0,.05,80,52,'Crucial '+(bx?'BX500':'MX100')+' · etiqueta inferior',800,520,(a,W,Hh)=>{
+      roundedPath(a,0,0,W,Hh,20);a.fillStyle='#f2f3f0';a.fill();
+      a.fillStyle='#16202c';a.textBaseline='alphabetic';a.font='700 54px Arial';a.fillText('crucial',36,74);
+      a.font='600 30px Arial';a.fillText((bx?'BX500 1TB':'MX100 256GB')+' SSD',36,120);
+      a.font='400 24px Arial';a.fillText(partNo,36,160);
+      barcode(a,36,182,330,64);fineLines(a,36,270,360,6,16);
+      barcode(a,W-360,40,320,56);fineLines(a,W-360,120,320,5,16);
+      a.strokeStyle='#16202c';a.lineWidth=3;roundedPath(a,W-360,250,320,220,10);a.stroke();fineLines(a,W-340,276,280,9,22);
+    });
   }
   for(const [i,x] of [-109,-35].entries()){
     box(loom,x,186.1,-110.1,13.5,5.7,5.2,abs,.55);
@@ -867,6 +1009,13 @@ function buildEbox(T) {
     tube(loom,[[x,184,-111],[x,178,-111],[x+8,174,-110],[x+46,178,-108],[13+i*4,170,-96],[18+i*4,127,-82],[22+i*3,82,-54]],1.62,rubber,38,8);
     for(let k=0;k<3;k++)tube(loom,[[x-21+k*3,184,-110],[x-21+k*3,180,-110],[x-13+k*3,176.8,-113],[x+39,182+k*1.5,-112],[12+i*4,173+k*1.5,-102],[13,153,-92+k*2.5],[3.5,135,-91+k*2.5]],.91,sleeve,34,6);
   }
+  // SATA del WD Blue, en el extremo delantero del disco: la corriente baja a la fuente y los datos
+  // bajan pegados a la bandeja hacia la placa.
+  box(loom,3.4,194,-55.7,11.4,24.2,6.4,abs,.6);
+  box(loom,3.0,214.5,-55.7,10.6,12.2,6.0,abs,.5);
+  tube(loom,[[8,214.5,-55.7],[12.5,213,-55],[16.5,204,-53.6],[18,185,-53.4],[19,160,-53.6],[20,127,-55],[20.5,100,-55],[18.5,82,-52.5]],1.62,rubber,40,8);
+  for(let k=0;k<4;k++){const yk=187.1+k*4.6;
+    tube(loom,[[9,yk,-55.7],[12.5,yk-1,-56.6],[15,yk-8,-59+k*.4],[14,172,-61.5+k*1.2],[10,155,-64+k*2],[3.5,142,-68+k*2.4]],.91,sleeve,30,6);}
   // Everyday cables at the back: IEC power cord, DisplayPort to the LG monitor, USB keyboard and mouse.
   const cables=part('cablesTraseros','Cables traseros · corriente, monitor, teclado y mouse');
   const pvc=material('Cable · PVC negro',0x141619,.05,.6);
@@ -901,7 +1050,7 @@ function buildEbox(T) {
       for(let i=0;i<pos.count;i++){
         v.fromBufferAttribute(pos,i).applyMatrix4(xf);b.p.push(v.x,v.y,v.z);
         v.fromBufferAttribute(norm,i).applyMatrix3(normal).normalize();b.n.push(v.x,v.y,v.z);
-        if(mat.map||mat.roughnessMap)b.uv.push(uv.getX(i),uv.getY(i));
+        if(mat.map||mat.roughnessMap||mat.normalMap)b.uv.push(uv.getX(i),uv.getY(i));
         if(col)b.color.push(col.getX(i),col.getY(i),col.getZ(i));
       }
       const idx=geo.index;
