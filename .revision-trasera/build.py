@@ -16,7 +16,7 @@ html = (
     read('head.html')
     + read('fragment.html')
     + '<script>\n' + read('three.js').strip() + '\n\n</script>\n'
-    + '<script>\n' + read('model.js') + read('rgb.js') + read('pelicula.js') + read('view.js') + read('ui.js') + '</script>\n'
+    + '<script>\n' + read('model.js') + read('rgb.js') + read('pelicula.js') + read('aire.js') + read('view.js') + read('ui.js') + '</script>\n'
     + '</main></html>'
 )
 out.write_text(html, 'utf8', newline='\n')

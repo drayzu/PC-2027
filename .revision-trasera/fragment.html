@@ -6,6 +6,7 @@
   <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/><path d="M17 8.5h1M17 11.5h1"/></symbol>
   <symbol id="i-orbita" viewBox="0 0 24 24"><path d="M6.2 15.8C3.6 14.9 2 13.5 2 12c0-2.8 4.5-5 10-5s10 2.2 10 5c0 2.4-3.4 4.4-8 4.9"/><path d="m11 14.2 3 2.7-3 2.7"/></symbol>
   <symbol id="i-rgb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.4"/><path d="M12 10.3c.2-1.9 1.4-2.9 3.1-2.6M13.5 12.7c1.7.9 2.2 2.3 1.1 3.6M10.5 12.9c-1.6 1.1-3.1.8-3.6-.8"/><path d="M12 2.6v1.9M12 19.5v1.9M2.6 12h1.9M19.5 12h1.9M5.4 5.4l1.3 1.3M17.3 17.3l1.3 1.3M5.4 18.6l1.3-1.3M17.3 6.7l1.3-1.3"/></symbol>
+  <symbol id="i-aire" viewBox="0 0 24 24"><path d="M3 8.5h10.2a2.6 2.6 0 1 0-2.6-2.6"/><path d="M3 12.5h15.2a2.6 2.6 0 1 1-2.6 2.6"/><path d="M3 16.5h7.5"/></symbol>
   <symbol id="i-restablecer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
   <symbol id="i-camara" viewBox="0 0 24 24"><path d="M3.5 8.8A2.3 2.3 0 0 1 5.8 6.5h1.9l1.6-2h5.4l1.6 2h1.9a2.3 2.3 0 0 1 2.3 2.3v8.4a2.3 2.3 0 0 1-2.3 2.3H5.8a2.3 2.3 0 0 1-2.3-2.3Z"/><circle cx="12" cy="12.8" r="3.6"/></symbol>
   <symbol id="i-expandir" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></symbol>
@@ -46,6 +47,7 @@
   <button type="button" class="icono-btn icono-pelicula" data-herr="pelicula" aria-label="Ver la película del armado" data-tip="Modo película · V"><svg class="ic"><use href="#i-pelicula"/></svg></button>
   <button type="button" class="icono-btn" data-herr="auto" aria-pressed="false" aria-label="Autorrotación" data-tip="Autorrotación · A"><svg class="ic"><use href="#i-orbita"/></svg></button>
   <button type="button" class="icono-btn" data-herr="rgb" aria-pressed="false" aria-label="Encender los ventiladores (modo RGB)" data-tip="Modo RGB · L"><svg class="ic"><use href="#i-rgb"/></svg></button>
+  <button type="button" class="icono-btn" data-herr="aire" aria-pressed="false" aria-label="Simular el flujo de aire" data-tip="Flujo de aire · W" hidden><svg class="ic"><use href="#i-aire"/></svg></button>
   <button type="button" class="icono-btn" data-herr="restablecer" aria-label="Restablecer la vista" data-tip="Restablecer · R"><svg class="ic"><use href="#i-restablecer"/></svg></button>
   <button type="button" class="icono-btn" data-herr="captura" aria-label="Guardar captura PNG" data-tip="Captura PNG · P"><svg class="ic"><use href="#i-camara"/></svg></button>
   <button type="button" class="icono-btn" data-herr="completa" aria-pressed="false" aria-label="Pantalla completa" data-tip="Pantalla completa · F"><svg class="ic"><use href="#i-expandir"/></svg></button>
@@ -179,6 +181,40 @@
   </div>
 </div>
 
+<section class="panel-aire vidrio" aria-labelledby="aire-titulo" hidden>
+  <div class="aire-cabeza">
+    <h2 id="aire-titulo">Flujo de aire</h2>
+    <p class="aire-sub">Simulación aproximada · cámara lenta ×10</p>
+  </div>
+  <div class="aire-fila">
+    <div class="aire-carga" role="group" aria-label="Uso del PC">
+      <button type="button" data-carga="juego" aria-pressed="true">Jugando</button>
+      <button type="button" data-carga="reposo" aria-pressed="false">Escritorio</button>
+    </div>
+    <div class="aire-ambiente" role="group" aria-label="Temperatura ambiente">
+      <button type="button" data-amb="-1" aria-label="Bajar la temperatura ambiente">−</button>
+      <output data-dato="ambiente" title="Temperatura ambiente">25 °C</output>
+      <button type="button" data-amb="1" aria-label="Subir la temperatura ambiente">+</button>
+    </div>
+  </div>
+  <div class="aire-piezas">
+    <div class="aire-pieza" data-pieza="cpu"><span class="aire-pieza-nombre">Ryzen 5 5600X</span><strong>…</strong><span class="aire-pieza-sub"></span></div>
+    <div class="aire-pieza" data-pieza="gpu"><span class="aire-pieza-nombre">Radeon RX 9070 GRE</span><strong>…</strong><span class="aire-pieza-sub"></span></div>
+  </div>
+  <p class="grupo-titulo aire-grupo">Ventiladores <span>toca para cambiar</span></p>
+  <ul class="aire-vents"></ul>
+  <dl class="aire-datos">
+    <div><dt>Entra</dt><dd data-dato="entra">…</dd></div>
+    <div><dt>Sale</dt><dd data-dato="sale">…</dd></div>
+    <div><dt>Presión</dt><dd data-dato="presion">…</dd></div>
+  </dl>
+  <button type="button" class="boton-texto aire-comparar" data-accion="comparar">Comparar configuraciones</button>
+  <p class="aire-tabla-cabeza" hidden><span>Configuración · toca para usarla</span><span>CPU</span><span>GPU</span></p>
+  <ol class="aire-tabla" hidden aria-label="Configuraciones: temperatura del CPU y de la GPU"></ol>
+  <div class="aire-escala" aria-hidden="true"><span class="aire-barra"></span><span class="aire-marcas"><span>ambiente</span><span>+4 °C</span><span>+8 °C</span></span></div>
+  <p class="aire-estado" aria-live="polite"></p>
+</section>
+
 <div class="aviso vidrio" role="status" aria-live="polite"></div>
 
 <dialog class="atajos vidrio" aria-labelledby="atajos-titulo">
@@ -193,6 +229,7 @@
     <div><dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Acercar y alejar</dd></div>
     <div><dt><kbd>A</kbd></dt><dd>Autorrotación</dd></div>
     <div><dt><kbd>L</kbd></dt><dd>Encender los ventiladores (modo RGB)</dd></div>
+    <div><dt><kbd>W</kbd></dt><dd>Simular el flujo de aire</dd></div>
     <div><dt><kbd>V</kbd></dt><dd>Modo película: el armado pieza por pieza (<kbd>Espacio</kbd> pausa, <kbd>M</kbd> sonido, <kbd>Esc</kbd> salir)</dd></div>
     <div><dt><kbd>R</kbd></dt><dd>Restablecer la vista</dd></div>
     <div><dt><kbd>I</kbd></dt><dd>Mostrar u ocultar el panel</dd></div>

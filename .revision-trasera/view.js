@@ -1,7 +1,8 @@
 // Motor del visor: renderer, estudio, cámara con transiciones suaves entre vistas, piezas que se
 // pueden mostrar, ocultar, aislar y resaltar, selección con el puntero y captura PNG.
 // La interfaz (paneles, lista, atajos) vive en ui.js y se comunica con esto mediante la API devuelta.
-// El modo RGB (LED encendidos, halo y giro de las aspas) vive en rgb.js; el modo película, en pelicula.js.
+// El modo RGB (LED encendidos, halo y giro de las aspas) vive en rgb.js; el modo película, en pelicula.js;
+// la simulación del flujo de aire, en aire.js.
 function mountViewer(T, app) {
   const stage = app.querySelector('.escena-ebox'), canvas = stage.querySelector('canvas');
   let renderer;
@@ -97,6 +98,8 @@ function mountViewer(T, app) {
 
   const modoRgb = rgb && typeof crearModoRgb === 'function'
     ? crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo}) : null;
+  const modoAire = typeof crearModoAire === 'function' ? crearModoAire(T, {scene, parts, alCambio: d => emitir('aire', d)}) : null;
+  if (modoAire && /[?&]depurar/.test(location.search)) window.__aire = modoAire;
 
   // ── Vistas ─────────────────────────────────────────────────────────────────────────────────────
   // t: punto al que mira la cámara · a: giro (yaw) · b: elevación · f/w: alto y ancho que deben caber.
@@ -237,6 +240,7 @@ function mountViewer(T, app) {
     shadow.material.opacity = base; shadow.visible = base > .003;
     if (sombras) renderer.shadowMap.needsUpdate = true;
     if (modoRgb && modoRgb.paso(dt)) activo = true;
+    if (modoAire && modoAire.paso(dt)) activo = true;
     for (const k in margen) {
       const d = margenMeta[k] - margen[k];
       if (!d) continue;
@@ -335,9 +339,10 @@ function mountViewer(T, app) {
     parts: parts.map(p => ({key: p.key, name: p.name})),
     vistas: Object.keys(vistas),
     tieneRgb: !!modoRgb,
+    tieneAire: !!modoAire,
     get estado() {
       return {vista, ocultas: new Set(ocultas), aislado: aislado ? new Set(aislado) : null,
-        aisladoPorVista: !!(aislado && vistas[vista].solo && camPrevia === null), elegida, auto, rgb: !!(modoRgb && modoRgb.activo)};
+        aisladoPorVista: !!(aislado && vistas[vista].solo && camPrevia === null), elegida, auto, rgb: !!(modoRgb && modoRgb.activo), aire: !!(modoAire && modoAire.activo)};
     },
     get camara() { return {vista, a: cam.a, b: cam.b, z: cam.z}; },
     on(n, f) { (oyentes[n] = oyentes[n] || []).push(f); },
@@ -397,6 +402,19 @@ function mountViewer(T, app) {
     elegir(k) { elegida = k && byKey.has(k) ? k : null; refrescarBrillo(); emitirEstado(); },
     setAuto(v) { auto = !!v; if (auto) inercia = {a: 0, b: 0}; despertar(); emitirEstado(); },
     setRgb(v) { if (!modoRgb) return; modoRgb.set(v); despertar(); emitirEstado(); },
+    setAire(v) { if (!modoAire) return; modoAire.set(v); despertar(); emitirEstado(); },
+    aire: modoAire && {
+      get ventiladores() { return modoAire.ventiladores; },
+      get carga() { return modoAire.carga; },
+      get estadisticas() { return modoAire.estadisticas; },
+      get configuraciones() { return modoAire.configuraciones; },
+      get ambiente() { return modoAire.ambiente; },
+      setModo(id, modo) { modoAire.setModo(id, modo); despertar(); },
+      usarConfiguracion(id) { modoAire.usarConfiguracion(id); despertar(); },
+      setCarga(c) { modoAire.setCarga(c); despertar(); },
+      setAmbiente(t) { modoAire.setAmbiente(t); },
+      comparar() { modoAire.comparar(); despertar(); }
+    },
     pelicula: pelicula && {
       get activa() { return pelicula.activa; },
       get pausada() { return pelicula.pausada; },
@@ -410,6 +428,7 @@ function mountViewer(T, app) {
         ocultas.clear(); ocultasVista = new Set(); aislado = null; camPrevia = null; elegida = null; sobre = new Set();
         vuelo = null; inercia = {a: 0, b: 0}; auto = false; vista = 'closed';
         if (modoRgb) modoRgb.set(false);
+        if (modoAire) modoAire.set(false);
         refrescarBrillo(); pelicula.iniciar(reloj); despertar(); emitirEstado();
       },
       pausar(v) { pelicula.pausada = v; despertar(); },
