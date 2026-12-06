@@ -31,6 +31,8 @@ function buildEbox(T) {
   const gammaBlade = material('GameMax · aspas ahumadas',0x373c38,.19,.28,{side:T.DoubleSide});
   const glass = material('Cristal templado · ahumado',0x778c95,.25,.09,{transparent:true,opacity:.105,depthWrite:false,side:T.FrontSide});
   const glassEdge = material('Canto de vidrio pulido',0x466867,.48,.16);
+  const cavity = material('Hueco · negro profundo',0x07080a,0,.92);
+  const knurl = material('Tornillo moleteado · negro',0x2a2e33,.72,.4);
   function mesh(g,geometry,m,x=0,y=0,z=0) {
     const ob = new T.Mesh(geometry,m); ob.position.set(x,y,z); g.add(ob); return ob;
   }
@@ -116,8 +118,17 @@ function buildEbox(T) {
   });
   perforatedTex.wrapS=perforatedTex.wrapT=T.RepeatWrapping;
   const meshMat=material('Filtro perforado de acero',0x34383c,.58,.44,{map:perforatedTex,alphaTest:.48,side:T.DoubleSide});
-  function grille(g,x,y,z,w,h,pitch,orientation='z') {
-    const frame=group(g,x,y,z,orientation);const o=plane(frame,0,0,0,w,h,meshMat);
+  // Same lattice with hexagonal cells, for the power supply's honeycomb vent.
+  const honeyTex=texture(128,222,(a,W,H)=>{
+    a.fillStyle='#c4c8cb';a.fillRect(0,0,W,H);a.globalCompositeOperation='destination-out';
+    for(const [x,y] of [[0,0],[W,0],[W/2,H/2],[0,H],[W,H]]){
+      a.beginPath();for(let k=0;k<6;k++){const t=Math.PI/6+k*Math.PI/3;a.lineTo(x+Math.cos(t)*W*.5,y+Math.sin(t)*W*.5);}a.closePath();a.fill();
+    }
+  });
+  honeyTex.wrapS=honeyTex.wrapT=T.RepeatWrapping;
+  const honeyMat=material('Rejilla hexagonal · fuente',0x41464c,.66,.38,{map:honeyTex,alphaTest:.48,side:T.DoubleSide});
+  function grille(g,x,y,z,w,h,pitch,orientation='z',m=meshMat) {
+    const frame=group(g,x,y,z,orientation);const o=plane(frame,0,0,0,w,h,m);
     const uv=o.geometry.attributes.uv;
     for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/pitch,uv.getY(i)*h/(pitch*Math.sqrt(3)));
   }
@@ -130,6 +141,23 @@ function buildEbox(T) {
     const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();
     const geo=new T.ExtrudeGeometry(s,{depth:thickness,bevelEnabled:false,curveSegments:4});
     return mesh(g,geo,m,0,0,z);
+  }
+  // Same as polygon, with the outline given around (x,y).
+  function poly(g,points,x,y,z,thickness,m) {return polygon(g,points.map(([u,v])=>[x+u,y+v]),z,thickness,m);}
+  function rrect(x0,y0,x1,y1,r=1.5,n=4) {
+    const pts=[];
+    for(const [cx,cy,a0] of [[x1-r,y0+r,-Math.PI/2],[x1-r,y1-r,0],[x0+r,y1-r,Math.PI/2],[x0+r,y0+r,Math.PI]])
+      for(let i=0;i<=n;i++){const a=a0+i*Math.PI/(2*n);pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}
+    return pts;
+  }
+  // A flat sheet with real cut-outs, extruded towards +z of its group.
+  function sheet(g,outline,holes,z,thickness,m) {
+    const path=(P,pts)=>{pts.forEach(([u,v],i)=>i?P.lineTo(u,v):P.moveTo(u,v));P.closePath();return P;};
+    const s=path(new T.Shape(),outline);for(const h of holes)s.holes.push(path(new T.Path(),h));
+    return mesh(g,new T.ExtrudeGeometry(s,{depth:thickness,bevelEnabled:false,curveSegments:8}),m,0,0,z);
+  }
+  function arcDisc(g,x,y,z,r,length,m,a0,a1) {
+    const o=mesh(g,new T.CylinderGeometry(r,r,length,24,1,false,a0,a1-a0),m,x,y,z);o.rotation.x=Math.PI/2;return o;
   }
   function octagon(w,h,c) {return [[-w/2+c,-h/2],[w/2-c,-h/2],[w/2,-h/2+c],[w/2,h/2-c],[w/2-c,h/2],[-w/2+c,h/2],[-w/2,h/2-c],[-w/2,-h/2+c]];}
   // The vane surface twists progressively towards the tip. The trailing edge curls down.
@@ -215,7 +243,9 @@ function buildEbox(T) {
   plane(front,-13.3,0,.54,240.6,278,glass);
   const wall=group(service,0,166,-133.7,'back');
   trim(wall,0,0,0,325,300,9,2.4,steel);
-  box(wall,65,0,.03,174,282,2.2,steel,1);
+  // Solid rear half with a perforated intake facing the power supply fan.
+  sheet(wall,rrect(-22,-141,152,141,1),[rrect(19.6,-126,137.6,-8,3)],-1.07,2.2,steel);
+  grille(wall,78.6,-67,.03,120,120,3.6);
   grille(wall,-87,0,.44,130,282,4.1);
   // Stepped board tray leaves a recessed mounting for the two side fans.
   box(chassis,-65,161,-47,185,273,2.1,steel,1.2);
@@ -223,35 +253,35 @@ function buildEbox(T) {
   for(const y of [48,158,277])box(chassis,55,y,-47,56,8,2.1,steel,.9);
   const tray=group(chassis,122,161,-112);trim(tray,0,0,0,76,273,4.4,2.6);
   for(const y of [25,298])box(chassis,0,y,-64,318,5.6,129,dark,1.0);
-  box(chassis,-158,166,124,6,292,6,steel,1);
+  box(chassis,-158,166,129.5,6,292,4,steel,1);
   box(chassis,157,166,-126,7,292,8,steel,1);
-  const rear=group(chassis,-160.9,165,0,'rear');
-  trim(rear,0,0,0,270,298,7,3);
-  box(rear,-52,0,-.1,3.5,283,3,steel,.7);
-  grille(rear,61,62,0,128,131,5);
-  grille(rear,110,-66,0,28,115,4.7);
-  grille(rear,-91,83,0,72,100,4.4);
-  box(rear,-91,-1,0,79,38,2.1,steel,.7);
-  grille(rear,32,-132,0,186,24,4.4);
-  grille(rear,-44,-60,0,33,117,4.4);
-  grille(rear,108,54,0,38,166,4.5);
-  box(rear,31,-7,-.1,125,13,2.6,steel,.6);
-  box(rear,29,-13,0,128,6.1,2.3,steel,.6);
-  for(const i of [0,1,4]){
-    const yy=-103+i*18.8;box(rear,30,yy,0,122,16,1.8,satin,.7);
-    for(let k=0;k<12;k++)box(rear,-22+k*8.5,yy,.99,5.7,5.3,.2,dark,.09);
-    screw(rear,91,yy,1.2,1.9);
+  // Rear panel, laid out from the official ESGaming photographs: one painted sheet with real cut-outs.
+  // Local axes of `back`: x = world Z (towards the side glass), y = world Y, +z points out of the case.
+  // From behind, the power supply chamber is on the left and the glass side on the right.
+  const back=group(chassis,-160.9,0,0,'rear');
+  trim(back,0,165,0,270,298,7,3);
+  const slotY=[124,103.68,83.36,63.04,42.72]; // 20.32 mm pitch, slot 1 under the I/O.
+  const cutouts={psuVent:[-121,187,-59,298],psu:[-122,34,-58,164],fan:[9,150,123,264],band:[14,273,118,302],strip:[99,31,117,141]};
+  const holes=Object.values(cutouts).map(([a,b,c,d])=>rrect(a,b,c,d,2.2));
+  holes.push(rrect(-40.5,135,3.95,293.75,.4)); // I/O aperture, 44.45 × 158.75
+  for(const y of slotY)holes.push(rrect(-33,y-6.6,67,y+6.6,1.2));
+  sheet(back,rrect(-131,20,131,310,1),holes,-.6,1.2,steel);
+  for(const k of ['psuVent','fan','band','strip']){
+    const [a,b,c,d]=cutouts[k];grille(back,(a+c)/2,(b+d)/2,0,c-a+2,d-b+2,k==='fan'?4.3:3.5);
   }
-  const rIO=group(chassis,-159.35,211,-14,'rear');
-  box(rIO,0,0,0,43.1,153,1,silver,.4);
-  for(const y of [-57,-36,-15,7,29,53]){
-    for(const x of [-9,9]){
-      const h=(y===53?8:6.5);
-      box(rIO,x,y,.65,13.5,h,.8,dark,.3);box(rIO,x,y+.8,1.14,10.8,1.5,.35,(y===-36||y===-15)?material('USB azul',0x316f9b):tin);
-    }
+  for(const sx of [-1,1])for(const sy of [-1,1])screw(back,66+sx*52.5,207+sy*52.5,.75,2.3);
+  for(const x of [-126,-54])for(const y of [30,168])screw(back,x,y,.75,2.2);
+  // Thumbscrews holding the glass panel (right) and the service panel (left).
+  for(const x of [-130.5,130.5])for(const y of [62,268]){
+    cyl(back,x,y,2.2,5.2,1.2,satin,'z',28);cyl(back,x,y,5.1,4.3,4.6,knurl,'z',24);cyl(back,x,y,7.45,3.6,.3,satin,'z',24);
   }
-  for(const x of [-10,5])cyl(rIO,x,66,1.5,3.1,3.2,gold,'z',12);
-  const includedFans=[['ladoInf','05 · ESGaming lateral inferior',97,95,-99,'z'],['ladoSup','06 · ESGaming lateral superior',97,217,-99,'z'],['trasero','07 · ESGaming trasero',-146.4,223,58,'front']];
+  // Vented covers in slots 3 to 5. The Radeon bracket fills slots 1 and 2.
+  const coverMat=material('Tapas de ranura · acero negro',0x15181c,.35,.5);
+  for(const y of slotY.slice(2)){
+    box(back,17,y,-1.15,104,18.2,.9,coverMat,.3);
+    for(let k=0;k<14;k++)cyl(back,-27.8+k*6.9,y,-.67,1.55,.1,cavity,'z',12);
+  }
+  const includedFans=[['ladoInf','05 · ESGaming lateral inferior',97,95,-99,'z'],['ladoSup','06 · ESGaming lateral superior',97,217,-99,'z'],['trasero','07 · ESGaming trasero',-146.4,207,66,'front']];
   for(const [id,n,x,y,z,face] of includedFans)fan(part(id,n),x,y,z,120,25,face,'argb',y*.04);
   for(const [i,x] of [-65,57].entries()){
     fan(part('suelo'+i,'CYCOM · base '+(i+1)),x,34,51,120,25,'up','cycom',i*.28);
@@ -278,9 +308,12 @@ function buildEbox(T) {
   for(const xx of [-148,-6,80])for(const yy of [49,153,277]){
     cyl(board,xx,yy,-43,2.7,7,gold,'z',6);cyl(board,xx,yy,-37.6,3.6,.4,gold,'z',24);screw(board,xx,yy,-37.1);
   }
-  for(const [y,h,d] of [[267,21,32],[241,18,24],[210,25,28],[180,22,31],[150,22,22]]){
-    box(board,-145.6,y,-38+d/2,19,h,d,silver,1.2);
-    for(let a=0;a<3;a++)box(board,-143+a*3.5,y,-37.5+d,.4,h-4,.35,tin);
+  // ASUS PRIME B550M-A AC rear I/O, from the manual (section 1.2.2), top to bottom:
+  // PS/2 + USB, VGA + DVI-D, HDMI, USB 10 Gb/s, Wi-Fi, LAN + USB, audio.
+  // p is the distance along the 158.75 mm aperture, o the height above the board's surface.
+  const ioY=p=>293.75-(4+.95*p), ioZ=o=>-38+o;
+  for(const [p,o,h,m] of [[10.7,38.5,13.4,tin],[42,37.5,38,tin],[75,9.5,15.5,tin],[98,15,13.4,tin],[117.8,36,9,gold],[136.4,38,16.4,tin],[153.6,37.5,10.6,abs]]){
+    box(board,-147.6,ioY(p),ioZ(o/2),24.8,h,o,m,.5);
   }
   // VRM heatsink, inductors, MOSFETs, and capacitors.
   box(board,-117,218,-31,18,70,13,silver,1.3);
@@ -308,6 +341,61 @@ function buildEbox(T) {
   for(const y of [138,117,82]){const w=y===138?89:26;box(board,-113+w/2,y,-32.9,w,7.5,9.6,y===138?tin:abs,.65);box(board,-113+w/2,y,-27.98,w-3,2,.35,dark);}
   for(const x of [38,58])box(board,x,46,-34,15.5,7.3,7.5,abs,.5);
   for(let k=0;k<4;k++)box(board,79,72+k*10,-32.8,12,8,10,abs,.7);
+  // I/O shield and connector faces, as seen through the rear aperture. Same axes as `back`.
+  const ioPlate=group(board,-160.9,0,0,'rear');
+  box(ioPlate,-18.3,214.4,-.35,44.2,158.5,.6,material('Placa I/O · acero satinado',0x8f969c,.78,.36),.2);
+  const usbBlue=material('USB 5 Gb/s · azul',0x2c63b8,.05,.42), usbTeal=material('USB 10 Gb/s · turquesa',0x1d9c9c,.05,.42);
+  function shell(x,y,w,h,inner=[w-.9,h-.9],dx=0) {
+    box(ioPlate,x,y,-.02,w+1.2,h+1.2,.08,cavity);
+    box(ioPlate,x,y,.12,w,h,.5,tin,.2);
+    box(ioPlate,x+dx,y,.38,inner[0],inner[1],.04,cavity);
+  }
+  function usb(o,p,m) {const x=ioZ(o),y=ioY(p);shell(x,y,5.9,13.2);box(ioPlate,x+1.05,y,.42,1.8,11.2,.06,m);}
+  function standoffs(x,y,spread) {
+    for(const s of [-1,1]){cyl(ioPlate,x,y+s*spread,.65,2.55,1.3,nickel,'z',6);cyl(ioPlate,x,y+s*spread,1.32,1.15,.06,cavity,'z',12);}
+  }
+  for(const o of [3.2,10])usb(o,10.7,usbBlue);
+  {const x=ioZ(32.5),y=ioY(10.7);
+    box(ioPlate,x,y,.05,12.2,12.2,.4,abs,.8);
+    arcDisc(ioPlate,x,y,.33,4.7,.3,material('PS/2 · morado',0x7d5bc0,.05,.45),0,Math.PI);
+    arcDisc(ioPlate,x,y,.33,4.7,.3,material('PS/2 · verde',0x58a64a,.05,.45),Math.PI,tau);
+    cyl(ioPlate,x,y,.5,3.3,.06,cavity,'z',24);}
+  {const x=ioZ(5.6),y=ioY(42),ivory=material('Conector DVI · marfil',0xe6e4dc,.02,.5);
+    box(ioPlate,x,y,0,11.6,39,.3,tin,.3);
+    poly(ioPlate,[[-4.7,-13.4],[4.7,-13.4],[4.7,13.4],[-2.1,13.4],[-4.7,10.8]],x,y,.15,.4,tin);
+    poly(ioPlate,[[-3.7,-12.4],[3.7,-12.4],[3.7,12.4],[-1.8,12.4],[-3.7,10.4]],x,y,.56,.04,ivory);
+    for(let r=0;r<3;r++)for(let c=0;c<8;c++)box(ioPlate,x-2.2+r*2.2,y-9.8+c*2.15,.61,.9,.9,.03,cavity);
+    box(ioPlate,x,y+9.2,.61,.7,5.4,.03,cavity);
+    standoffs(x,y,16.4);}
+  {const x=ioZ(31),y=ioY(42);
+    box(ioPlate,x,y,0,11.8,31,.3,tin,.3);
+    const dsub=[[-4.2,-8.45],[4.2,-7.15],[4.2,7.15],[-4.2,8.45]];
+    poly(ioPlate,dsub,x,y,.15,.45,tin);
+    poly(ioPlate,dsub.map(([u,v])=>[u*.78,v*.86]),x,y,.61,.04,material('Conector VGA · azul',0x2f5fa8,.04,.46));
+    for(let r=0;r<3;r++)for(let c=0;c<5;c++)box(ioPlate,x-2.4+r*2.4,y-4.6+c*2.3+(r===1?-1.1:0),.66,.75,.75,.03,cavity);
+    standoffs(x,y,12.5);}
+  {const x=ioZ(6.5),y=ioY(75),hd=[[2.8,-7.5],[2.8,7.5],[.2,7.5],[-2.8,5.2],[-2.8,-5.2],[.2,-7.5]];
+    poly(ioPlate,hd.map(([u,v])=>[u*1.2,v*1.1]),x,y,-.06,.08,cavity);
+    poly(ioPlate,hd,x,y,-.13,.5,tin);
+    poly(ioPlate,hd.map(([u,v])=>[u*.8,v*.88]),x,y,.38,.04,cavity);
+    box(ioPlate,x+.6,y,.43,1.3,10,.05,abs);}
+  for(const o of [3.6,10.8])usb(o,98,usbTeal);
+  for(const o of [6.5,32]){
+    const x=ioZ(o),y=ioY(117.8);
+    cyl(ioPlate,x,y,.3,4.3,1.0,nickel,'z',6);cyl(ioPlate,x,y,4.1,3.1,6.8,gold,'z',20);
+    for(let k=0;k<6;k++)ring(ioPlate,x,y,1.6+k*.95,3.12,.16,gold).scale.set(1,1,.6);
+    cyl(ioPlate,x,y,7.56,2.05,.12,material('Dieléctrico PTFE',0xe9e7df,.0,.6),'z',16);cyl(ioPlate,x,y,7.63,.55,.06,cavity,'z',10);
+  }
+  {const x=ioZ(31),y=ioY(136.4);
+    shell(x,y,13.4,16.2,[8.2,11.8],-.6);
+    box(ioPlate,x-5.2,y,.39,2.8,6,.04,cavity);
+    for(const [dy,c] of [[-5.9,0xf0a030],[5.9,0x63d063]])box(ioPlate,x+5.15,y+dy,.42,1.7,3.1,.06,material('LED LAN '+c.toString(16),c,.1,.4,{emissive:c,emissiveIntensity:.5}));}
+  for(const o of [3.6,10.8])usb(o,136.4,usbBlue);
+  {box(ioPlate,ioZ(20.5),ioY(153.6),.05,37,10.6,.4,abs,.6);
+    for(const [o,c] of [[8,0xe48bb6],[20.5,0x8fd14f],[32.5,0x6cc3e8]]){
+      cyl(ioPlate,ioZ(o),ioY(153.6),.38,4.2,.3,material('Audio '+c.toString(16),c,.04,.42),'z',28);
+      cyl(ioPlate,ioZ(o),ioY(153.6),.55,1.9,.06,cavity,'z',20);
+    }}
   const socket=part('cpu','AMD Ryzen 5 5600X · AM4');
   box(socket,-62,211,-35,54,53,5,rubber,1.6);box(socket,-62,211,-31.2,40,40,2.8,pcb,1);
   box(socket,-62,211,-28.8,37.5,37.5,2.3,nickel,2.5);label(socket,-62,211,-27.58,25,8,'RYZEN','#51555b');
@@ -416,13 +504,18 @@ function buildEbox(T) {
     box(gpu,x,140.4,89,16,6.4,10.5,rubber,.7);
     box(gpu,x,141.9,95.0,5.4,4.1,2.2,steel,.45);
   }
-  const ports=group(gpu,-160.9,118,36,'rear');
-  box(ports,0,0,.3,121,37,1.1,tin,.5);
-  for(let k=0;k<4;k++){
-    const x=-43+k*24;box(ports,x,-4,1.08,16.6,6.4,.58,abs,.25);
-    box(ports,x,-3.6,1.46,12.6,.85,.12,tin);
+  // Two-slot bracket behind the rear panel: DisplayPort ×2 and HDMI ×2 in slot 1, vents in slot 2.
+  const bracket=group(gpu,-160.9,0,0,'rear');
+  box(bracket,17,114.2,-1.15,106,40.2,.9,material('Bracket PCIe · acero cepillado',0x8a9096,.8,.34),.3);
+  const dp=[[-8,-2.55],[8,-2.55],[8,1.05],[6.5,2.55],[-8,2.55]];
+  const hdmi=[[-7.25,2.75],[7.25,2.75],[7.25,.4],[5.1,-2.75],[-5.1,-2.75],[-7.25,.4]];
+  for(const [x,shape] of [[-21,dp],[-1,dp],[19.5,hdmi],[39.5,hdmi]]){
+    poly(bracket,shape.map(([u,v])=>[u*1.1,v*1.3]),x,125.5,-.72,.08,cavity);
+    poly(bracket,shape,x,125.5,-1.6,1.95,tin);
+    poly(bracket,shape.map(([u,v])=>[u*.86,v*.7]),x,125.5,.36,.05,cavity);
+    box(bracket,x,125.8,.42,shape===dp?11.5:10,.9,.06,abs);
   }
-  for(let k=0;k<16;k++)box(ports,-52+k*6.7,8,1.08,3.2,6.0,.54,dark,.22);
+  for(let k=0;k<13;k++)poly(bracket,rrect(-1.7,-5.4,1.7,5.4,1.65),-27.5+k*7.4,103.7,-.72,.08,cavity);
   const loom=part('loom','Cableado · alimentación y datos');
   const sleeve=material('Funda textil de alimentación',0x25292f,.13,.63);
   for(let bank=0;bank<2;bank++)for(let i=0;i<8;i++){
@@ -439,24 +532,31 @@ function buildEbox(T) {
   box(loom,94,189,-27,3.6,43.5,3.1,ties,1.0);
   for(let i=0;i<4;i++)tube(loom,[[-117+i*2,278,-31],[-116+i*2,284,-20],[-118+i*2,290,-15],[-121+i*2,293,-32],[-120+i*2,292,-59]],1.12,sleeve,22,6);
   const psu=part('psu','Xilence Performance X+ · 750 W (carcasa aproximada)');
-  box(psu,-77,99,-80.8,160,150,69.2,steel,2.1);
-  for(const x of [-156,2])box(psu,x,99,-122.4,2,149,15.4,steel,.6);
-  for(const y of [25,173])box(psu,-77,y,-122.4,158,2,15.4,steel,.6);
-  const powerFace=group(psu,-77,99,-129.8,'back');
-  const fanFace=new T.Shape();octagon(159,149,2).forEach(([u,v],i)=>i?fanFace.lineTo(u,v):fanFace.moveTo(u,v));fanFace.closePath();
+  // Mounted flush against the rear panel, between the board tray and the perforated service panel.
+  box(psu,-78.6,99,-82.5,163.2,150,69.2,steel,2.1);
+  for(const x of [-159.2,2])box(psu,x,99,-124.1,2,149,15.4,steel,.6);
+  for(const y of [25,173])box(psu,-78.6,y,-124.1,161.2,2,15.4,steel,.6);
+  const powerFace=group(psu,-78.6,99,-131.5,'back');
+  const fanFace=new T.Shape();octagon(162,149,2).forEach(([u,v],i)=>i?fanFace.lineTo(u,v):fanFace.moveTo(u,v));fanFace.closePath();
   const airIn=new T.Path();airIn.absarc(0,0,56.5,0,tau,true);fanFace.holes.push(airIn);
   mesh(powerFace,new T.ExtrudeGeometry(fanFace,{depth:1.0,bevelEnabled:false,curveSegments:48}),steel);
   cyl(powerFace,0,0,-14.1,59.8,.65,dark,'z',72);
   blades(group(powerFace,0,0,-7),53.4,9,'gpu',.17);
-  for(let k=1;k<9;k++)ring(powerFace,0,0,2.50,k*6.65,1.0,satin);
-  for(let k=0;k<4;k++){const a=Math.PI*(.25+.5*k);rod(powerFace,[0,0,2.64],[Math.cos(a)*55,Math.sin(a)*55,2.64],1.1,satin,8);}
-  badge(powerFace,0,0,2.9,13,'XILENCE');
+  for(let k=1;k<9;k++)ring(powerFace,0,0,1.25,k*6.65,.8,satin);
+  for(let k=0;k<4;k++){const a=Math.PI*(.25+.5*k);rod(powerFace,[0,0,1.35],[Math.cos(a)*55,Math.sin(a)*55,1.35],.9,satin,8);}
+  badge(powerFace,0,0,1.55,13,'XILENCE');
   for(const x of [-62,62])for(const y of [-61,61])screw(powerFace,x,y,1.0);
-  const powerBack=group(psu,-157.5,99,-88.5,'rear');
-  grille(powerBack,0,11,1.5,78,117,3.6);
-  box(powerBack,-12,-57,2,28,16,4,abs,1.6);
-  box(powerBack,19,-57,2,12,16,4,rubber,1.2);
-  for(const p of [[-19,-57],[-5,-57],[-12,-53]])box(powerBack,p[0],p[1],4.12,1.5,4.4,1.2,nickel);
+  // Rear face seen through the case: honeycomb vent, IEC C14 inlet and rocker switch.
+  // Local x = world Z, y = height from the middle of the unit.
+  const powerBack=group(psu,-160.25,99,-90.2,'rear');
+  box(powerBack,0,23,.02,64,78,.04,cavity);
+  grille(powerBack,0,23,.12,66,80,3.3,'z',honeyMat);
+  box(powerBack,0,-34,.35,19.5,27,.7,abs,1.2);
+  poly(powerBack,[[-6.6,-12],[6.6,-12],[6.6,9.2],[3.6,12],[-3.6,12],[-6.6,9.2]],0,-34,.72,.05,cavity);
+  for(const [x,y] of [[3.1,0],[-2.6,-6.9],[-2.6,6.9]])box(powerBack,x,y-34,.9,3.6,1.4,.5,nickel,.2);
+  box(powerBack,0,-57,.4,9.4,13.4,.8,abs,.8);
+  const rocker=box(powerBack,0,-57,1.2,6.8,11.2,1.2,rubber,.6);rocker.rotation.x=.14;
+  box(powerBack,0,-53.6,1.92,.7,2.4,.05,material('Serigrafía · blanco',0xe8e8e2,0,.5));
   const drive=part('wd','Western Digital Blue · HDD SATA 3,5″ · 1 TB');
   box(drive,-76,226,-65,147,101.6,25.3,abs,2.6);
   const hdd=group(drive,-76,226,-78,'back');
@@ -485,6 +585,19 @@ function buildEbox(T) {
     for(const x of [-30,30])for(const v of [-39,39])screw(face,x,v,.3,1.6);
   }
   for(const [i,x] of [-109,-35].entries())tube(loom,[[x,187,-111],[x,177,-112],[x+8,170,-112],[x+50,169,-108],[15+i*3,150,-94],[19+i*3,106,-78],[22+i*3,82,-54]],1.75,rubber,32,7);
+  // Everyday cables at the back: IEC power cord, DisplayPort to the LG monitor, USB keyboard and mouse.
+  const cables=part('cablesTraseros','Cables traseros · corriente, monitor, teclado y mouse');
+  const pvc=material('Cable · PVC negro',0x141619,.05,.6);
+  function plug(x,y,z,len,h,w,relief,cable,r) {
+    box(cables,x-len/2,y,z,len,h,w,abs,Math.min(2.4,h/3,w/3));
+    cyl(cables,x-len-relief/2,y,z,Math.min(h,w)*.32,relief,abs,'x',16,r*1.15);
+    tube(cables,[[x-len-relief+.5,y,z],...cable],r,pvc,90,10);
+  }
+  plug(-161.2,65,-90.2,40,30,20,14,[[-224,58,-91],[-231,38,-93],[-236,14,-96],[-247,4,-100],[-280,3.6,-106],[-335,3.6,-103],[-395,3.6,-95]],3.6);
+  plug(-161.8,125.5,-21,28,10,22,10,[[-210,120,-20],[-219,96,-17],[-226,50,-12],[-232,14,-6],[-245,3,2],[-292,2.8,20],[-372,2.8,40]],2.8);
+  for(const z of [-34.4,-27.2])box(cables,-163.2,160.15,z,4,12.6,5.4,tin,.3);
+  plug(-165.2,160.15,-34.4,24,15.5,6.8,9,[[-208,150,-36],[-216,110,-40],[-222,50,-46],[-228,12,-52],[-241,2,-58],[-292,1.9,-70],[-362,1.9,-74]],1.9);
+  plug(-165.2,160.15,-27.2,24,15.5,6.8,9,[[-208,148,-26],[-217,105,-24],[-224,45,-20],[-230,12,-16],[-244,1.8,-12],[-302,1.6,-8],[-372,1.6,-14]],1.6);
   // Batch each material within each physical component. Preserve component hierarchy for CAD/DCC editors.
   function consolidate(node) {
     node.updateMatrixWorld(true);
