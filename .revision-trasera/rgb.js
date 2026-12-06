@@ -20,24 +20,33 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: aspas.map(registro), luz, retardo: 0};
   });
   // Encendido escalonado (lo usa el modo película): primero la corona del GameMax, luego un ventilador tras otro.
-  [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma')).forEach((f, i) => { f.retardo = .35 + i * .38; });
-  const ultimoRetardo = Math.max(0, ...fans.map(f => f.retardo));
-  let escalon = null; // segundos desde un encendido escalonado; null = todos a la vez
-  const nivel = f => escalon === null ? 1 : suave(Math.min(1, Math.max(0, (escalon - f.retardo) / .45)));
+  [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma')).forEach((f, i) => { f.orden = i; });
+  let escalon = null, ultimoRetardo = 0, rampa = .45, subida = .9; // escalon: segundos desde el encendido; null = todos a la vez
+  // tiempos: lista explícita (segundos, en el mismo orden); si no, base + orden · paso.
+  function escalonar({base = .35, paso = .38, rampa: r = .45, tiempos = null} = {}) {
+    for (const f of fans) f.retardo = tiempos ? tiempos[Math.min(f.orden, tiempos.length - 1)] : base + f.orden * paso;
+    ultimoRetardo = Math.max(0, ...fans.map(f => f.retardo)); rampa = r;
+  }
+  escalonar();
+  const nivel = f => escalon === null ? 1 : suave(Math.min(1, Math.max(0, (escalon - f.retardo) / rampa)));
   const luces = estudio.map(l => ({l, i: l.intensity}));
   const entornos = [];
   for (const p of parts) for (const m of p.mats) if (m.envMapIntensity !== undefined) entornos.push({m, e: m.envMapIntensity});
 
   // ── Estado ─────────────────────────────────────────────────────────────────────────────────────
   let meta = 0, mezcla = 0, t = 0, lucesPuestas = false;
+  // penumbra: oscuridad extra del estudio (0 = normal, 1 = negro) · brillo: multiplica los LED y su halo.
+  // Los usa el modo película; fuera de ella quedan en 0 y 1.
+  let penumbra = 0, brillo = 1;
   const col = new T.Color();
   function aplicarEstudio() {
     const k = suave(mezcla);
-    for (const {l, i} of luces) l.intensity = i * mezclar(1, .12, k);
-    for (const {m, e} of entornos) m.envMapIntensity = e * mezclar(1, .3, k);
+    for (const {l, i} of luces) l.intensity = i * mezclar(1, .12, k) * (1 - penumbra);
+    for (const {m, e} of entornos) m.envMapIntensity = e * mezclar(1, .3, k) * (1 - penumbra * .94);
     // Las luces puntuales entran la primera vez: así el modo estudio no paga su costo hasta que se usa.
-    if (mezcla > 0 && !lucesPuestas) { lucesPuestas = true; for (const f of fans) scene.add(f.luz); }
+    if (mezcla > 0) ponerLuces();
   }
+  function ponerLuces() { if (!lucesPuestas) { lucesPuestas = true; for (const f of fans) scene.add(f.luz); } }
   function colorear() {
     const kTodos = suave(mezcla);
     for (const f of fans) {
@@ -46,16 +55,16 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
         // Los cuatro tramos del aro van en un degradado corto que avanza; las aspas toman el tono del centro.
         const h0 = t * .06 + f.desfase;
         f.segmentos.forEach((lista, j) => {
-          col.setHSL((h0 + j * .07) % 1, 1, .5).multiplyScalar(K_ARGB);
+          col.setHSL((h0 + j * .07) % 1, 1, .5).multiplyScalar(K_ARGB * brillo);
           for (const r of lista) r.base.emissive.copy(r.orig).lerp(col, k);
         });
         col.setHSL((h0 + .1) % 1, 1, .5); f.luz.color.copy(col);
-        col.multiplyScalar(K_ASPAS);
+        col.multiplyScalar(K_ASPAS * brillo);
         for (const r of f.aspas) r.base.emissive.copy(r.orig).lerp(col, k);
-        f.luz.intensity = I_ARGB * k;
+        f.luz.intensity = I_ARGB * k * brillo;
       } else {
-        for (const lista of f.segmentos) for (const r of lista) r.base.emissive.copy(r.orig).multiplyScalar(mezclar(1, K_GAMMA, k));
-        f.luz.intensity = I_GAMMA * k;
+        for (const lista of f.segmentos) for (const r of lista) r.base.emissive.copy(r.orig).multiplyScalar(mezclar(1, K_GAMMA * brillo, k));
+        f.luz.intensity = I_GAMMA * k * brillo;
       }
     }
     for (const p of afectadas) aplicarBrillo(p);
@@ -63,11 +72,11 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
   function paso(dt) {
     const cambio = mezcla !== meta;
     if (cambio) {
-      mezcla = quieto.matches ? meta : meta > mezcla ? Math.min(meta, mezcla + dt / .9) : Math.max(meta, mezcla - dt / .6);
+      mezcla = quieto.matches ? meta : meta > mezcla ? Math.min(meta, mezcla + dt / subida) : Math.max(meta, mezcla - dt / .6);
       aplicarEstudio();
     }
     if (mezcla <= 0 && !cambio) return false;
-    if (escalon !== null) { escalon += dt; if (escalon > ultimoRetardo + .6) escalon = null; }
+    if (escalon !== null) { escalon += dt; if (escalon > ultimoRetardo + rampa + .2) escalon = null; }
     const anima = mezcla > 0 && !quieto.matches;
     if (anima) {
       t += dt;
@@ -135,16 +144,28 @@ void main(){
     for (let i = 1; i < mips.length; i++) aplicar(baja, mips[i - 1], mips[i]);
     renderer.autoClear = false;
     for (let i = mips.length - 2; i >= 0; i--) aplicar(sube, mips[i + 1], mips[i]);
-    alLienzo.uniforms.fuerza.value = HALO * suave(mezcla);
+    alLienzo.uniforms.fuerza.value = HALO * suave(mezcla) * brillo;
     aplicar(alLienzo, mips[0], null);
     renderer.autoClear = auto; renderer.setRenderTarget(previo);
   }
 
   return {
     get activo() { return meta === 1; },
-    set(v, escalonado) { meta = v ? 1 : 0; escalon = v && escalonado && !quieto.matches ? 0 : null; },
+    // escalonado: true, o {base, paso, rampa, subida, tiempos} en segundos (subida: lo que tarda en apagarse el estudio).
+    set(v, escalonado) {
+      meta = v ? 1 : 0; const o = escalonado && typeof escalonado === 'object' ? escalonado : {};
+      subida = o.subida || .9; escalonar(o);
+      escalon = v && escalonado && !quieto.matches ? 0 : null;
+    },
     // Momento (en segundos desde el encendido escalonado) en que se prende cada ventilador, en orden.
     get retardos() { return fans.map(f => f.retardo).sort((a, b) => a - b); },
+    get cantidad() { return fans.length; },
+    get penumbra() { return penumbra; },
+    set penumbra(v) { if (v !== penumbra) { penumbra = v; aplicarEstudio(); } },
+    get brillo() { return brillo; },
+    set brillo(v) { brillo = v; },
+    // Suma ya las luces de los ventiladores (apagadas), para que los shaders no se recompilen a mitad de algo.
+    prepararLuces: ponerLuces,
     paso, pintar
   };
 }

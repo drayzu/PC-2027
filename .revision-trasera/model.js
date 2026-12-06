@@ -561,11 +561,17 @@ function buildEbox(T) {
     }}
   sheet(ioPlate,rrect(-40.4,135.15,3.8,293.65,.35),ioHoles,-.65,.60,ioFinish);
   for(const [x,y,w,txt] of [[-16,218,10,'HDMI'],[-14,197,11,'SS 10'],[-17,178,7,'Wi-Fi']])label(ioPlate,x,y,.07,w,2.7,txt,'#52565a');
+  // The AM4 socket and its retention lever belong to the board; the 'cpu' part is only the processor,
+  // so it can be lifted out (or fly in) on its own. Same coordinates as the processor group.
+  const zocaloCpu=group(board,36,-10.5-board.position.y,0);
+  box(zocaloCpu,-62,211,-35,54,53,5,rubber,1.6);
+  // Lever closed: a straight rod along the socket's side, on a small pivot block.
+  box(zocaloCpu,-87.3,235.2,-33.4,3.2,3.6,3.2,rubber,.6);
+  rod(zocaloCpu,[-87.3,235,-31.4],[-87.3,187,-31.4],.62,nickel,10);
   const socket=part('cpu','AMD Ryzen 5 5600X · AM4');socket.position.set(36,-10.5,0);
-  box(socket,-62,211,-35,54,53,5,rubber,1.6);box(socket,-62,211,-31.2,40,40,2.8,pcb,1);
+  box(socket,-62,211,-31.2,40,40,2.8,pcb,1);
   box(socket,-62,211,-28.8,37.5,37.5,2.3,nickel,2.5);label(socket,-62,211,-27.58,25,8,'RYZEN','#51555b');
   label(socket,-62,201.8,-27.56,20,2.3,'AMD Ryzen 5 5600X','#545a5a',500);
-  tube(socket,[[-85,234,-33.1],[-87,235,-31.9],[-87,229,-30.8],[-87,191,-30.6],[-84,187,-29.9],[-81,188,-30.0]],.62,nickel,20,8);
   // The board drawing is 244 mm square. Its primary M.2 socket is above PCIEX16,
   // with the connector on the DIMM side and the 2280 mounting eye towards the rear I/O.
   const dimmXs=[29.4,38.7,48.0,57.3],dimmY=192.6;
@@ -600,7 +606,8 @@ function buildEbox(T) {
     a.clearRect(w*.527,0,w*.020,h);
   });
   const fingers=material('DDR4 · contactos dorados',0xffffff,.55,.34,{map:contactsTex,alphaTest:.4});
-  const modules=[['patriot','Patriot Signature 16 GB',0,false],['hyper1','Kingston HyperX 8 GB · 1',1,true],['hyper2','Kingston HyperX 8 GB · 2',3,true]];
+  // Slot 0 is the one closest to the CPU: the two HyperX first, then an empty slot, then the Patriot.
+  const modules=[['hyper1','Kingston HyperX 8 GB · 1',0,true],['hyper2','Kingston HyperX 8 GB · 2',1,true],['patriot','Patriot Signature 16 GB',3,false]];
   const moduleBasis=new T.Matrix4().makeBasis(V(0,1,0),V(0,0,1),V(1,0,0));
   for(const [id,name,slot,armored] of modules){
     const ram=part(id,name),f=group(ram,dimmXs[slot],dimmY+9,-34.1);f.quaternion.setFromRotationMatrix(moduleBasis);

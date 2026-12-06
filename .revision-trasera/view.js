@@ -125,7 +125,7 @@ function mountViewer(T, app) {
   const suave = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   let vuelo = null, vista = 'closed', auto = false, inercia = {a: 0, b: 0};
   // Mientras corre, la película maneja la cámara y las piezas; el puntero y las vistas quedan quietos.
-  const pelicula = typeof crearPelicula === 'function' ? crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, quieto,
+  const pelicula = typeof crearPelicula === 'function' ? crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto,
     emitir: d => emitir('pelicula', d), alEstado: () => emitirEstado()}) : null;
   const enPelicula = () => !!(pelicula && pelicula.activa);
 
@@ -399,13 +399,19 @@ function mountViewer(T, app) {
       get activa() { return pelicula.activa; },
       get pausada() { return pelicula.pausada; },
       get progreso() { return pelicula.progreso; },
-      iniciar() {
+      get guion() { return pelicula.guion; },
+      get cortina() { return pelicula.cortina; },
+      get tiempo() { return pelicula.tiempo; },
+      marco(keys) { return pelicula.marco(keys); },
+      preparar() { return pelicula.preparar(); },
+      iniciar(reloj) {
         ocultas.clear(); ocultasVista = new Set(); aislado = null; camPrevia = null; elegida = null; sobre = new Set();
         vuelo = null; inercia = {a: 0, b: 0}; auto = false; vista = 'closed';
         if (modoRgb) modoRgb.set(false);
-        refrescarBrillo(); pelicula.iniciar(); despertar(); emitirEstado();
+        refrescarBrillo(); pelicula.iniciar(reloj); despertar(); emitirEstado();
       },
       pausar(v) { pelicula.pausada = v; despertar(); },
+      saltar(s) { pelicula.saltar(s); despertar(); },
       // Devuelve cada pieza a su sitio y la cámara a la vista exterior.
       salir() { pelicula.detener(); refrescar(true); api.irA('closed', 1500); }
     },

@@ -280,30 +280,64 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 .pelicula.activa .pelicula-barra{transform:none}
 .pelicula-progreso{position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.05)}
 .pelicula-progreso i{display:block;height:100%;background:var(--degradado);transform-origin:left;transform:scaleX(0);opacity:.55}
+/* Fondo negro detrás del lienzo y blanco y negro del acto de los fragmentos */
+#horizontes-ebox .pelicula-fondo{position:absolute;inset:0;z-index:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s var(--suave)}
+#horizontes-ebox.en-pelicula .pelicula-fondo{opacity:1;transition:opacity .4s ease}
+#horizontes-ebox.en-pelicula canvas{transition:filter 2.6s cubic-bezier(.45,0,.2,1),opacity 1.1s var(--suave)}
+#horizontes-ebox.pelicula-gris canvas{filter:grayscale(1) contrast(1.22);transition:filter 0s}
+.pelicula-corte{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.pelicula.preparando .pelicula-negro::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(214,228,255,.5);animation:pelicula-latido 1.1s ease-in-out infinite}
+@keyframes pelicula-latido{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.8;transform:scale(1)}}
+.pelicula-destello{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#fff 8%,rgba(225,235,255,.9) 45%,rgba(190,170,255,.65));opacity:0;mix-blend-mode:screen}
+.pelicula-destello.activo{animation:pelicula-destello 1.3s cubic-bezier(.15,.7,.3,1)}
+@keyframes pelicula-destello{0%{opacity:1}100%{opacity:0}}
 .pelicula-negro{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease}
 .pelicula.activa .pelicula-negro{opacity:1}
-.pelicula.activa.aclarada .pelicula-negro{opacity:0;transition:opacity 2.8s var(--suave)}
-.pelicula.a-negro .pelicula-negro{opacity:1!important;transition:opacity 1.3s ease!important}
-.pelicula-titulo,.pelicula-final{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;filter:drop-shadow(0 6px 30px rgba(0,0,0,.65))}
-.pelicula-titulo>*,.pelicula-final>*{opacity:0;transform:translateY(16px);filter:blur(8px);transition:opacity 1.1s var(--suave),transform 1.6s var(--suave),filter 1.1s var(--suave)}
-.pelicula-titulo.visible>*,.pelicula-final.visible>*{opacity:1;transform:none;filter:none}
-.pelicula-titulo.visible>:nth-child(2),.pelicula-final.visible>:nth-child(2){transition-delay:.3s}
-.pelicula-titulo.visible>:nth-child(3){transition-delay:.65s}
-.pelicula h2{margin:0;font:650 clamp(52px,10vw,150px)/1 var(--display);letter-spacing:-.045em;background:linear-gradient(180deg,#fff 35%,#aeb9bd);-webkit-background-clip:text;background-clip:text;color:transparent}
-.pt-sobre{display:inline-flex;align-items:center;gap:14px;margin:0 0 18px;font:600 clamp(11px,1vw,13px)/1 var(--sans);letter-spacing:.38em;text-transform:uppercase;color:var(--texto-2)}
-.pt-sobre::before,.pt-sobre::after{content:"";width:34px;height:2px;border-radius:2px;background:var(--degradado)}
-.pt-bajada,.pf-dedicatoria{margin:20px 0 0;font:500 clamp(14px,1.5vw,20px)/1.4 var(--sans);color:var(--texto-2);letter-spacing:.02em}
-.pf-dedicatoria{font-size:clamp(16px,1.8vw,24px);color:var(--texto)}
-.pelicula-rotulo{position:absolute;left:max(5vw,24px);bottom:calc(var(--barra) / 2);transform:translateY(50%);max-width:68vw;pointer-events:none}
-.pelicula-rotulo>*{opacity:0;transform:translateX(-20px);transition:opacity .7s var(--suave),transform 1s var(--suave)}
-.pelicula-rotulo.visible>*{opacity:1;transform:none}
-.pelicula-rotulo.visible>:nth-child(2){transition-delay:.1s}
-.pelicula-rotulo.visible>:nth-child(3){transition-delay:.22s}
-.pr-num{display:flex;align-items:center;gap:10px;font:600 11px/1 var(--mono);letter-spacing:.24em;color:var(--celeste)}
-.pr-num::before{content:"";width:24px;height:2px;border-radius:2px;background:var(--degradado)}
-.pr-num:empty::after{content:"EN VIVO";color:var(--verde)}
-.pelicula-rotulo h3{margin:8px 0 3px;font:650 clamp(22px,2.9vw,42px)/1.05 var(--display);letter-spacing:-.03em;color:#fff}
-.pelicula-rotulo p{margin:0;font:500 clamp(12px,1.2vw,16px)/1.4 var(--sans);color:var(--texto-2)}
+.pelicula.activa.aclarada .pelicula-negro{opacity:0;transition:opacity .6s ease}
+.pelicula.a-negro .pelicula-negro{opacity:1!important;transition:opacity 1.4s ease!important}
+/* Textos técnicos: monoespaciados, pequeños, fríos */
+.pelicula-intro{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}
+.pelicula.intro-visible .pelicula-intro{opacity:1;transition:opacity .2s}
+.pelicula-intro p{margin:0;min-height:1.6em;font:500 clamp(11px,1.05vw,14px)/1.6 var(--mono);letter-spacing:.42em;color:rgba(214,228,255,.82);text-indent:.42em}
+.pelicula-intro p+p{color:rgba(214,228,255,.42);font-size:clamp(10px,.9vw,12px)}
+.pelicula-escaneo{position:absolute;right:max(5vw,24px);top:calc(var(--barra) + 3vh);display:flex;gap:14px;align-items:baseline;font:500 clamp(10px,.85vw,12px)/1 var(--mono);letter-spacing:.3em;color:rgba(214,228,255,.45);opacity:0;transition:opacity .4s;pointer-events:none}
+.pelicula-escaneo b{font-weight:500;color:rgba(214,228,255,.9)}
+.pelicula.escaneando .pelicula-escaneo{opacity:1}
+.pelicula-dato{position:absolute;left:max(5vw,24px);bottom:calc(var(--barra) + 4vh);max-width:60vw;pointer-events:none;opacity:0;transition:opacity .35s;font-family:var(--mono);color:rgba(214,228,255,.9)}
+.pelicula.con-dato .pelicula-dato{opacity:1}
+.pelicula-dato>*{margin:0;white-space:pre}
+.pd-num{display:block;font:500 clamp(10px,.8vw,11px)/1 var(--mono);letter-spacing:.3em;color:rgba(214,228,255,.4);margin-bottom:12px}
+.pd-tipo{font:500 clamp(10px,.85vw,12px)/1 var(--mono);letter-spacing:.34em;color:rgba(150,200,255,.75)}
+.pelicula-dato h3{margin:10px 0 8px;font:500 clamp(18px,2.1vw,30px)/1.05 var(--mono);letter-spacing:.06em;color:#eef4ff}
+.pd-detalle{font:500 clamp(10px,.9vw,13px)/1.4 var(--mono);letter-spacing:.14em;color:rgba(214,228,255,.62)}
+.pd-coords{margin-top:10px!important;font:500 clamp(9px,.75vw,11px)/1 var(--mono);letter-spacing:.18em;color:rgba(214,228,255,.34)}
+/* Mira: cuatro esquinas que se cierran sobre la pieza que aparece */
+.pelicula-mira{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .5s}
+.pelicula-mira i{position:absolute;width:14px;height:14px;border:0 solid rgba(214,232,255,.85)}
+.pelicula-mira i:nth-child(1){left:0;top:0;border-left-width:1.5px;border-top-width:1.5px}
+.pelicula-mira i:nth-child(2){right:0;top:0;border-right-width:1.5px;border-top-width:1.5px}
+.pelicula-mira i:nth-child(3){left:0;bottom:0;border-left-width:1.5px;border-bottom-width:1.5px}
+.pelicula-mira i:nth-child(4){right:0;bottom:0;border-right-width:1.5px;border-bottom-width:1.5px}
+.pelicula-mira span{position:absolute;left:0;top:-18px;font:500 10px/1 var(--mono);letter-spacing:.2em;color:rgba(214,232,255,.6)}
+.pelicula.con-mira .pelicula-mira{opacity:1;transition:opacity .08s}
+.pelicula.con-mira .pelicula-mira i{animation:pelicula-mira .55s cubic-bezier(.2,.8,.2,1) both}
+.pelicula.con-mira .pelicula-mira i:nth-child(1){--dx:-18px;--dy:-18px}
+.pelicula.con-mira .pelicula-mira i:nth-child(2){--dx:18px;--dy:-18px}
+.pelicula.con-mira .pelicula-mira i:nth-child(3){--dx:-18px;--dy:18px}
+.pelicula.con-mira .pelicula-mira i:nth-child(4){--dx:18px;--dy:18px}
+@keyframes pelicula-mira{0%{transform:translate(var(--dx),var(--dy));opacity:0}40%{opacity:1}55%{opacity:.2}70%{opacity:1}100%{transform:none}}
+/* Cierre: el nombre en letras finas y espaciadas */
+.pelicula-final{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;filter:drop-shadow(0 6px 36px rgba(0,0,0,.8))}
+.pelicula-final::before{content:"";position:absolute;left:50%;top:50%;width:min(110vw,1500px);height:340%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.3) 55%,transparent);opacity:0;transition:opacity 2s var(--suave);z-index:-1}
+.pelicula-final.visible::before{opacity:1}
+.pelicula-final>*{opacity:0;filter:blur(10px);letter-spacing:.9em;transition:opacity 1.8s var(--suave),filter 1.8s var(--suave),letter-spacing 4.5s cubic-bezier(.15,.7,.25,1)}
+.pelicula-final.visible>*{opacity:1;filter:none}
+.pelicula-final.visible h2{letter-spacing:.32em}
+.pelicula-final.visible .pf-bajada{letter-spacing:.3em;transition-delay:.7s}
+.pelicula-final.visible .pf-dedicatoria{letter-spacing:.08em;transition-delay:1.5s}
+.pelicula-final h2{margin:0;padding-left:.32em;font:300 clamp(40px,7.4vw,112px)/1 var(--display);color:#fff;text-transform:uppercase}
+.pf-bajada{margin:26px 0 0;font:500 clamp(10px,.95vw,13px)/1.4 var(--mono);text-transform:uppercase;color:rgba(214,228,255,.6)}
+.pf-dedicatoria{margin:34px 0 0;font:400 clamp(14px,1.4vw,19px)/1.4 var(--sans);color:rgba(255,255,255,.78)}
 .pelicula-pausa{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:6px;padding:14px 22px 14px 18px;border-radius:999px;background:rgba(8,10,12,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--linea);font:600 15px/1 var(--sans);letter-spacing:.06em;color:var(--texto);opacity:0;transform:translate(-50%,-50%) scale(.94);transition:opacity .3s,transform .4s var(--suave);pointer-events:none}
 .pelicula-pausa i{width:5px;height:16px;border-radius:2px;background:var(--texto)}
 .pelicula-pausa span{margin-left:8px}
@@ -311,7 +345,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 .pelicula-ayuda{position:absolute;right:max(5vw,24px);bottom:calc(var(--barra) / 2);transform:translateY(50%);display:flex;align-items:center;gap:6px;font:500 12px/1 var(--sans);color:var(--texto-3);opacity:0;transition:opacity .6s;pointer-events:none}
 .pelicula-ayuda span{opacity:.5}
 .pelicula.mueve .pelicula-ayuda,.pelicula.pausada .pelicula-ayuda{opacity:1}
-@media (max-width:720px){.pelicula-ayuda{display:none}.pelicula-rotulo{max-width:90vw}}
+@media (max-width:720px){.pelicula-ayuda,.pelicula-escaneo{display:none}.pelicula-dato{max-width:90vw}.pelicula-dato>*{white-space:normal}}
 
 @media (prefers-reduced-motion:reduce){
   #horizontes-ebox *,#horizontes-ebox *::before,#horizontes-ebox *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}
