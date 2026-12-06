@@ -127,6 +127,22 @@ function buildEbox(T) {
   });
   honeyTex.wrapS=honeyTex.wrapT=T.RepeatWrapping;
   const honeyMat=material('Rejilla hexagonal · fuente',0x41464c,.66,.38,{map:honeyTex,alphaTest:.48,side:T.DoubleSide});
+  // CPU cooler: stamped aluminium fins (more matte than a machined part), a dark core that reads as the
+  // shadow at the bottom of each slot, and a brushed top fin whose roughness map carries fine streaks
+  // along its long side. Some diffuse is kept so the aluminium never turns into a black mirror.
+  let grain=270;const rnd=()=>(grain=(grain*1664525+1013904223)>>>0)/4294967296; // own stream: random() stays untouched
+  const brushedTex=texture(256,256,(a,W,H)=>{
+    a.fillStyle='#c8c8c8';a.fillRect(0,0,W,H);
+    for(let i=0;i<1800;i++){
+      const x=rnd()*W,len=50+rnd()*200,y=rnd()*H-len/2,w=.5+rnd()*.9,v=150+rnd()*105|0;
+      a.fillStyle='rgba('+v+','+v+','+v+','+(.2+rnd()*.4).toFixed(2)+')';
+      for(const dy of [-H,0,H])a.fillRect(x,y+dy,w,len);
+    }
+  });
+  brushedTex.colorSpace=T.NoColorSpace;brushedTex.wrapS=brushedTex.wrapT=T.RepeatWrapping;brushedTex.repeat.set(1/40,1/90);
+  const brushed=material('Aluminio cepillado · tapa del disipador',0xd3d8dc,.84,.6,{roughnessMap:brushedTex});
+  const finMetal=material('Aletas de aluminio estampado',0xaab1b6,.82,.45);
+  const finShadow=material('Fondo entre aletas',0x111416,.35,.78);
   function grille(g,x,y,z,w,h,pitch,orientation='z',m=meshMat) {
     const frame=group(g,x,y,z,orientation);const o=plane(frame,0,0,0,w,h,m);
     const uv=o.geometry.attributes.uv;
@@ -432,8 +448,9 @@ function buildEbox(T) {
   }
   const finShape=[[-29,-52],[-22,-62],[16,-62],[27,-55],[29,-36],[25,-31],[29,-26],[29,26],[25,31],[29,36],[27,55],[16,62],[-22,62],[-29,52],[-29,24],[-26,19],[-29,14],[-29,-14],[-26,-19],[-29,-24]];
   const finGroup=group(cooler,-62,211,0);
-  for(let i=0;i<45;i++)polygon(finGroup,finShape,1+i*2.5,.46,silver);
-  polygon(finGroup,finShape,113.1,1.2,silver);
+  for(let i=0;i<45;i++)polygon(finGroup,finShape,1+i*2.5,.46,finMetal);
+  polygon(finGroup,finShape,113.1,1.2,brushed);
+  polygon(finGroup,finShape.map(([x,y])=>[x*.91,y*.96]),1.2,111.6,finShadow); // 2.5 mm inside the outline
   for(const sign of [-1,1])for(let i=0;i<5;i++){
     const xx=-19+i*9.4, yy=(i%2?3:-3)+sign*35;
     cyl(finGroup,xx,yy,115.9,3.05,3.3,copper,'z',20,3.3);
