@@ -281,10 +281,12 @@ function mountUI(viewer) {
   }
   herr('rgb').hidden = !viewer.tieneRgb; herr('rgb').addEventListener('click', alternarRgb);
 
-  // Flujo de aire (aire.js): partículas que siguen el aire y se calientan en los disipadores.
+  // Flujo de aire (aire.js): partículas que siguen el aire, temperatura del aire y de las piezas, y una
+  // comparación de configuraciones de ventiladores.
   const panelAire = q('.panel-aire');
   const MODOS = {entra: 'Entra', sale: 'Sale', apagado: 'Apagado'}, SIGUIENTE = {entra: 'sale', sale: 'apagado', apagado: 'entra'};
-  const cfm = v => Math.round(v) + ' CFM';
+  const cfm = v => Math.round(v) + ' CFM', grados = (v, d = 0) => v.toFixed(d).replace('.', ',') + ' °C';
+  const nivel = (t, lim) => t >= lim ? 'alto' : t >= lim - 15 ? 'medio' : 'bien';
   function alternarAire() {
     if (!viewer.tieneAire) return;
     const v = !viewer.estado.aire;
@@ -293,40 +295,76 @@ function mountUI(viewer) {
     avisar(v ? 'Flujo de aire · azul es aire fresco, rojo es aire caliente' : 'Flujo de aire oculto');
   }
   herr('aire').hidden = !viewer.tieneAire; herr('aire').addEventListener('click', alternarAire);
-  function armarVentiladores() {
-    const ul = q('.aire-vents', panelAire); ul.textContent = '';
+  if (viewer.tieneAire) {
+    const ul = q('.aire-vents', panelAire);
     for (const v of viewer.aire.ventiladores) {
       const li = document.createElement('li'); li.dataset.id = v.id;
       li.innerHTML = '<span class="aire-nombre"></span><span class="aire-dt"></span><button type="button" class="aire-modo"></button>';
-      q('.aire-nombre', li).textContent = v.nombre;
-      ul.append(li);
+      q('.aire-nombre', li).textContent = v.nombre; ul.append(li);
+    }
+    const tabla = q('.aire-tabla', panelAire);
+    for (const c of viewer.aire.configuraciones) {
+      const li = document.createElement('li');
+      li.innerHTML = '<button type="button" class="aire-cfg"><span class="aire-cfg-texto"><span class="aire-cfg-nombre"></span><span class="aire-cfg-detalle"></span></span>'
+        + '<span class="aire-cfg-t" data-k="cpu">—</span><span class="aire-cfg-t" data-k="gpu">—</span></button>';
+      q('button', li).dataset.config = c.id;
+      q('.aire-cfg-nombre', li).textContent = c.nombre; q('.aire-cfg-detalle', li).textContent = c.detalle;
+      tabla.append(li);
     }
   }
-  if (viewer.tieneAire) armarVentiladores();
   panelAire.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.carga) { viewer.aire.setCarga(b.dataset.carga); return; }
-    const li = b.closest('li'); if (!li) return;
-    const v = viewer.aire.ventiladores.find(f => f.id === li.dataset.id);
-    if (v) viewer.aire.setModo(v.id, SIGUIENTE[v.modo]);
+    if (b.dataset.carga) viewer.aire.setCarga(b.dataset.carga);
+    else if (b.dataset.amb) viewer.aire.setAmbiente(viewer.aire.ambiente + +b.dataset.amb);
+    else if (b.dataset.accion === 'comparar') viewer.aire.comparar();
+    else if (b.dataset.config) { viewer.aire.usarConfiguracion(b.dataset.config); avisar('Configuración «' + q('.aire-cfg-nombre', b).textContent + '»'); }
+    else if (b.classList.contains('aire-modo')) {
+      const id = b.closest('li').dataset.id, v = viewer.aire.ventiladores.find(f => f.id === id);
+      if (v) viewer.aire.setModo(id, SIGUIENTE[v.modo]);
+    }
   });
   viewer.on('aire', d => {
+    const dato = n => q('[data-dato=' + n + ']', panelAire);
     for (const b of qa('[data-carga]', panelAire)) b.setAttribute('aria-pressed', b.dataset.carga === d.carga);
+    dato('ambiente').textContent = grados(d.ambiente);
+    for (const k of ['cpu', 'gpu']) {
+      const el = q('[data-pieza=' + k + ']', panelAire), p = d.piezas && d.piezas[k];
+      q('strong', el).textContent = p ? grados(p.t) : '…';
+      if (p) el.dataset.nivel = nivel(p.t, p.limite); else delete el.dataset.nivel;
+      q('.aire-pieza-sub', el).textContent = p ? 'le llega aire a +' + grados(p.tin, 1) + ' · ' + cfm(p.cfm) + ' por sus aletas' : 'calculando…';
+    }
     for (const v of d.ventiladores) {
       const li = q('li[data-id="' + v.id + '"]', panelAire); if (!li) continue;
       li.dataset.modo = v.modo;
       const b = q('.aire-modo', li); b.textContent = MODOS[v.modo];
       b.setAttribute('aria-label', v.nombre + ': ' + MODOS[v.modo].toLowerCase() + '. Cambiar');
-      q('.aire-dt', li).textContent = v.dT == null ? '' : '+' + v.dT.toFixed(1).replace('.', ',') + ' °C';
+      q('.aire-dt', li).textContent = v.dT == null ? '' : '+' + grados(v.dT, 1);
     }
-    const dato = n => q('[data-dato=' + n + ']', panelAire);
-    dato('entra').textContent = cfm(d.entra); dato('sale').textContent = cfm(d.sale);
     const r = d.rendijas;
-    dato('presion').textContent = Math.abs(r) < 4 ? 'Equilibrada'
+    dato('entra').textContent = d.entra == null ? '…' : cfm(d.entra);
+    dato('sale').textContent = d.sale == null ? '…' : cfm(d.sale);
+    dato('presion').textContent = r == null ? '…' : Math.abs(r) < 4 ? 'Equilibrada'
       : r > 0 ? 'Positiva · ' + cfm(r) + ' salen por rendijas' : 'Negativa · ' + cfm(-r) + ' entran por rendijas';
-    dato('presion').dataset.signo = Math.abs(r) < 4 ? '0' : r > 0 ? '+' : '-';
-    dato('calor').textContent = d.potencia + ' W' + (d.dTteorico != null ? ' · sale a +' + d.dTteorico.toFixed(1).replace('.', ',') + ' °C' : '');
-    q('.aire-estado', panelAire).textContent = d.calculando ? 'Calculando el flujo… ' + Math.round(d.progreso * 100) + ' %'
+    dato('presion').dataset.signo = r == null || Math.abs(r) < 4 ? '0' : r > 0 ? '+' : '-';
+    // Comparación de configuraciones
+    const cmp = d.comparacion, boton = q('[data-accion=comparar]', panelAire), tabla = q('.aire-tabla', panelAire);
+    boton.disabled = cmp.estado === 'calculando';
+    boton.textContent = cmp.estado === 'calculando' ? 'Comparando… ' + Math.round(cmp.progreso * 100) + ' %'
+      : cmp.estado === 'listo' ? 'Volver a comparar' : 'Comparar configuraciones';
+    tabla.hidden = q('.aire-tabla-cabeza', panelAire).hidden = cmp.estado === 'nada';
+    const listas = cmp.filas.filter(f => f.piezas);
+    const peor = f => Math.max(f.piezas.cpu.t - f.piezas.cpu.limite, f.piezas.gpu.t - f.piezas.gpu.limite);
+    const mejor = listas.length && listas.length === cmp.filas.length ? listas.reduce((a, b) => peor(b) < peor(a) ? b : a).id : null;
+    for (const f of cmp.filas) {
+      const b = q('[data-config="' + f.id + '"]', tabla); if (!b) continue;
+      b.classList.toggle('actual', f.actual); b.classList.toggle('mejor', f.id === mejor);
+      for (const k of ['cpu', 'gpu']) {
+        const c = q('[data-k=' + k + ']', b), p = f.piezas && f.piezas[k];
+        c.textContent = p ? grados(p.t) : '…';
+        if (p) c.dataset.nivel = nivel(p.t, p.limite); else delete c.dataset.nivel;
+      }
+    }
+    q('.aire-estado', panelAire).textContent = d.calculando ? 'Calculando el aire y el calor… ' + Math.round(d.progreso * 100) + ' %'
       : r < -4 ? 'Con presión negativa el polvo entra por donde no hay filtro.' : r > 4 ? 'Con presión positiva el aire solo entra por los filtros.' : '';
   });
   function restablecer() { viewer.restablecer(); avisar('Vista restablecida'); }

@@ -405,8 +405,13 @@ function mountViewer(T, app) {
       get ventiladores() { return modoAire.ventiladores; },
       get carga() { return modoAire.carga; },
       get estadisticas() { return modoAire.estadisticas; },
+      get configuraciones() { return modoAire.configuraciones; },
+      get ambiente() { return modoAire.ambiente; },
       setModo(id, modo) { modoAire.setModo(id, modo); despertar(); },
-      setCarga(c) { modoAire.setCarga(c); despertar(); }
+      usarConfiguracion(id) { modoAire.usarConfiguracion(id); despertar(); },
+      setCarga(c) { modoAire.setCarga(c); despertar(); },
+      setAmbiente(t) { modoAire.setAmbiente(t); },
+      comparar() { modoAire.comparar(); despertar(); }
     },
     pelicula: pelicula && {
       get activa() { return pelicula.activa; },

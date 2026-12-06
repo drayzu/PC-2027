@@ -185,18 +185,31 @@
     <h2 id="aire-titulo">Flujo de aire</h2>
     <p class="aire-sub">Simulación aproximada · cámara lenta ×10</p>
   </div>
-  <div class="aire-carga" role="group" aria-label="Uso del PC">
-    <button type="button" data-carga="juego" aria-pressed="true">Jugando</button>
-    <button type="button" data-carga="reposo" aria-pressed="false">Escritorio</button>
+  <div class="aire-fila">
+    <div class="aire-carga" role="group" aria-label="Uso del PC">
+      <button type="button" data-carga="juego" aria-pressed="true">Jugando</button>
+      <button type="button" data-carga="reposo" aria-pressed="false">Escritorio</button>
+    </div>
+    <div class="aire-ambiente" role="group" aria-label="Temperatura ambiente">
+      <button type="button" data-amb="-1" aria-label="Bajar la temperatura ambiente">−</button>
+      <output data-dato="ambiente" title="Temperatura ambiente">25 °C</output>
+      <button type="button" data-amb="1" aria-label="Subir la temperatura ambiente">+</button>
+    </div>
+  </div>
+  <div class="aire-piezas">
+    <div class="aire-pieza" data-pieza="cpu"><span class="aire-pieza-nombre">Ryzen 5 5600X</span><strong>…</strong><span class="aire-pieza-sub"></span></div>
+    <div class="aire-pieza" data-pieza="gpu"><span class="aire-pieza-nombre">Radeon RX 9070 GRE</span><strong>…</strong><span class="aire-pieza-sub"></span></div>
   </div>
   <p class="grupo-titulo aire-grupo">Ventiladores <span>toca para cambiar</span></p>
   <ul class="aire-vents"></ul>
   <dl class="aire-datos">
-    <div><dt>Entra</dt><dd data-dato="entra">—</dd></div>
-    <div><dt>Sale</dt><dd data-dato="sale">—</dd></div>
-    <div><dt>Presión</dt><dd data-dato="presion">—</dd></div>
-    <div><dt>Calor</dt><dd data-dato="calor">—</dd></div>
+    <div><dt>Entra</dt><dd data-dato="entra">…</dd></div>
+    <div><dt>Sale</dt><dd data-dato="sale">…</dd></div>
+    <div><dt>Presión</dt><dd data-dato="presion">…</dd></div>
   </dl>
+  <button type="button" class="boton-texto aire-comparar" data-accion="comparar">Comparar configuraciones</button>
+  <p class="aire-tabla-cabeza" hidden><span>Configuración · toca para usarla</span><span>CPU</span><span>GPU</span></p>
+  <ol class="aire-tabla" hidden aria-label="Configuraciones: temperatura del CPU y de la GPU"></ol>
   <div class="aire-escala" aria-hidden="true"><span class="aire-barra"></span><span class="aire-marcas"><span>ambiente</span><span>+4 °C</span><span>+8 °C</span></span></div>
   <p class="aire-estado" aria-live="polite"></p>
 </section>

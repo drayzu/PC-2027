@@ -216,14 +216,42 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 .aviso.visible{opacity:1;transform:translate(-50%,0)}
 .aviso:empty{display:none}
 /* Flujo de aire */
-.panel-aire{position:absolute;z-index:5;top:calc(150px + var(--sa-t));left:calc(24px + var(--sa-l));width:276px;padding:14px 12px 12px;border-radius:18px;font-size:12.5px;color:var(--texto-2);animation:entra .45s var(--suave)}
+.panel-aire{position:absolute;z-index:5;top:calc(150px + var(--sa-t));left:calc(24px + var(--sa-l));width:300px;padding:14px 12px 12px;border-radius:18px;font-size:12.5px;color:var(--texto-2);animation:entra .45s var(--suave)}
 .panel-aire[hidden]{display:none}
 .panel-aire{max-height:calc(100% - 270px - var(--sa-t) - var(--sa-b));overflow-y:auto;scrollbar-width:thin}
 .aire-cabeza h2{margin:0 4px;font:650 14px/1.2 var(--sans);color:var(--texto)}
 .aire-sub{margin:3px 4px 12px;font-size:11.5px;color:var(--texto-3)}
-.aire-carga{display:flex;gap:2px;padding:3px;margin-bottom:12px;border-radius:11px;background:rgba(255,255,255,.05)}
+.aire-carga{flex:1;display:flex;gap:2px;padding:3px;border-radius:11px;background:rgba(255,255,255,.05)}
 .aire-carga button{flex:1;height:28px;border:0;border-radius:8px;background:transparent;color:var(--texto-3);font:600 12px/1 var(--sans);cursor:pointer;transition:background .2s,color .2s}
 .aire-carga button[aria-pressed=true]{background:rgba(255,255,255,.1);color:var(--texto)}
+.aire-fila{display:flex;gap:6px;margin-bottom:10px}
+.aire-ambiente{display:flex;align-items:center;gap:1px;padding:3px;border-radius:11px;background:rgba(255,255,255,.05)}
+.aire-ambiente button{width:24px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--texto-2);font:600 14px/1 var(--sans);cursor:pointer}
+.aire-ambiente button:hover{background:rgba(255,255,255,.08);color:var(--texto)}
+.aire-ambiente output{min-width:40px;text-align:center;font:600 12px/1 var(--sans);color:var(--texto);font-variant-numeric:tabular-nums}
+.aire-piezas{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.aire-pieza{display:flex;flex-direction:column;gap:3px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--linea)}
+.aire-pieza-nombre{font-size:11px;color:var(--texto-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aire-pieza strong{font:650 22px/1.1 var(--sans);color:var(--texto);font-variant-numeric:tabular-nums}
+.aire-pieza-sub{font-size:10.5px;line-height:1.35;color:var(--texto-3)}
+[data-nivel=bien]{--nivel:#8aee55}[data-nivel=medio]{--nivel:#ffc04d}[data-nivel=alto]{--nivel:#ff5a3c}
+.aire-pieza[data-nivel] strong,.aire-cfg-t[data-nivel]{color:var(--nivel)}
+.aire-comparar{width:100%;justify-content:center;margin-bottom:8px}
+.aire-comparar:disabled{opacity:.7;cursor:progress}
+.aire-tabla-cabeza{display:flex;gap:8px;margin:4px 0 2px;padding:0 9px;font:650 9.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--texto-3)}
+.aire-tabla-cabeza[hidden]{display:none}
+.aire-tabla-cabeza span:first-child{flex:1;letter-spacing:.04em;text-transform:none;font-weight:500}
+.aire-tabla-cabeza span+span{width:40px;text-align:right}
+.aire-tabla{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:2px}
+.aire-tabla[hidden]{display:none}
+.aire-cfg{width:100%;display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .2s}
+.aire-cfg:hover{background:rgba(255,255,255,.06)}
+.aire-cfg.actual{border-color:var(--linea);background:rgba(255,255,255,.05)}
+.aire-cfg-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.aire-cfg-nombre{font-size:12px;font-weight:600;color:var(--texto)}
+.aire-cfg.mejor .aire-cfg-nombre::after{content:"mejor";margin-left:6px;padding:1px 6px;border-radius:999px;background:rgba(138,238,85,.14);color:#8aee55;font-size:9.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
+.aire-cfg-detalle{font-size:10.5px;line-height:1.3;color:var(--texto-3)}
+.aire-cfg-t{flex:none;width:40px;text-align:right;font:600 12px/1 var(--sans);font-variant-numeric:tabular-nums}
 .aire-grupo{justify-content:space-between;padding:0 4px 6px}
 .aire-grupo span{font:500 10.5px/1 var(--sans);letter-spacing:.02em;text-transform:none}
 .aire-vents{list-style:none;margin:0 0 12px;padding:0}
@@ -568,18 +596,31 @@ li[data-modo=sale] .aire-modo{color:#ffb15c;border-color:rgba(255,177,92,.35);ba
     <h2 id="aire-titulo">Flujo de aire</h2>
     <p class="aire-sub">Simulación aproximada · cámara lenta ×10</p>
   </div>
-  <div class="aire-carga" role="group" aria-label="Uso del PC">
-    <button type="button" data-carga="juego" aria-pressed="true">Jugando</button>
-    <button type="button" data-carga="reposo" aria-pressed="false">Escritorio</button>
+  <div class="aire-fila">
+    <div class="aire-carga" role="group" aria-label="Uso del PC">
+      <button type="button" data-carga="juego" aria-pressed="true">Jugando</button>
+      <button type="button" data-carga="reposo" aria-pressed="false">Escritorio</button>
+    </div>
+    <div class="aire-ambiente" role="group" aria-label="Temperatura ambiente">
+      <button type="button" data-amb="-1" aria-label="Bajar la temperatura ambiente">−</button>
+      <output data-dato="ambiente" title="Temperatura ambiente">25 °C</output>
+      <button type="button" data-amb="1" aria-label="Subir la temperatura ambiente">+</button>
+    </div>
+  </div>
+  <div class="aire-piezas">
+    <div class="aire-pieza" data-pieza="cpu"><span class="aire-pieza-nombre">Ryzen 5 5600X</span><strong>…</strong><span class="aire-pieza-sub"></span></div>
+    <div class="aire-pieza" data-pieza="gpu"><span class="aire-pieza-nombre">Radeon RX 9070 GRE</span><strong>…</strong><span class="aire-pieza-sub"></span></div>
   </div>
   <p class="grupo-titulo aire-grupo">Ventiladores <span>toca para cambiar</span></p>
   <ul class="aire-vents"></ul>
   <dl class="aire-datos">
-    <div><dt>Entra</dt><dd data-dato="entra">—</dd></div>
-    <div><dt>Sale</dt><dd data-dato="sale">—</dd></div>
-    <div><dt>Presión</dt><dd data-dato="presion">—</dd></div>
-    <div><dt>Calor</dt><dd data-dato="calor">—</dd></div>
+    <div><dt>Entra</dt><dd data-dato="entra">…</dd></div>
+    <div><dt>Sale</dt><dd data-dato="sale">…</dd></div>
+    <div><dt>Presión</dt><dd data-dato="presion">…</dd></div>
   </dl>
+  <button type="button" class="boton-texto aire-comparar" data-accion="comparar">Comparar configuraciones</button>
+  <p class="aire-tabla-cabeza" hidden><span>Configuración · toca para usarla</span><span>CPU</span><span>GPU</span></p>
+  <ol class="aire-tabla" hidden aria-label="Configuraciones: temperatura del CPU y de la GPU"></ol>
   <div class="aire-escala" aria-hidden="true"><span class="aire-barra"></span><span class="aire-marcas"><span>ambiente</span><span>+4 °C</span><span>+8 °C</span></span></div>
   <p class="aire-estado" aria-live="polite"></p>
 </section>
@@ -2654,42 +2695,62 @@ function crearSonido(guion) {
     }
   };
 }
-// Flujo de aire: una simulación aproximada del aire dentro de la cámara principal del gabinete.
-// El aire se trata como incompresible sobre una rejilla de celdas de 6 mm. Los ventiladores que meten
-// aire lo inyectan con un chorro que pierde fuerza; los que lo sacan lo aspiran. Un solver de Poisson
-// (SOR rojo-negro) corrige el campo para que respete paredes, piezas sólidas y la conservación de masa.
-// Lo que no cuadra entre lo que entra y lo que sale se escapa (o se cuela) por las rendijas: rejillas,
-// ranuras PCI y filtros. Las aletas del disipador y de la GPU dejan pasar el aire, pero solo en su plano.
-// Miles de partículas siguen el campo en cámara lenta y se calientan donde hay potencia (W) que disipar.
+// Flujo de aire y temperatura: una simulación aproximada de la cámara principal del gabinete.
+// 1. Flujo. El aire se trata como incompresible sobre una rejilla de celdas de 6 mm. Los ventiladores
+//    que meten aire lo inyectan con un chorro que pierde fuerza; los que lo sacan lo aspiran. Un solver
+//    de Poisson (SOR rojo-negro) corrige el campo para que respete paredes, piezas sólidas y la masa.
+//    Lo que no cuadra entre lo que entra y lo que sale se escapa (o se cuela) por las rendijas.
+//    Las aletas del disipador y de la GPU dejan pasar el aire, pero solo en su plano.
+// 2. Calor. Sobre ese campo se resuelve el transporte de temperatura (advección con mezcla turbulenta):
+//    las aletas del GameMax y de la Radeon le entregan al aire los watts de su pieza.
+// 3. Piezas. La temperatura del CPU y de la GPU sale del aire que les llega, más su potencia por la
+//    resistencia térmica del disipador, que empeora cuando le pasa menos aire.
+// El campo que se ve vive en un «campo» y las comparaciones de configuraciones se calculan en otro, en
+// segundo plano, repartiendo el trabajo entre cuadros para no congelar la página.
 // view.js lo crea, le avisa en cada cuadro y lo apaga cuando empieza la película.
 function crearModoAire(T, {scene, parts, alCambio}) {
   const H = 6, X0 = -158, Y0 = 20, Z0 = -111, NX = 53, NY = 49, NZ = 41, N = NX * NY * NZ;
   const SX = 1, SY = NX, SZ = NX * NY, PASO = [SX, SY, SZ];
-  const X1 = X0 + NX * H, Y1 = Y0 + NY * H;
+  const X1 = X0 + NX * H, Y1 = Y0 + NY * H, Z1 = Z0 + NZ * H;
   const RHOCP = 1206;          // J/(m³·K) del aire a unos 25 °C
   const CFM = 4.719e-4;        // m³/s
   const FILTROS = .62;         // los filtros y rejillas le quitan caudal a los ventiladores del gabinete
+  const MEZCLA = 1000 / (H * H); // mezcla turbulenta ≈ 1000 mm²/s, en celdas²/s
   const LENTO = .1;            // cámara lenta: 1 s en pantalla son 0,1 s reales
   const ESCALA_T = 8;          // °C sobre el ambiente que alcanzan el rojo
   const NP = 1700, TR = 12;    // partículas · puntos de cada estela
+  const aCeldas = q => q * 1e9 / (H * H * H), deCeldas = q => q * H * H * H / 1e9; // m³/s ↔ celdas³/s
 
   // ── Ventiladores ──────────────────────────────────────────────────────────────────────────────
   // c: centro sobre la pared · n: normal hacia adentro · cfm: caudal libre aproximado a toda marcha.
   const caja = k => { const p = parts.find(q => q.key === k); return p && p.box.getCenter(new T.Vector3()); };
   const VENT = [
-    {id: 'ladoInf', nombre: 'Lateral inferior', pared: [2, Z0], n: [0, 0, 1], cfm: 40, modo: 'entra'},
-    {id: 'ladoSup', nombre: 'Lateral superior', pared: [2, Z0], n: [0, 0, 1], cfm: 40, modo: 'entra'},
-    {id: 'suelo0', nombre: 'Base 1', pared: [1, Y0], n: [0, 1, 0], cfm: 42, modo: 'entra'},
-    {id: 'suelo1', nombre: 'Base 2', pared: [1, Y0], n: [0, 1, 0], cfm: 42, modo: 'entra'},
-    {id: 'techo0', nombre: 'Techo 1', pared: [1, Y1], n: [0, -1, 0], cfm: 42, modo: 'sale'},
-    {id: 'techo1', nombre: 'Techo 2', pared: [1, Y1], n: [0, -1, 0], cfm: 42, modo: 'sale'},
-    {id: 'trasero', nombre: 'Trasero', pared: [0, X0], n: [1, 0, 0], cfm: 40, modo: 'sale'}
+    {id: 'ladoInf', nombre: 'Lateral inferior', pared: [2, Z0], n: [0, 0, 1], cfm: 40},
+    {id: 'ladoSup', nombre: 'Lateral superior', pared: [2, Z0], n: [0, 0, 1], cfm: 40},
+    {id: 'suelo0', nombre: 'Base 1', pared: [1, Y0], n: [0, 1, 0], cfm: 42},
+    {id: 'suelo1', nombre: 'Base 2', pared: [1, Y0], n: [0, 1, 0], cfm: 42},
+    {id: 'techo0', nombre: 'Techo 1', pared: [1, Y1], n: [0, -1, 0], cfm: 42},
+    {id: 'techo1', nombre: 'Techo 2', pared: [1, Y1], n: [0, -1, 0], cfm: 42},
+    {id: 'trasero', nombre: 'Trasero', pared: [0, X0], n: [1, 0, 0], cfm: 40}
   ].filter(v => caja(v.id)).map(v => {
     const c = caja(v.id).toArray(); c[v.pared[0]] = v.pared[1];
     return {...v, c, r: 57, cubo: 19, largo: 110};
   });
+  const todos = modo => Object.fromEntries(VENT.map(v => [v.id, modo]));
+  const CONFIGS = [
+    {id: 'clasica', nombre: 'Clásica', detalle: 'Laterales y base meten; techo y trasero sacan',
+      modos: {ladoInf: 'entra', ladoSup: 'entra', suelo0: 'entra', suelo1: 'entra', techo0: 'sale', techo1: 'sale', trasero: 'sale'}},
+    {id: 'todoEntra', nombre: 'Casi todo mete', detalle: 'Todos meten aire; solo el trasero saca', modos: {...todos('entra'), trasero: 'sale'}},
+    {id: 'lateralesSacan', nombre: 'Laterales sacan', detalle: 'La base mete; laterales, techo y trasero sacan',
+      modos: {...todos('sale'), suelo0: 'entra', suelo1: 'entra'}},
+    {id: 'reves', nombre: 'Al revés', detalle: 'El techo mete y la base saca',
+      modos: {ladoInf: 'entra', ladoSup: 'entra', suelo0: 'sale', suelo1: 'sale', techo0: 'entra', techo1: 'entra', trasero: 'sale'}},
+    {id: 'sinBase', nombre: 'Sin la base', detalle: 'Clásica con los dos de abajo apagados',
+      modos: {ladoInf: 'entra', ladoSup: 'entra', suelo0: 'apagado', suelo1: 'apagado', techo0: 'sale', techo1: 'sale', trasero: 'sale'}},
+    {id: 'soloTrasero', nombre: 'Solo el trasero', detalle: 'Todos apagados menos el trasero', modos: {...todos('apagado'), trasero: 'sale'}}
+  ];
   // Ventiladores propios de las piezas: el del GameMax empuja hacia la trasera a través de las aletas;
-  // los tres de la Radeon soplan hacia arriba, dentro de su disipador (en reposo se detienen).
+  // los tres de la Radeon soplan hacia arriba, dentro de su disipador (en escritorio se detienen).
   const INTERNOS = [
     {id: 'cpu', c: [27, 200.5, 55.5], n: [-1, 0, 0], r: 56, cubo: 20, largo: 96},
     ...[-108, -15, 78].map(x => ({id: 'gpu', c: [x, 62, 34], n: [0, 1, 0], r: 42, cubo: 14, largo: 54}))
@@ -2698,10 +2759,17 @@ function crearModoAire(T, {scene, parts, alCambio}) {
     juego: {nombre: 'Jugando', cpu: 76, gpu: 220, cajas: 1, cpuFan: 42, gpuFan: 21},
     reposo: {nombre: 'Escritorio', cpu: 16, gpu: 14, cajas: .55, cpuFan: 20, gpuFan: 0}
   };
-  let carga = 'juego';
+  // Resistencia térmica efectiva (°C/W) de cada pieza, de la superficie del chip al aire que le llega:
+  // r0 + r1·(qn/Q)^0,8, donde Q es el aire que de verdad cruza sus aletas. Calibrada para que con la
+  // configuración clásica, jugando y a 25 °C, el Ryzen ande por los 72 °C y la Radeon por los 62 °C.
+  const PIEZAS = {
+    cpu: {zona: 1, nombre: 'Ryzen 5 5600X', r0: .36, r1: .2, qn: 32, limite: 90},
+    gpu: {zona: 2, nombre: 'Radeon RX 9070 GRE', r0: .07, r1: .08, qn: 37, limite: 85}
+  };
 
   // ── Rejilla: pared, pieza o aire ──────────────────────────────────────────────────────────────
   const solido = new Uint8Array(N), zona = new Uint8Array(N); // zona: 1 aletas del GameMax · 2 aletas de la GPU
+  const nZona = [0, 0, 0];
   const celda = (x, y, z) => {
     const i = Math.floor((x - X0) / H), j = Math.floor((y - Y0) / H), k = Math.floor((z - Z0) / H);
     return i < 0 || j < 0 || k < 0 || i >= NX || j >= NY || k >= NZ ? -1 : i + NX * (j + NY * k);
@@ -2744,9 +2812,22 @@ function crearModoAire(T, {scene, parts, alCambio}) {
       }
     });
   }
+  // Recorre las celdas de un cilindro (eje alineado con la rejilla) en la capa [s0, s1] desde su centro.
+  function cilindro(f, s0, s1, fn, rMin = f.cubo, rMax = f.r) {
+    const a = f.n[0] ? 0 : f.n[1] ? 1 : 2, O = [X0, Y0, Z0], M = [NX, NY, NZ];
+    const lo = [0, 1, 2].map(e => e === a ? f.c[e] + Math.min(s0 * f.n[a], s1 * f.n[a]) : f.c[e] - rMax);
+    const hi = [0, 1, 2].map(e => e === a ? f.c[e] + Math.max(s0 * f.n[a], s1 * f.n[a]) : f.c[e] + rMax);
+    const r = e => [Math.max(0, Math.floor((lo[e] - O[e]) / H)), Math.min(M[e] - 1, Math.floor((hi[e] - O[e]) / H))];
+    const [i0, i1] = r(0), [j0, j1] = r(1), [k0, k1] = r(2);
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const c = i + NX * (j + NY * k), p = [cx(c), cy(c), cz(c)];
+      const s = (p[a] - f.c[a]) * f.n[a], rho = Math.hypot(...[0, 1, 2].filter(e => e !== a).map(e => p[e] - f.c[e]));
+      if (s >= s0 && s <= s1 && rho >= rMin && rho <= rMax) fn(c, s, a);
+    }
+  }
   // Caras abiertas de cada celda: bit 0 +x, 1 −x, 2 +y, 3 −y, 4 +z, 5 −z.
   const caras = new Uint8Array(N), vecinos = new Uint8Array(N);
-  let construido = false;
+  let construido = false, celdasPared = [], rendijas = [];
   function construir() {
     // Cámara principal: entre la bandeja de la placa (z −47) y el cristal; los ventiladores laterales
     // quedan en un nicho más profundo, delante de la bandeja escalonada (x > 28).
@@ -2773,7 +2854,8 @@ function crearModoAire(T, {scene, parts, alCambio}) {
         const v = c + d; if (ok && !solido[v] && !visto[v]) { visto[v] = 1; cola[b++] = v; }
       }
     }
-    for (let c = 0; c < N; c++) if (!visto[c]) solido[c] = 1;
+    for (let c = 0; c < N; c++) if (!visto[c]) { solido[c] = 1; zona[c] = 0; }
+    for (let c = 0; c < N; c++) nZona[zona[c]]++;
     // Las aletas del GameMax son placas normales a z; las de la GPU, normales a x.
     const cierra = (c, v, eje) => solido[c] || solido[v] || (eje === 2 && (zona[c] === 1 || zona[v] === 1)) || (eje === 0 && (zona[c] === 2 || zona[v] === 2));
     for (let c = 0; c < N; c++) {
@@ -2785,83 +2867,71 @@ function crearModoAire(T, {scene, parts, alCambio}) {
       if (k < NZ - 1 && !cierra(c, c + SZ, 2)) f |= 16; if (k > 0 && !cierra(c, c - SZ, 2)) f |= 32;
       caras[c] = f; vecinos[c] = (f & 1) + (f >> 1 & 1) + (f >> 2 & 1) + (f >> 3 & 1) + (f >> 4 & 1) + (f >> 5 & 1);
     }
-    construido = true;
-  }
-
-  // ── Fuentes, chorros y rendijas según la configuración ───────────────────────────────────────
-  const S = new Float32Array(N), J = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
-  const rhs = new Float32Array(N), phi = new Float32Array(N), dueno = new Int8Array(N);
-  const vx = new Float32Array(N), vy = new Float32Array(N), vz = new Float32Array(N), pMuerte = new Float32Array(N);
-  let fuentes = new Int32Array(0), acumulado = new Float32Array(0), resumen = null;
-  const aCeldas = q => q * 1e9 / (H * H * H); // m³/s → celdas³/s
-  const caudal = v => v.modo === 'apagado' ? 0 : v.cfm * CFM * FILTROS * CARGAS[carga].cajas;
-  // Recorre las celdas de un cilindro (eje alineado con la rejilla) en la capa [s0, s1] desde su centro.
-  function cilindro(f, s0, s1, fn, rMin = f.cubo, rMax = f.r) {
-    const a = f.n[0] ? 0 : f.n[1] ? 1 : 2;
-    const lo = [0, 1, 2].map(e => e === a ? f.c[e] + Math.min(s0 * f.n[a], s1 * f.n[a]) : f.c[e] - rMax);
-    const hi = [0, 1, 2].map(e => e === a ? f.c[e] + Math.max(s0 * f.n[a], s1 * f.n[a]) : f.c[e] + rMax);
-    const r = e => [Math.max(0, Math.floor((lo[e] - [X0, Y0, Z0][e]) / H)), Math.min([NX, NY, NZ][e] - 1, Math.floor((hi[e] - [X0, Y0, Z0][e]) / H))];
-    const [i0, i1] = r(0), [j0, j1] = r(1), [k0, k1] = r(2);
-    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const c = i + NX * (j + NY * k), p = [cx(c), cy(c), cz(c)];
-      const s = (p[a] - f.c[a]) * f.n[a], rho = Math.hypot(...[0, 1, 2].filter(e => e !== a).map(e => p[e] - f.c[e]));
-      if (s >= s0 && s <= s1 && rho >= rMin && rho <= rMax) fn(c, s, a);
-    }
-  }
-  function chorro(f, q) {
-    if (!q) return;
-    const v0 = aCeldas(q) / (Math.PI * (f.r * f.r - f.cubo * f.cubo) / (H * H)); // celdas/s
-    cilindro(f, 0, f.largo, (c, s, a) => {
-      if (solido[c]) return;
-      // La cara +a de la celda: el chorro la cruza si está abierta (o la de −a de la vecina, la misma cara).
-      const cara = f.n[a] > 0 ? c : c - PASO[a];
-      if (cara < 0 || !(caras[cara] & (1 << (2 * a)))) return;
-      J[a][cara] += v0 * f.n[a] * (1 - s / f.largo * .85);
-    }, f.cubo * .5);
-  }
-  function configurar() {
-    S.fill(0); for (const j of J) j.fill(0); dueno.fill(-1);
-    const cg = CARGAS[carga];
-    let neto = 0;
-    VENT.forEach((v, n) => {
-      const q = caudal(v); v.q = q;
-      const lista = [];
-      cilindro(v, 0, H, c => { if (!solido[c]) lista.push(c); });
-      if (!q || !lista.length) return;
-      const sign = v.modo === 'entra' ? 1 : -1, porCelda = sign * aCeldas(q) / lista.length;
-      for (const c of lista) { S[c] += porCelda; dueno[c] = n; }
-      neto += sign * aCeldas(q);
-      if (v.modo === 'entra') chorro(v, q);
-    });
-    INTERNOS.forEach(f => chorro(f, (f.id === 'cpu' ? cg.cpuFan : cg.gpuFan) * CFM));
-    // Rendijas: la capa de aire junto al techo, el piso, la trasera y el nicho de los laterales, fuera
-    // de los ventiladores. Allí se reparte lo que sobra (presión positiva) o lo que falta (negativa).
-    const libre = c => !VENT.some(v => Math.hypot(...[0, 1, 2].map(e => e === (v.n[0] ? 0 : v.n[1] ? 1 : 2) ? 0 : [cx(c), cy(c), cz(c)][e] - v.c[e])) < v.r + 4);
-    const rendijas = [];
+    // La capa de aire pegada a cada ventilador del gabinete, y las rendijas: la capa junto al techo,
+    // el piso, la trasera y el nicho de los laterales, fuera de los ventiladores.
+    celdasPared = VENT.map(v => { const l = []; cilindro(v, 0, H, c => { if (!solido[c]) l.push(c); }); return l; });
+    const eje = v => v.n[0] ? 0 : v.n[1] ? 1 : 2;
+    const libre = c => !VENT.some(v => Math.hypot(...[0, 1, 2].map(e => e === eje(v) ? 0 : [cx(c), cy(c), cz(c)][e] - v.c[e])) < v.r + 4);
+    rendijas = [];
     for (let c = 0; c < N; c++) {
       if (solido[c]) continue;
       const i = c % NX, j = Math.floor(c / NX) % NY, k = Math.floor(c / SZ);
       if ((j === 0 || j === NY - 1 || i === 0 || k === 0) && libre(c)) rendijas.push(c);
     }
+    construido = true;
+  }
+
+  // ── Un campo: flujo, temperatura y resultados de una configuración ────────────────────────────
+  function crearCampo() {
+    const f = () => new Float32Array(N);
+    return {modos: {...CONFIGS[0].modos}, carga: 'juego',
+      S: f(), J: [f(), f(), f()], F: [f(), f(), f()], rhs: f(), phi: f(), T: f(), dueno: new Int8Array(N),
+      etapa: 'nada', it: 0, obj: 0, itT: 0, objT: 0, flujoListo: false, calorListo: false, res: null, q: [0, 0, 0]};
+  }
+  function chorro(J, f, q) {
+    if (!q) return;
+    const v0 = aCeldas(q) / (Math.PI * (f.r * f.r - f.cubo * f.cubo) / (H * H)); // celdas/s
+    cilindro(f, 0, f.largo, (c, s, a) => {
+      if (solido[c]) return;
+      // La cara +a de la celda (o la −a, que es la +a de la vecina): el chorro la cruza si está abierta.
+      const cara = f.n[a] > 0 ? c : c - PASO[a];
+      if (cara < 0 || !(caras[cara] & (1 << (2 * a)))) return;
+      J[a][cara] += v0 * f.n[a] * (1 - s / f.largo * .85);
+    }, f.cubo * .5);
+  }
+  function configurar(cp) {
+    const {S, J, rhs, dueno} = cp, cg = CARGAS[cp.carga];
+    S.fill(0); for (const j of J) j.fill(0); dueno.fill(-1);
+    let neto = 0; cp.caudales = {};
+    VENT.forEach((v, n) => {
+      const modo = cp.modos[v.id], q = modo === 'apagado' ? 0 : v.cfm * CFM * FILTROS * cg.cajas;
+      cp.caudales[v.id] = q;
+      const lista = celdasPared[n]; if (!q || !lista.length) return;
+      const signo = modo === 'entra' ? 1 : -1, porCelda = signo * aCeldas(q) / lista.length;
+      for (const c of lista) { S[c] += porCelda; dueno[c] = n; }
+      neto += signo * aCeldas(q);
+      if (modo === 'entra') chorro(J, v, q);
+    });
+    INTERNOS.forEach(f => chorro(J, f, (f.id === 'cpu' ? cg.cpuFan : cg.gpuFan) * CFM));
+    // Lo que sobra (presión positiva) o falta (negativa) se reparte entre las rendijas.
     if (rendijas.length && Math.abs(neto) > 1e-6) for (const c of rendijas) { S[c] -= neto / rendijas.length; dueno[c] = VENT.length; }
-    // Lado derecho de la ecuación: fuentes menos la divergencia de los chorros.
+    cp.neto = neto;
+    // Lado derecho del flujo: fuentes menos la divergencia de los chorros.
     for (let c = 0; c < N; c++) {
       if (solido[c]) { rhs[c] = 0; continue; }
       let div = 0;
       for (let a = 0; a < 3; a++) { div += J[a][c]; if (c - PASO[a] >= 0) div -= J[a][c - PASO[a]]; }
       rhs[c] = S[c] - div;
     }
-    const entra = VENT.filter(v => v.modo === 'entra').reduce((s, v) => s + v.q, 0) / CFM;
-    const sale = VENT.filter(v => v.modo === 'sale').reduce((s, v) => s + v.q, 0) / CFM;
-    resumen = {entra, sale, rendijas: neto / aCeldas(CFM)};
-    iteraciones = 0; objetivo = construido && hayFlujo() ? (yaResuelto ? 220 : 420) : 0; yaResuelto = true;
+    // Calor por celda de aletas (K·celdas³/s).
+    cp.q[1] = nZona[1] ? aCeldas(cg.cpu / RHOCP) / nZona[1] : 0;
+    cp.q[2] = nZona[2] ? aCeldas(cg.gpu / RHOCP) / nZona[2] : 0;
+    cp.etapa = 'flujo'; cp.it = 0; cp.obj = cp.flujoListo ? 240 : 420; cp.itT = 0; cp.objT = cp.calorListo ? 60 : 100;
   }
-  const hayFlujo = () => S.some(s => s !== 0) || J.some(j => j.some(v => v !== 0));
-
-  // ── Solver: SOR rojo-negro, repartido en varios cuadros para no congelar la página ────────────
+  // SOR rojo-negro del potencial.
   const W = 1.9;
-  let iteraciones = 0, objetivo = 0, yaResuelto = false;
-  function iterar(n) {
+  function iterar(cp, n) {
+    const {phi, rhs} = cp;
     for (let it = 0; it < n; it++) for (let color = 0; color < 2; color++) {
       for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) {
         const base = NX * (j + NY * k);
@@ -2875,24 +2945,95 @@ function crearModoAire(T, {scene, parts, alCambio}) {
         }
       }
     }
-    iteraciones += n;
+    cp.it += n;
   }
-  // Velocidad en el centro de cada celda (mm/s), promedio de los flujos de sus dos caras.
-  const flujo = (c, a) => (caras[c] & (1 << (2 * a))) ? J[a][c] + phi[c + PASO[a]] - phi[c] : 0;
-  function velocidades() {
-    const ent = new Float32Array(N);
-    for (let c = 0; c < N; c++) {
-      if (solido[c]) { vx[c] = vy[c] = vz[c] = 0; continue; }
-      const fx = flujo(c, 0), fy = flujo(c, 1), fz = flujo(c, 2);
-      const gx = c - SX >= 0 ? flujo(c - SX, 0) : 0, gy = c - SY >= 0 ? flujo(c - SY, 1) : 0, gz = c - SZ >= 0 ? flujo(c - SZ, 2) : 0;
-      vx[c] = (fx + gx) * H / 2; vy[c] = (fy + gy) * H / 2; vz[c] = (fz + gz) * H / 2;
-      ent[c] = Math.max(0, gx) + Math.max(0, -fx) + Math.max(0, gy) + Math.max(0, -fy) + Math.max(0, gz) + Math.max(0, -fz);
+  // Flujo por cada cara +x, +y, +z (celdas³/s).
+  function flujos(cp) {
+    const {phi, J, F} = cp;
+    for (let a = 0; a < 3; a++) {
+      const Fa = F[a], Ja = J[a], d = PASO[a], bit = 1 << (2 * a);
+      for (let c = 0; c < N; c++) Fa[c] = caras[c] & bit ? Ja[c] + phi[c + d] - phi[c] : 0;
     }
-    // Dónde nace y dónde muere cada partícula: nacen donde entra aire (en proporción al caudal) y las
-    // de una celda que aspira desaparecen con la probabilidad de lo que esa celda se lleva.
-    const lista = [];
+  }
+  // Gauss-Seidel simétrico del transporte de temperatura (aguas arriba + mezcla turbulenta). El aire
+  // que entra por ventiladores o rendijas llega a la temperatura ambiente (0).
+  function barrer(cp, n) {
+    const {T, S, q} = cp, [fx, fy, fz] = cp.F, D = MEZCLA;
+    for (let it = 0; it < n; it++) for (let dir = 0; dir < 2; dir++) {
+      for (let m = 0; m < N; m++) {
+        const c = dir ? N - 1 - m : m, f = caras[c];
+        if (!f) continue;
+        let num = q[zona[c]] || 0, den = S[c] < 0 ? -S[c] : 0, t;
+        if (f & 1) { t = fx[c]; if (t > 0) den += t; else num -= t * T[c + 1]; den += D; num += D * T[c + 1]; }
+        if (f & 2) { t = fx[c - 1]; if (t < 0) den -= t; else num += t * T[c - 1]; den += D; num += D * T[c - 1]; }
+        if (f & 4) { t = fy[c]; if (t > 0) den += t; else num -= t * T[c + SY]; den += D; num += D * T[c + SY]; }
+        if (f & 8) { t = fy[c - SY]; if (t < 0) den -= t; else num += t * T[c - SY]; den += D; num += D * T[c - SY]; }
+        if (f & 16) { t = fz[c]; if (t > 0) den += t; else num -= t * T[c + SZ]; den += D; num += D * T[c + SZ]; }
+        if (f & 32) { t = fz[c - SZ]; if (t < 0) den -= t; else num += t * T[c - SZ]; den += D; num += D * T[c - SZ]; }
+        T[c] = den > 0 ? num / den : 0;
+      }
+    }
+    cp.itT += n;
+  }
+  // Aire que les llega a las aletas (caudal y temperatura media ponderada), temperatura de cada salida.
+  function resultados(cp) {
+    const {T, S, F} = cp, cg = CARGAS[cp.carga];
+    const llega = [null, {q: 0, qt: 0}, {q: 0, qt: 0}];
     for (let c = 0; c < N; c++) {
-      pMuerte[c] = S[c] < 0 ? Math.min(1, -S[c] / Math.max(1e-6, ent[c])) : 0;
+      const z = zona[c]; if (!z) continue;
+      const f = caras[c];
+      for (let a = 0; a < 3; a++) {
+        const d = PASO[a];
+        // Cara +a: entra si el flujo es negativo y la vecina está fuera de la zona.
+        if (f & (1 << (2 * a)) && zona[c + d] !== z && F[a][c] < 0) { llega[z].q -= F[a][c]; llega[z].qt -= F[a][c] * T[c + d]; }
+        if (f & (2 << (2 * a)) && zona[c - d] !== z && F[a][c - d] > 0) { llega[z].q += F[a][c - d]; llega[z].qt += F[a][c - d] * T[c - d]; }
+      }
+    }
+    const piezas = {};
+    for (const [k, p] of Object.entries(PIEZAS)) {
+      const l = llega[p.zona], cfm = deCeldas(l.q) / CFM, tin = l.q ? l.qt / l.q : 0;
+      const R = p.r0 + p.r1 * Math.pow(p.qn / Math.max(3, cfm), .8);
+      piezas[k] = {tin, cfm, sube: cg[k] * R};
+    }
+    const salen = VENT.map(() => ({q: 0, qt: 0})).concat([{q: 0, qt: 0}]);
+    for (let c = 0; c < N; c++) if (S[c] < 0 && cp.dueno[c] >= 0) { const s = salen[cp.dueno[c]]; s.q -= S[c]; s.qt -= S[c] * T[c]; }
+    const sum = m => VENT.filter(v => cp.modos[v.id] === m).reduce((s, v) => s + cp.caudales[v.id], 0) / CFM;
+    cp.res = {piezas, entra: sum('entra'), sale: sum('sale'), rendijas: deCeldas(cp.neto) / CFM,
+      salidas: salen.map(s => s.q ? s.qt / s.q : null)};
+  }
+  // Avanza el cálculo durante ms milisegundos. Devuelve true si hubo trabajo.
+  function trabajar(cp, ms) {
+    if (cp.etapa !== 'flujo' && cp.etapa !== 'calor') return false;
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      if (cp.etapa === 'flujo') {
+        iterar(cp, 4);
+        if (cp.it >= cp.obj) { flujos(cp); cp.flujoListo = true; cp.etapa = 'calor'; }
+      } else {
+        barrer(cp, 1);
+        if (cp.itT >= cp.objT) { resultados(cp); cp.calorListo = true; cp.etapa = 'listo'; break; }
+      }
+    }
+    return true;
+  }
+  const progresoDe = cp => cp.etapa === 'listo' ? 1 : cp.etapa === 'flujo' ? .75 * cp.it / cp.obj : .75 + .25 * cp.itT / cp.objT;
+
+  // ── El campo que se ve ─────────────────────────────────────────────────────────────────────────
+  const vista = crearCampo();
+  const vx = new Float32Array(N), vy = new Float32Array(N), vz = new Float32Array(N), pMuerte = new Float32Array(N);
+  let fuentes = new Int32Array(0), acumulado = new Float32Array(0);
+  // Velocidad en el centro de cada celda (mm/s), promedio de los flujos de sus dos caras. Y dónde nace
+  // y muere cada partícula: nacen donde entra aire (en proporción al caudal) y las que llegan a una
+  // celda que aspira desaparecen con la probabilidad de lo que esa celda se lleva.
+  function velocidades() {
+    flujos(vista);
+    const [fx, fy, fz] = vista.F, S = vista.S, lista = [];
+    for (let c = 0; c < N; c++) {
+      if (solido[c]) { vx[c] = vy[c] = vz[c] = pMuerte[c] = 0; continue; }
+      const gx = c >= SX ? fx[c - SX] : 0, gy = c >= SY ? fy[c - SY] : 0, gz = c >= SZ ? fz[c - SZ] : 0;
+      vx[c] = (fx[c] + gx) * H / 2; vy[c] = (fy[c] + gy) * H / 2; vz[c] = (fz[c] + gz) * H / 2;
+      const ent = Math.max(0, gx) + Math.max(0, -fx[c]) + Math.max(0, gy) + Math.max(0, -fy[c]) + Math.max(0, gz) + Math.max(0, -fz[c]);
+      pMuerte[c] = S[c] < 0 ? Math.min(1, -S[c] / Math.max(1e-6, ent)) : 0;
       if (S[c] > 0) lista.push(c);
     }
     fuentes = Int32Array.from(lista); acumulado = new Float32Array(lista.length);
@@ -2901,25 +3042,20 @@ function crearModoAire(T, {scene, parts, alCambio}) {
 
   // ── Partículas ────────────────────────────────────────────────────────────────────────────────
   const HIST = new Float32Array(NP * TR * 3); let cab = 0, reloj = 0; // estelas: anillo con las últimas posiciones
-  const P = new Float32Array(NP * 3), TP = new Float32Array(NP), EDAD = new Float32Array(NP), QUIETA = new Float32Array(NP);
-  const CALOR = [
-    {zona: [-57.5, 138, 1, .5, 262, 114], w: () => CARGAS[carga].cpu},  // aletas del GameMax
-    {zona: [-157, 75, -27, 112, 113, 93], w: () => CARGAS[carga].gpu}    // aletas de la Radeon
-  ].map(z => ({...z, vol: (z.zona[3] - z.zona[0]) * (z.zona[4] - z.zona[1]) * (z.zona[5] - z.zona[2]) * 1e-9}));
-  const salidas = new Float32Array(VENT.length + 1), conteo = new Float32Array(VENT.length + 1);
-  const muestra = [0, 0, 0];
-  function velocidad(x, y, z, out) {
+  const P = new Float32Array(NP * 3), EDAD = new Float32Array(NP), QUIETA = new Float32Array(NP);
+  function muestrear(x, y, z, out) {
     let gx = (x - X0) / H - .5, gy = (y - Y0) / H - .5, gz = (z - Z0) / H - .5;
     gx = Math.min(NX - 1.001, Math.max(0, gx)); gy = Math.min(NY - 1.001, Math.max(0, gy)); gz = Math.min(NZ - 1.001, Math.max(0, gz));
     const i = gx | 0, j = gy | 0, k = gz | 0, fx = gx - i, fy = gy - j, fz = gz - k;
-    const c = i + NX * (j + NY * k);
-    let ox = 0, oy = 0, oz = 0;
+    const c = i + NX * (j + NY * k), Tv = vista.T;
+    let ox = 0, oy = 0, oz = 0, ot = 0, wt = 0;
     for (let d = 0; d < 8; d++) {
       const di = d & 1, dj = d >> 1 & 1, dk = d >> 2 & 1;
       const w = (di ? fx : 1 - fx) * (dj ? fy : 1 - fy) * (dk ? fz : 1 - fz), e = c + di * SX + dj * SY + dk * SZ;
       ox += w * vx[e]; oy += w * vy[e]; oz += w * vz[e];
+      if (!solido[e]) { ot += w * Tv[e]; wt += w; } // la temperatura solo se promedia con aire
     }
-    out[0] = ox; out[1] = oy; out[2] = oz; return out;
+    out[0] = ox; out[1] = oy; out[2] = oz; out[3] = wt ? ot / wt : 0; return out;
   }
   function nacer(p, alAzar) {
     let c;
@@ -2932,34 +3068,22 @@ function crearModoAire(T, {scene, parts, alCambio}) {
       c = fuentes[lo];
     }
     P[p * 3] = cx(c) + (Math.random() - .5) * H; P[p * 3 + 1] = cy(c) + (Math.random() - .5) * H; P[p * 3 + 2] = cz(c) + (Math.random() - .5) * H;
-    TP[p] = alAzar ? 1 : 0; EDAD[p] = alAzar ? 1 : 0; QUIETA[p] = 0;
+    EDAD[p] = alAzar ? 1 : 0; QUIETA[p] = 0;
     for (let h = 0; h < TR; h++) HIST.set(P.subarray(p * 3, p * 3 + 3), (p * TR + h) * 3);
   }
-  // Promedio móvil (corregido al comienzo) de la temperatura del aire que sale por cada lugar.
-  function registrar(d, t) { salidas[d] = salidas[d] * .99 + t * .01; conteo[d] = conteo[d] * .99 + .01; }
+  const k1 = [0, 0, 0, 0], k2 = [0, 0, 0, 0];
   function avanzar(dts) {
-    const k1 = [0, 0, 0], k2 = [0, 0, 0];
     for (let p = 0; p < NP; p++) {
       const o = p * 3; let x = P[o], y = P[o + 1], z = P[o + 2];
-      velocidad(x, y, z, k1);
-      velocidad(x + k1[0] * dts * .5, y + k1[1] * dts * .5, z + k1[2] * dts * .5, k2);
+      muestrear(x, y, z, k1);
+      muestrear(x + k1[0] * dts * .5, y + k1[1] * dts * .5, z + k1[2] * dts * .5, k2);
       x += k2[0] * dts; y += k2[1] * dts; z += k2[2] * dts;
       P[o] = x; P[o + 1] = y; P[o + 2] = z; EDAD[p] += dts;
       const rapidez = Math.hypot(k2[0], k2[1], k2[2]);
       QUIETA[p] = rapidez < 25 ? QUIETA[p] + dts : 0;
-      for (const h of CALOR) {
-        const zn = h.zona;
-        if (x > zn[0] && x < zn[3] && y > zn[1] && y < zn[4] && z > zn[2] && z < zn[5]) TP[p] += h.w() / (RHOCP * h.vol) * dts;
-      }
       const c = celda(x, y, z);
-      // Si cruzó la pared por un ventilador o una rendija, cuenta como aire que sale por ahí.
-      const fuera = c < 0 ? celda(Math.min(X1 - 1, Math.max(X0 + 1, x)), Math.min(Y1 - 1, Math.max(Y0 + 1, y)), Math.min(Z0 + NZ * H - 1, Math.max(Z0 + 1, z))) : -1;
-      if (fuera >= 0 && dueno[fuera] >= 0 && S[fuera] < 0) { registrar(dueno[fuera], TP[p]); nacer(p); continue; }
       if (c < 0 || solido[c] || QUIETA[p] > .25 || EDAD[p] > 6) { nacer(p); continue; }
-      if (pMuerte[c] > 0 && Math.random() < pMuerte[c] * Math.min(1, rapidez * dts / H * 2)) {
-        if (dueno[c] >= 0) registrar(dueno[c], TP[p]);
-        nacer(p);
-      }
+      if (pMuerte[c] > 0 && Math.random() < pMuerte[c] * Math.min(1, rapidez * dts / H * 2)) nacer(p);
     }
   }
 
@@ -2983,23 +3107,23 @@ function crearModoAire(T, {scene, parts, alCambio}) {
   scene.add(grupo);
   // Frío (azul) → tibio (blanco) → caliente (rojo), según los °C sobre el ambiente.
   const PALETA = [[0, .16, .5, 1], [.22, .3, .86, 1], [.45, 1, .93, .78], [.7, 1, .5, .12], [1, 1, .12, .06]];
-  function tono(dT, out, o, k) {
+  function tono(dT, out) {
     const u = Math.min(1, Math.max(0, dT / ESCALA_T));
     let a = PALETA[0], b = PALETA[1];
     for (let i = 1; i < PALETA.length; i++) { b = PALETA[i]; if (u <= b[0]) break; a = b; }
     const f = b[0] > a[0] ? (u - a[0]) / (b[0] - a[0]) : 0;
-    out[o] = (a[1] + (b[1] - a[1]) * f) * k; out[o + 1] = (a[2] + (b[2] - a[2]) * f) * k; out[o + 2] = (a[3] + (b[3] - a[3]) * f) * k;
+    out[0] = a[1] + (b[1] - a[1]) * f; out[1] = a[2] + (b[2] - a[2]) * f; out[2] = a[3] + (b[3] - a[3]) * f;
   }
   function guardarEstela(dt) {
     reloj += dt; if (reloj < 1 / 30) return;
     reloj = 0; cab = (cab + 1) % TR;
     for (let p = 0; p < NP; p++) HIST.set(P.subarray(p * 3, p * 3 + 3), (p * TR + cab) * 3);
   }
-  const col = [0, 0, 0];
+  const col = [0, 0, 0], m = [0, 0, 0, 0];
   function pintar() {
     for (let p = 0; p < NP; p++) {
       const o = p * 3, k = Math.min(1, EDAD[p] / .05);
-      tono(TP[p], col, 0, 1);
+      tono(muestrear(P[o], P[o + 1], P[o + 2], m)[3], col);
       ptoCol[o] = col[0] * k * .75; ptoCol[o + 1] = col[1] * k * .75; ptoCol[o + 2] = col[2] * k * .75;
       // Tramo s: de la posición s−1 (la actual, si s = 0) a la s; el brillo cae hacia la cola.
       let ax = P[o], ay = P[o + 1], az = P[o + 2];
@@ -3017,67 +3141,104 @@ function crearModoAire(T, {scene, parts, alCambio}) {
     gPto.attributes.position.needsUpdate = gPto.attributes.color.needsUpdate = true;
   }
 
-  // ── Estado ────────────────────────────────────────────────────────────────────────────────────
-  let activo = false, mezcla = 0, avisoT = 0;
-  function estadisticas() {
-    const exhaust = VENT.map((v, i) => ({id: v.id, nombre: v.nombre, modo: v.modo, cfm: v.q / CFM, dT: v.modo === 'sale' && conteo[i] > .1 ? salidas[i] / conteo[i] : null}));
-    const cg = CARGAS[carga], potencia = cg.cpu + cg.gpu;
-    const total = Math.max(resumen.entra, resumen.sale) * CFM;
-    return {...resumen, carga, cargaNombre: cg.nombre, potencia, calculando: iteraciones < objetivo,
-      progreso: objetivo ? Math.min(1, iteraciones / objetivo) : 1, ventiladores: exhaust,
-      rendijasDT: conteo[VENT.length] > .1 ? salidas[VENT.length] / conteo[VENT.length] : null,
-      dTteorico: total > 0 ? potencia / (RHOCP * total) : null};
+  // ── Comparación de configuraciones (en un segundo campo, en segundo plano) ────────────────────
+  let otro = null, comparacion = {estado: 'nada', filas: [], i: 0};
+  function comparar() {
+    if (!construido) return;
+    if (!otro) otro = crearCampo();
+    otro.carga = vista.carga;
+    comparacion = {estado: 'calculando', i: 0, carga: vista.carga, filas: CONFIGS.map(c => ({id: c.id, nombre: c.nombre, detalle: c.detalle, res: null}))};
+    otro.modos = {...CONFIGS[0].modos}; configurar(otro);
+    avisar();
   }
-  function avisar() { if (alCambio) alCambio(estadisticas()); }
-  function reiniciarParticulas() {
-    for (let p = 0; p < NP; p++) nacer(p, true);
-    salidas.fill(0); conteo.fill(0);
-  }
-  function resolver(presupuesto) {
-    if (iteraciones >= objetivo) return false;
-    const t0 = performance.now();
-    while (iteraciones < objetivo && performance.now() - t0 < presupuesto) iterar(4);
-    velocidades();
+  function seguirComparando(ms) {
+    if (comparacion.estado !== 'calculando') return false;
+    trabajar(otro, ms);
+    if (otro.etapa === 'listo') {
+      comparacion.filas[comparacion.i].res = otro.res;
+      comparacion.i++;
+      if (comparacion.i >= CONFIGS.length) comparacion.estado = 'listo';
+      else { otro.modos = {...CONFIGS[comparacion.i].modos}; configurar(otro); otro.obj = 340; otro.objT = 80; }
+      avisar();
+    }
     return true;
   }
 
+  // ── Estado ────────────────────────────────────────────────────────────────────────────────────
+  let activo = false, mezcla = 0, avisoT = 0, ambiente = 25;
+  const absoluta = r => r && Object.fromEntries(Object.entries(r.piezas).map(([k, p]) => [k, {
+    ...p, t: ambiente + p.tin + p.sube, nombre: PIEZAS[k].nombre, limite: PIEZAS[k].limite}]));
+  const igual = (a, b) => VENT.every(v => a[v.id] === b[v.id]);
+  function estadisticas() {
+    const r = vista.res, cg = CARGAS[vista.carga];
+    return {
+      carga: vista.carga, cargaNombre: cg.nombre, potencia: cg.cpu + cg.gpu, ambiente,
+      calculando: vista.etapa === 'flujo' || vista.etapa === 'calor', progreso: progresoDe(vista),
+      entra: r ? r.entra : null, sale: r ? r.sale : null, rendijas: r ? r.rendijas : null,
+      piezas: absoluta(r),
+      ventiladores: VENT.map((v, i) => ({id: v.id, nombre: v.nombre, modo: vista.modos[v.id], cfm: vista.caudales ? vista.caudales[v.id] / CFM : 0,
+        dT: r && vista.modos[v.id] === 'sale' ? r.salidas[i] : null})),
+      comparacion: {
+        estado: comparacion.estado,
+        progreso: comparacion.estado === 'calculando' ? (comparacion.i + progresoDe(otro)) / CONFIGS.length : 1,
+        filas: comparacion.filas.map(f => ({...f, piezas: f.res ? absoluta(f.res) : null,
+          actual: igual(CONFIGS.find(c => c.id === f.id).modos, vista.modos)}))
+      },
+      tuya: !CONFIGS.some(c => igual(c.modos, vista.modos))
+    };
+  }
+  function avisar() { if (alCambio && vista.caudales) alCambio(estadisticas()); }
+  function reconfigurar() { if (construido) { configurar(vista); velocidades(); } avisar(); }
+
   return {
     get activo() { return activo; },
-    get ventiladores() { return VENT.map(v => ({id: v.id, nombre: v.nombre, modo: v.modo})); },
-    get carga() { return carga; },
-    get estadisticas() { return resumen ? estadisticas() : null; },
+    get ventiladores() { return VENT.map(v => ({id: v.id, nombre: v.nombre, modo: vista.modos[v.id]})); },
+    get configuraciones() { return CONFIGS.map(c => ({id: c.id, nombre: c.nombre, detalle: c.detalle})); },
+    get carga() { return vista.carga; },
+    get estadisticas() { return vista.caudales ? estadisticas() : null; },
     set(v) {
       activo = !!v;
-      if (activo && !construido) { construir(); configurar(); }
-      if (activo) { grupo.visible = true; reiniciarParticulas(); resolver(60); avisar(); }
+      if (activo && !construido) { construir(); configurar(vista); }
+      if (activo) {
+        grupo.visible = true; trabajar(vista, 40); velocidades();
+        for (let p = 0; p < NP; p++) nacer(p, true);
+        avisar();
+      }
     },
     setModo(id, modo) {
-      const v = VENT.find(f => f.id === id); if (!v || !['entra', 'sale', 'apagado'].includes(modo)) return;
-      v.modo = modo; salidas.fill(0); conteo.fill(0); if (construido) configurar(); avisar();
+      if (!VENT.some(v => v.id === id) || !['entra', 'sale', 'apagado'].includes(modo)) return;
+      vista.modos[id] = modo; reconfigurar();
+    },
+    usarConfiguracion(id) {
+      const c = CONFIGS.find(k => k.id === id); if (!c) return;
+      vista.modos = {...c.modos}; reconfigurar();
     },
     setCarga(c) {
-      if (!CARGAS[c] || c === carga) return;
-      // El aire que ya está adentro se recalienta (o se enfría) en proporción a la nueva potencia.
-      const k = (CARGAS[c].cpu + CARGAS[c].gpu) / (CARGAS[carga].cpu + CARGAS[carga].gpu);
-      for (let p = 0; p < NP; p++) TP[p] *= k;
-      carga = c; salidas.fill(0); conteo.fill(0); if (construido) configurar(); avisar();
+      if (!CARGAS[c] || c === vista.carga) return;
+      vista.carga = c; comparacion = {estado: 'nada', filas: [], i: 0}; reconfigurar();
     },
+    setAmbiente(t) { ambiente = Math.min(40, Math.max(10, Math.round(t))); avisar(); },
+    get ambiente() { return ambiente; },
+    comparar,
     // Devuelve true mientras haya algo que animar.
     paso(dt) {
-      const meta = activo ? 1 : 0;
       if (!activo && !mezcla) return false;
-      mezcla = meta > mezcla ? Math.min(1, mezcla + dt / .5) : Math.max(0, mezcla - dt / .35);
+      mezcla = activo ? Math.min(1, mezcla + dt / .5) : Math.max(0, mezcla - dt / .35);
       matLin.opacity = matPto.opacity = mezcla;
       if (!mezcla) { grupo.visible = false; return false; }
-      const calculando = resolver(20);
+      const antes = vista.etapa;
+      if (trabajar(vista, 24)) {
+        if (vista.etapa === 'flujo' || antes === 'flujo') velocidades();
+        if (vista.etapa === 'listo') avisar();
+      } else seguirComparando(36);
       const dts = dt * LENTO;
       avanzar(dts / 2); avanzar(dts / 2); guardarEstela(dt);
       pintar();
-      avisoT += dt; if (avisoT > .5 || calculando) { avisoT = 0; avisar(); }
+      avisoT += dt; if (avisoT > .4) { avisoT = 0; avisar(); }
       return true;
     },
-    // Para depurar: el campo y las partículas.
-    _debug: {solido, phi, vx, vy, vz, S, P, TP, celda, iterar, velocidades, get iteraciones() { return iteraciones; }}
+    // Para depurar.
+    _debug: {vista, solido, zona, celda, iterar, barrer, resultados, flujos, configurar, CONFIGS, get otro() { return otro; }}
   };
 }
 // Motor del visor: renderer, estudio, cámara con transiciones suaves entre vistas, piezas que se
@@ -3487,8 +3648,13 @@ function mountViewer(T, app) {
       get ventiladores() { return modoAire.ventiladores; },
       get carga() { return modoAire.carga; },
       get estadisticas() { return modoAire.estadisticas; },
+      get configuraciones() { return modoAire.configuraciones; },
+      get ambiente() { return modoAire.ambiente; },
       setModo(id, modo) { modoAire.setModo(id, modo); despertar(); },
-      setCarga(c) { modoAire.setCarga(c); despertar(); }
+      usarConfiguracion(id) { modoAire.usarConfiguracion(id); despertar(); },
+      setCarga(c) { modoAire.setCarga(c); despertar(); },
+      setAmbiente(t) { modoAire.setAmbiente(t); },
+      comparar() { modoAire.comparar(); despertar(); }
     },
     pelicula: pelicula && {
       get activa() { return pelicula.activa; },
@@ -3820,10 +3986,12 @@ function mountUI(viewer) {
   }
   herr('rgb').hidden = !viewer.tieneRgb; herr('rgb').addEventListener('click', alternarRgb);
 
-  // Flujo de aire (aire.js): partículas que siguen el aire y se calientan en los disipadores.
+  // Flujo de aire (aire.js): partículas que siguen el aire, temperatura del aire y de las piezas, y una
+  // comparación de configuraciones de ventiladores.
   const panelAire = q('.panel-aire');
   const MODOS = {entra: 'Entra', sale: 'Sale', apagado: 'Apagado'}, SIGUIENTE = {entra: 'sale', sale: 'apagado', apagado: 'entra'};
-  const cfm = v => Math.round(v) + ' CFM';
+  const cfm = v => Math.round(v) + ' CFM', grados = (v, d = 0) => v.toFixed(d).replace('.', ',') + ' °C';
+  const nivel = (t, lim) => t >= lim ? 'alto' : t >= lim - 15 ? 'medio' : 'bien';
   function alternarAire() {
     if (!viewer.tieneAire) return;
     const v = !viewer.estado.aire;
@@ -3832,40 +4000,76 @@ function mountUI(viewer) {
     avisar(v ? 'Flujo de aire · azul es aire fresco, rojo es aire caliente' : 'Flujo de aire oculto');
   }
   herr('aire').hidden = !viewer.tieneAire; herr('aire').addEventListener('click', alternarAire);
-  function armarVentiladores() {
-    const ul = q('.aire-vents', panelAire); ul.textContent = '';
+  if (viewer.tieneAire) {
+    const ul = q('.aire-vents', panelAire);
     for (const v of viewer.aire.ventiladores) {
       const li = document.createElement('li'); li.dataset.id = v.id;
       li.innerHTML = '<span class="aire-nombre"></span><span class="aire-dt"></span><button type="button" class="aire-modo"></button>';
-      q('.aire-nombre', li).textContent = v.nombre;
-      ul.append(li);
+      q('.aire-nombre', li).textContent = v.nombre; ul.append(li);
+    }
+    const tabla = q('.aire-tabla', panelAire);
+    for (const c of viewer.aire.configuraciones) {
+      const li = document.createElement('li');
+      li.innerHTML = '<button type="button" class="aire-cfg"><span class="aire-cfg-texto"><span class="aire-cfg-nombre"></span><span class="aire-cfg-detalle"></span></span>'
+        + '<span class="aire-cfg-t" data-k="cpu">—</span><span class="aire-cfg-t" data-k="gpu">—</span></button>';
+      q('button', li).dataset.config = c.id;
+      q('.aire-cfg-nombre', li).textContent = c.nombre; q('.aire-cfg-detalle', li).textContent = c.detalle;
+      tabla.append(li);
     }
   }
-  if (viewer.tieneAire) armarVentiladores();
   panelAire.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.carga) { viewer.aire.setCarga(b.dataset.carga); return; }
-    const li = b.closest('li'); if (!li) return;
-    const v = viewer.aire.ventiladores.find(f => f.id === li.dataset.id);
-    if (v) viewer.aire.setModo(v.id, SIGUIENTE[v.modo]);
+    if (b.dataset.carga) viewer.aire.setCarga(b.dataset.carga);
+    else if (b.dataset.amb) viewer.aire.setAmbiente(viewer.aire.ambiente + +b.dataset.amb);
+    else if (b.dataset.accion === 'comparar') viewer.aire.comparar();
+    else if (b.dataset.config) { viewer.aire.usarConfiguracion(b.dataset.config); avisar('Configuración «' + q('.aire-cfg-nombre', b).textContent + '»'); }
+    else if (b.classList.contains('aire-modo')) {
+      const id = b.closest('li').dataset.id, v = viewer.aire.ventiladores.find(f => f.id === id);
+      if (v) viewer.aire.setModo(id, SIGUIENTE[v.modo]);
+    }
   });
   viewer.on('aire', d => {
+    const dato = n => q('[data-dato=' + n + ']', panelAire);
     for (const b of qa('[data-carga]', panelAire)) b.setAttribute('aria-pressed', b.dataset.carga === d.carga);
+    dato('ambiente').textContent = grados(d.ambiente);
+    for (const k of ['cpu', 'gpu']) {
+      const el = q('[data-pieza=' + k + ']', panelAire), p = d.piezas && d.piezas[k];
+      q('strong', el).textContent = p ? grados(p.t) : '…';
+      if (p) el.dataset.nivel = nivel(p.t, p.limite); else delete el.dataset.nivel;
+      q('.aire-pieza-sub', el).textContent = p ? 'le llega aire a +' + grados(p.tin, 1) + ' · ' + cfm(p.cfm) + ' por sus aletas' : 'calculando…';
+    }
     for (const v of d.ventiladores) {
       const li = q('li[data-id="' + v.id + '"]', panelAire); if (!li) continue;
       li.dataset.modo = v.modo;
       const b = q('.aire-modo', li); b.textContent = MODOS[v.modo];
       b.setAttribute('aria-label', v.nombre + ': ' + MODOS[v.modo].toLowerCase() + '. Cambiar');
-      q('.aire-dt', li).textContent = v.dT == null ? '' : '+' + v.dT.toFixed(1).replace('.', ',') + ' °C';
+      q('.aire-dt', li).textContent = v.dT == null ? '' : '+' + grados(v.dT, 1);
     }
-    const dato = n => q('[data-dato=' + n + ']', panelAire);
-    dato('entra').textContent = cfm(d.entra); dato('sale').textContent = cfm(d.sale);
     const r = d.rendijas;
-    dato('presion').textContent = Math.abs(r) < 4 ? 'Equilibrada'
+    dato('entra').textContent = d.entra == null ? '…' : cfm(d.entra);
+    dato('sale').textContent = d.sale == null ? '…' : cfm(d.sale);
+    dato('presion').textContent = r == null ? '…' : Math.abs(r) < 4 ? 'Equilibrada'
       : r > 0 ? 'Positiva · ' + cfm(r) + ' salen por rendijas' : 'Negativa · ' + cfm(-r) + ' entran por rendijas';
-    dato('presion').dataset.signo = Math.abs(r) < 4 ? '0' : r > 0 ? '+' : '-';
-    dato('calor').textContent = d.potencia + ' W' + (d.dTteorico != null ? ' · sale a +' + d.dTteorico.toFixed(1).replace('.', ',') + ' °C' : '');
-    q('.aire-estado', panelAire).textContent = d.calculando ? 'Calculando el flujo… ' + Math.round(d.progreso * 100) + ' %'
+    dato('presion').dataset.signo = r == null || Math.abs(r) < 4 ? '0' : r > 0 ? '+' : '-';
+    // Comparación de configuraciones
+    const cmp = d.comparacion, boton = q('[data-accion=comparar]', panelAire), tabla = q('.aire-tabla', panelAire);
+    boton.disabled = cmp.estado === 'calculando';
+    boton.textContent = cmp.estado === 'calculando' ? 'Comparando… ' + Math.round(cmp.progreso * 100) + ' %'
+      : cmp.estado === 'listo' ? 'Volver a comparar' : 'Comparar configuraciones';
+    tabla.hidden = q('.aire-tabla-cabeza', panelAire).hidden = cmp.estado === 'nada';
+    const listas = cmp.filas.filter(f => f.piezas);
+    const peor = f => Math.max(f.piezas.cpu.t - f.piezas.cpu.limite, f.piezas.gpu.t - f.piezas.gpu.limite);
+    const mejor = listas.length && listas.length === cmp.filas.length ? listas.reduce((a, b) => peor(b) < peor(a) ? b : a).id : null;
+    for (const f of cmp.filas) {
+      const b = q('[data-config="' + f.id + '"]', tabla); if (!b) continue;
+      b.classList.toggle('actual', f.actual); b.classList.toggle('mejor', f.id === mejor);
+      for (const k of ['cpu', 'gpu']) {
+        const c = q('[data-k=' + k + ']', b), p = f.piezas && f.piezas[k];
+        c.textContent = p ? grados(p.t) : '…';
+        if (p) c.dataset.nivel = nivel(p.t, p.limite); else delete c.dataset.nivel;
+      }
+    }
+    q('.aire-estado', panelAire).textContent = d.calculando ? 'Calculando el aire y el calor… ' + Math.round(d.progreso * 100) + ' %'
       : r < -4 ? 'Con presión negativa el polvo entra por donde no hay filtro.' : r > 4 ? 'Con presión positiva el aire solo entra por los filtros.' : '';
   });
   function restablecer() { viewer.restablecer(); avisar('Vista restablecida'); }
