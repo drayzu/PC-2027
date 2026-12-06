@@ -105,8 +105,9 @@ function mountViewer(T, app) {
     open: {t: [-13, 158, 10], a: .59, b: .12, f: 372, w: 440, ocultar: ['glassSide', 'glassFront']},
     service: {t: [-9, 157, -41], a: -2.96, b: .13, f: 380, w: 420, ocultar: ['service']},
     rear: {t: [-163, 158, 0], a: -Math.PI / 2, b: .045, f: 352, w: 312},
-    gpu: {t: [-15, 117, 33], a: .28, b: -.88, f: 214, w: 372, solo: ['gpu']},
-    cooler: {t: [-49, 211, 49], a: 1.06, b: .33, f: 196, w: 210, solo: ['cooler']}
+    gpu: {t: [-15, 96.7, 33], a: .28, b: -.88, f: 214, w: 372, solo: ['gpu']},
+    cooler: {t: [-15.5, 200.5, 49], a: 1.06, b: .33, f: 196, w: 210, solo: ['cooler']},
+    placa: {t: [-33, 172, -25], a: .40, b: .14, f: 307, w: 310, solo: ['board','cpu','patriot','hyper1','hyper2','nvme']}
   };
   const chasis = byKey.get('chassis');
   if (chasis) { // la trasera se encuadra con las medidas reales del chasis, por si cambia la geometría

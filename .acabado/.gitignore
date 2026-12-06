@@ -1,0 +1,6 @@
+# Renders, previews, logs and intermediate exports. entregar.py copies the deliverables to the project folder.
+*.png
+*.jpg
+*.glb
+*.log
+inline.html
