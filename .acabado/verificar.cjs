@@ -10,22 +10,33 @@ const path=require('path'),{pathToFileURL}=require('url'),assert=require('assert
  await p.waitForFunction(()=>document.querySelector('#horizontes-ebox').dataset.estado==='listo');
  await p.locator('[data-vista="placa"]').click();assert.equal(await p.locator('[data-vista="placa"]').getAttribute('aria-pressed'),'true');
  assert((await p.locator('.piezas-estado').innerText()).includes('6 de 25'));
+ await p.keyboard.press('8');
+ assert.equal(await p.locator('[data-vista="cableado"]').getAttribute('aria-pressed'),'true');
+ assert((await p.locator('.piezas-estado').innerText()).includes('10 de 25'));
  await p.locator('[data-vista="closed"]').click();await p.locator('[data-herr="rgb"]').click();
  assert.equal(await p.locator('[data-herr="rgb"]').getAttribute('aria-pressed'),'true');await p.locator('[data-herr="rgb"]').click();
+ await p.locator('[data-herr="pelicula"]').click();
+ await p.waitForFunction(()=>document.querySelector('#horizontes-ebox').classList.contains('en-pelicula'));
+ await p.keyboard.press('Escape');
+ await p.waitForFunction(()=>!document.querySelector('#horizontes-ebox').classList.contains('en-pelicula'));
  await p.setViewportSize({width:375,height:800});
  await p.locator('[data-vista="placa"]').click();
  assert.equal(await p.locator('[data-vista="placa"]').getAttribute('aria-pressed'),'true');
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await p.goto(pathToFileURL(path.join(__dirname,'inline.html')).href);
  const f=p.frameLocator('iframe'),sel=f.locator('select'),surface=f.locator('.escena-ebox');
- await sel.waitFor();assert.equal(await sel.inputValue(),'placa');
+ await sel.waitFor();await f.locator('canvas').waitFor();await f.locator('select option:checked[value="cooler"]').waitFor({state:'attached'});
+ assert(await f.locator('.respaldo-ebox').isHidden());
+ await sel.selectOption('placa');
  await f.locator('.respaldo-ebox').waitFor({state:'visible'});
  assert(await f.locator('.respaldo-ebox').evaluate(e=>e.complete&&e.naturalWidth>0));
  for(const key of ['patriot','hyper1','nvme','rear','closed','open','service','gpu','cooler']){await sel.selectOption(key);assert(await f.locator('.respaldo-ebox').isHidden());}
+ await sel.selectOption('cableado');await f.locator('.respaldo-ebox').waitFor({state:'visible'});
+ await f.locator('[data-op="left"]').click();assert(await f.locator('.respaldo-ebox').isHidden());
  await sel.selectOption('nvme');const before=await surface.screenshot();
  await f.locator('[data-op="right"]').click();const after=await surface.screenshot();
  assert(!before.equals(after),'Orbit did not change scene');
  await f.locator('[data-op="in"]').click();assert(!(await surface.screenshot()).equals(after),'Zoom did not change scene');
- assert.deepEqual(errors,[]);console.log('Modo RGB, vista de seis piezas, visor sin conexión, móvil y las diez vistas del modelo integrado: OK.');
+ assert.deepEqual(errors,[]);console.log('RGB, película, atajo 8, placa, cableado, móvil y las once vistas sin conexión: OK.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

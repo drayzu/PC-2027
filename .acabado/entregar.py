@@ -27,11 +27,20 @@ for i,(stem,title,spec) in enumerate([
     if i<2:draw.line((1740,y+503,2826,y+503),fill=(188,197,189),width=2)
 sheet.save(work/'detalle.png',compress_level=5)
 
+# The GPU cutout stays transparent for compositing. The published close-up gets a neutral studio backdrop.
+with Image.open(work/'radeon.png') as card:
+    card=card.convert('RGBA')
+    gradient=Image.new('RGB',(1,card.height))
+    gradient.putdata([tuple(round(a+(b-a)*y/(card.height-1)) for a,b in zip((233,237,236),(190,198,200))) for y in range(card.height)])
+    beauty=gradient.resize(card.size)
+    beauty.paste(card,mask=card.getchannel('A'))
+    beauty.save(work/'detalle-radeon.png',compress_level=5)
+
 def webp(im,size,quality):
     im=im.copy();im.thumbnail(size,Image.Resampling.LANCZOS)
     buf=io.BytesIO();im.save(buf,'WEBP',quality=quality,method=5);return base64.b64encode(buf.getvalue()).decode()
 
-for name,size in [('placa',(1580,1580)),('montado',(3000,2400)),('trasera',(2360,2030)),('detalle',(2930,1800))]:
+for name,size in [('placa',(1580,1580)),('montado',(3000,2400)),('trasera',(2360,2030)),('detalle',(2930,1800)),('cableado',(2100,1660))]:
     with Image.open(work/(name+'.png')) as im:
         im.load();assert im.size==size,name
 raw=(work/'montaje.glb').read_bytes();magic,version,length,jlen,jtype=struct.unpack_from('<4s4I',raw)
@@ -42,8 +51,14 @@ groups=[d['nodes'][k]['name'] for k in d['nodes'][d['scenes'][d['scene']]['nodes
 assert len(groups)==25 and all(any(g.startswith(p) for g in groups) for p in ('ASUS PRIME','Patriot','Kingston HyperX','Kioxia BG6','Cables traseros'))
 brushed=next(i for i,m in enumerate(d['materials']) if m['name'].startswith('Aluminio cepillado · tapa'))
 assert all('TEXCOORD_0' in p['attributes'] for mesh in d['meshes'] for p in mesh['primitives'] if p['material']==brushed)
-for stem,dest in [('montaje.glb','PC montado.glb'),('montado.png','Render.png'),('trasera.png','Trasera.png'),('detalle.png','Placa y memorias.png')]:
+for stem,dest in [('montaje.glb','PC montado.glb'),('montado.png','Render.png'),('trasera.png','Trasera.png'),('detalle.png','Placa y memorias.png'),('detalle-radeon.png','Radeon RX 9070 GRE.png'),('cableado.png','Cableado.png')]:
     shutil.copyfile(work/stem,root/('EBOX270-D1 - '+dest))
+with Image.open(work/'cableado.png') as im:
+    im.crop((195,1075,1910,1580)).save(root/'EBOX270-D1 - Ventiladores de la base.png')
+with Image.open(work/'gamma.png') as cooler:
+    backdrop=Image.new('RGB',cooler.size,(225,228,226))
+    backdrop.paste(cooler,mask=cooler.getchannel('A'))
+    backdrop.save(root/'EBOX270-D1 - GameMax Gamma 500 Green.png')
 
 fragPath=src/'fragment.html'
 frag=fragPath.read_text('utf-8')
@@ -74,6 +89,28 @@ prefix=re.sub(r' style="--fondo-estudio:[^"]+"','',prefix,count=1)
 prefix=re.sub(r'(class="respaldo-ebox" hidden src="data:image/webp;base64,)[^"]+',lambda m:m[1]+webp(sheet,(1140,740),86),prefix,count=1)
 prefix=prefix.replace('Vista del PC montado desde la esquina frontal de cristal','Placa ASUS y acercamientos de las memorias Patriot y HyperX y del Kioxia BG6')
 prefix=prefix.replace('var(--fondo-estudio,var(--muted,#586164)) center/100% 100% no-repeat','rgb(229,232,228)')
+prefix=prefix.replace('<option value="placa">','<option value="cableado">Cableado y ventiladores</option><option value="placa">',1)
+if 'cableado:{' not in original:
+    original=original.replace('const views={','const views={\n    cableado:{t:[0,160,-10],a:.73,b:.16,f:378,w:430},')
+    original=original.replace("g.visible=id==='placa'?", "g.visible=id==='cableado'?['chassis','loom','psu','ladoInf','ladoSup','trasero','suelo0','suelo1','techo0','techo1'].includes(key):id==='placa'?")
+original=re.sub(r"choose\('(placa|gpu|cableado)'\);restore", "choose('cooler');restore", original)
+lights=re.search(r'const boxes\s*=\s*(\[.*?\]);',(src/'view.js').read_text('utf-8')).group(1)
+original=re.sub(r'const boxes\s*=\s*\[.*?\];',lambda m:'const boxes='+lights+';',original,count=1)
+board_photo=webp(sheet,(1080,670),82)
+with Image.open(work/'cableado.png') as im:
+    cable_photo=webp(im.convert('RGB'),(1024,800),82)
+photo_label='Chasis abierto con los ventiladores y los mazos de alimentación y datos'
+poster_tag=(f'<img class="respaldo-ebox" hidden src="data:image/webp;base64,{cable_photo}" '
+            f'data-placa="data:image/webp;base64,{board_photo}" alt="{photo_label}">')
+prefix=re.sub(r'<img class="respaldo-ebox"[^>]*>',lambda m:poster_tag,prefix,count=1)
+if 'data-toma="cableado"]' not in prefix:
+    prefix=prefix.replace('</style>','#horizontes-ebox .escena-ebox[data-toma="cableado"]{aspect-ratio:2100/1660}\n</style>')
+if 'const fotoCableado=' not in original:
+    original=original.replace("const poster=stage.querySelector('img');","const poster=stage.querySelector('img');\n  const fotoCableado=poster.getAttribute('src');")
+    original=original.replace("poster.hidden=!(id==='placa'&&poster.hasAttribute('src'));","""const foto=id==='placa'?poster.dataset.placa:id==='cableado'?fotoCableado:null;
+    if(foto && poster.getAttribute('src')!==foto)poster.setAttribute('src',foto);
+    poster.alt=id==='placa'?'Placa ASUS con las memorias y el Kioxia BG6':'Chasis abierto con los ventiladores y los mazos de alimentación y datos';
+    stage.dataset.toma=id;poster.hidden=!foto;""")
 inline=prefix+'<script>\n'+(src/'three.js').read_text('utf-8')+'\n</script>\n<script>\n'+(src/'model.js').read_text('utf-8')+'\n'+original+'\n</script>'
 assert len(inline.encode('utf-8'))<1000000
 viz.write_text(inline,encoding='utf-8',newline='\n')

@@ -25,7 +25,7 @@ const viewer=path.join(project,'EBOX270-D1 - Visor 3D.html');
  }
  await p.goto(pathToFileURL(viewer).href);
  await p.waitForFunction(()=>document.querySelector('#horizontes-ebox').dataset.estado==='listo');
- const ver=process.argv.includes('antes')?['rear','service']:['placa','rear','service','closed','gpu','cooler','open'];
+ const ver=process.argv.includes('antes')?['rear','service']:['placa','rear','service','closed','gpu','cooler','open','cableado'];
  for(const id of ver){
    await p.locator('[data-vista="'+id+'"]').click();
    await p.waitForTimeout(450);

@@ -10,7 +10,7 @@ function mountViewer(T, app) {
   } catch (err) { return null; }
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08; renderer.setClearColor(0x000000, 0);
+  renderer.toneMappingExposure = 1.0; renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 1, 6500);
@@ -18,7 +18,7 @@ function mountViewer(T, app) {
 
   // Entorno de estudio en coma flotante: degradados amplios que se reflejan en el metal y el vidrio.
   const EW = 192, EH = 96, data = new Float32Array(EW * EH * 4);
-  const boxes = [[-2.02,.65,.50,.59,4.8,[.95,.98,1.0]],[.65,.36,.38,.66,3.8,[1,.93,.86]],[2.68,.47,.19,.7,4.2,[.79,.90,1]],[-.25,1.19,1.1,.15,3.1,[1,1,1]]];
+  const boxes = [[-2.02,.65,.66,.60,3.2,[.98,.99,1.0]],[.65,.36,.49,.70,2.7,[1,.96,.91]],[2.68,.47,.20,.7,3.6,[.86,.93,1]],[-.25,1.19,1.1,.15,2.9,[1,1,1]]];
   for (let y = 0; y < EH; y++) for (let x = 0; x < EW; x++) {
     const lon = (x / EW - .5) * Math.PI * 2, lat = (y / EH - .5) * Math.PI;
     const color = [.115 + .08 * Math.sin(lat), .126 + .08 * Math.sin(lat), .143 + .08 * Math.sin(lat)];
@@ -107,7 +107,9 @@ function mountViewer(T, app) {
     rear: {t: [-163, 158, 0], a: -Math.PI / 2, b: .045, f: 352, w: 312},
     gpu: {t: [-15, 96.7, 33], a: .28, b: -.88, f: 214, w: 372, solo: ['gpu']},
     cooler: {t: [-15.5, 200.5, 49], a: 1.06, b: .33, f: 196, w: 210, solo: ['cooler']},
-    placa: {t: [-33, 172, -25], a: .40, b: .14, f: 307, w: 310, solo: ['board','cpu','patriot','hyper1','hyper2','nvme']}
+    placa: {t: [-33, 172, -25], a: .40, b: .14, f: 307, w: 310, solo: ['board','cpu','patriot','hyper1','hyper2','nvme']},
+    cableado: {t: [0,160,-10], a: .73, b: .16, f: 378, w: 430,
+      solo: ['chassis','loom','psu','ladoInf','ladoSup','trasero','suelo0','suelo1','techo0','techo1']}
   };
   const chasis = byKey.get('chassis');
   if (chasis) { // la trasera se encuadra con las medidas reales del chasis, por si cambia la geometría

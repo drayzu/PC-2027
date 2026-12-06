@@ -45,6 +45,7 @@ softbox('Franja a derecha',(482,272,73),(9,154,-14),4.8,.19,.45,(.94,.98,1))
 softbox('Contraluz',(-91,461,-350),(0,155,0),8,.38,.4,(.81,.91,1))
 softbox('Relleno frontal',(115,180,500),(-20,151,-13),2.5,.42,.35,(1,.98,.94))
 rearLight=softbox('Detalle de puertos',(-418,362,-245),(-160,160,0),2.4,.26,.43,(1,.95,.90))
+fanLight=softbox('Reflejo en las aspas',(5,-174,209),(-15,93,34),4.5,.42,.18,(.88,.94,1))
 bpy.ops.mesh.primitive_plane_add(size=100,location=(0,0,-.0002));floor=bpy.context.object
 ground=bpy.data.materials.new('Fondo');ground.use_nodes=True;n=ground.node_tree.nodes.get('Principled BSDF')
 n.inputs['Base Color'].default_value=(.21,.25,.265,1);n.inputs['Roughness'].default_value=.82;floor.data.materials.append(ground)
@@ -68,10 +69,11 @@ def render(name,allow,target,look,width,res,samples,cutout=True,up=None):
     floor.hide_render=cutout;scene.render.film_transparent=cutout
     scene.render.resolution_x,scene.render.resolution_y=res;scene.cycles.samples=samples
     t=pt(*target);cam.location=t+direction(look)*1.30;aim(cam,t,direction(up) if up else None)
-    cam.data.type='ORTHO' if cutout or name=='trasera' else 'PERSP'
+    cam.data.type='ORTHO' if cutout or name in ('trasera','cableado') else 'PERSP'
     cam.data.ortho_scale=width;cam.data.lens=82
     rearLight.hide_render=name=='montado'
-    if name=='trasera':
+    fanLight.hide_render=name!='radeon'
+    if name in ('trasera','radeon','cableado'):
         rearLight.data.energy=2.4
         bpy.context.view_layer.update()
         q=cam.rotation_euler.to_quaternion();right=q@Vector((1,0,0));upward=q@Vector((0,1,0))
@@ -83,10 +85,14 @@ def render(name,allow,target,look,width,res,samples,cutout=True,up=None):
     scene.render.filepath=str(wd/(name+'.png'));bpy.ops.render.render(write_still=True)
     print('TERMINADO',name,flush=True)
 assembly=('ASUS PRIME','AMD Ryzen','Patriot Signature','Kingston HyperX','Kioxia BG6')
+render('radeon',('Gigabyte Radeon',),(-15,95,32),(.22,-1,.66),.331,(2304,1490),36)
+render('gamma',('GameMax Gamma',),(-17,200.5,47),(.93,.56,.78),.217,(1450,1450),26,up=(0,0,1))
 render('placa',assembly,(-34,171,-29),(.38,.18,1),.297,(1580,1580),26)
 render('patriot',('Patriot Signature',),(29.4,201.6,-18.6),(1,.06,.21),.149,(1200,330),22,up=(0,0,1))
 render('hyperx',('Kingston HyperX 8 GB · 1',),(38.7,201.6,-17.4),(1,.06,.24),.149,(1200,330),22,up=(0,0,1))
 render('m2',('Kioxia BG6',),(-46.8,131,-32.4),(.05,.16,1),.089,(1200,330),22)
+inspection=('01 · Chasis','Cableado','Xilence','05 ·','06 ·','07 ·','CYCOM')
+render('cableado',inspection,(0,159,-8),(.78,.24,1),.49,(2100,1660),24,False)
 render('trasera',None,(-99,152,1),(-1,.15,.24),.457,(2360,2030),30,False)
 render('montado',None,(-1,142,0),(.65,.28,.79),.55,(3000,2400),32,False)
 sys.stdout.flush();os._exit(0)

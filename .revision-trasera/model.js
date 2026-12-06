@@ -13,13 +13,13 @@ function buildEbox(T) {
   function material(name,color,metalness=0,roughness=.45,extra={}) {
     const m = new T.MeshStandardMaterial({color,metalness,roughness,...extra}); m.name = name; return m;
   }
-  const steel = material('Acero pintado · grafito',0x1b1e23,.25,.38);
-  const satin = material('Aluminio anodizado',0x33373c,.64,.32);
+  const steel = material('Acero pintado · grafito',0x24272a,.15,.52);
+  const satin = material('Aluminio anodizado',0x373b3d,.76,.43);
   const abs = material('ABS negro',0x202328,.08,.36);
   const rubber = material('Goma negra',0x16181b,.0,.73);
   const dark = material('Interior · antracita',0x171b20,.28,.55);
-  const silver = material('Aluminio cepillado',0xb8c1c7,.83,.29);
-  const tin = material('Estaño y acero',0x82878e,.76,.32);
+  const silver = material('Aluminio satinado',0xadb1b2,.9,.42);
+  const tin = material('Estaño y acero',0x898b8b,.85,.36);
   const copper = material('Cobre de los heatpipes',0xc87546,.82,.23);
   const nickel = material('Herrajes niquelados',0xb2bac2,.85,.22);
   const gold = material('Contactos dorados',0xbb9959,.73,.32);
@@ -28,7 +28,7 @@ function buildEbox(T) {
   const green = material('GameMax · LED verde',0x77e843,.05,.28,{emissive:0x56e721,emissiveIntensity:1.0});
   const frost = material('Aspas opalinas ARGB',0xf6f8ff,.08,.42,{vertexColors:true, emissive:0x342d43,emissiveIntensity:.19, side:T.DoubleSide});
   const blackBlade = material('Rotor · polímero negro',0x373c41,.22,.31,{side:T.DoubleSide});
-  const gammaBlade = material('GameMax · aspas ahumadas',0x373c38,.19,.28,{side:T.DoubleSide});
+  const gammaBlade = material('GameMax · aspas ahumadas',0x303333,.055,.43,{side:T.DoubleSide});
   const glass = material('Cristal templado · ahumado',0x778c95,.25,.09,{transparent:true,opacity:.105,depthWrite:false,side:T.FrontSide});
   const glassEdge = material('Canto de vidrio pulido',0x466867,.48,.16);
   const cavity = material('Hueco · negro profundo',0x07080a,0,.92);
@@ -155,9 +155,7 @@ function buildEbox(T) {
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
     geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geo.setIndex(indices);mesh(g,geo,m,x,y,z);
   }
-  // CPU cooler: stamped aluminium fins (more matte than a machined part), a dark core that reads as the
-  // shadow at the bottom of each slot, and a brushed top fin whose roughness map carries fine streaks
-  // along its long side. Some diffuse is kept so the aluminium never turns into a black mirror.
+  // Extruded fin faces use millimetre UVs. The top plate carries directional mill finish.
   let grain=270;const rnd=()=>(grain=(grain*1664525+1013904223)>>>0)/4294967296; // own stream: random() stays untouched
   const brushedTex=texture(256,256,(a,W,H)=>{
     a.fillStyle='#c8c8c8';a.fillRect(0,0,W,H);
@@ -168,9 +166,8 @@ function buildEbox(T) {
     }
   });
   brushedTex.colorSpace=T.NoColorSpace;brushedTex.wrapS=brushedTex.wrapT=T.RepeatWrapping;brushedTex.repeat.set(1/40,1/90);
-  const brushed=material('Aluminio cepillado · tapa del disipador',0xd3d8dc,.84,.6,{roughnessMap:brushedTex});
-  const finMetal=material('Aletas de aluminio estampado',0xaab1b6,.82,.45);
-  const finShadow=material('Fondo entre aletas',0x111416,.35,.78);
+  const brushed=material('Aluminio cepillado · tapa del disipador',0xb1b5b5,.92,.48,{roughnessMap:brushedTex});
+  const finMetal=material('Aletas de aluminio estampado',0x959b9c,.88,.40);
   function grille(g,x,y,z,w,h,pitch,orientation='z',m=meshMat) {
     const frame=group(g,x,y,z,orientation);const o=plane(frame,0,0,0,w,h,m);
     const uv=o.geometry.attributes.uv;
@@ -212,7 +209,8 @@ function buildEbox(T) {
       const start=positions.length/3;
       for(let j=0;j<=8;j++)for(let i=0;i<=5;i++){
         const t=j/8,u=i/5;
-        const ang=k*tau/count+t*(.55+.16*t)+(u-.45)*(.68-.18*t)+.065*Math.sin(u*Math.PI)*t*t+phase;
+        const chord=style==='gamma'?.79-.13*t:.68-.18*t;
+        const ang=k*tau/count+t*(.55+.16*t)+(u-.45)*chord+.065*Math.sin(u*Math.PI)*t*t+phase;
         const r=R*(.27+.721*t+.012*Math.sin(Math.PI*u)*t-.048*t*t*Math.pow(Math.abs(2*u-1),3));
         positions.push(Math.cos(ang)*r,Math.sin(ang)*r,R*(.045*Math.sin(t*Math.PI)+(.5-u)*(.17-.055*t)+.025*Math.sin(Math.PI*u)));
         const q=((ang/tau+1.12)%1)*5;const shade=palette[Math.floor(q)].clone().lerp(palette[Math.floor(q)+1],q%1).multiplyScalar(.56+.43*t);
@@ -226,24 +224,81 @@ function buildEbox(T) {
   }
   // Lit fans, for the viewer's RGB mode: the four diffuser segments of each ARGB ring and the GameMax crown.
   const litFans=[];
+  // The mounting flanges are square. Between them the moulding follows the round air duct.
+  function fanHousing(f,size,r,d,style){
+    const holeAt=(x,y,radius,segments)=>Array.from({length:segments},(_,i)=>{
+      const a=i*tau/segments;return [x+radius*Math.cos(a),y+radius*Math.sin(a)];
+    });
+    const holes=[holeAt(0,0,r+.55,96)],corner=size*.4375;
+    for(const sx of [-1,1])for(const sy of [-1,1])holes.push(holeAt(sx*corner,sy*corner,2.28,20));
+    const outline=octagon(size-.8,size-.8,style==='argb'?5.8:7.5);
+    for(const z of [-d,d-2.1])sheet(f,outline,holes,z,2.1,abs);
+    const profile=[[r+2.9,-d+1.8],[r+3.15,-d+2.7],[r+2.15,-d+5.4],
+      [r+2.15,d-5.4],[r+3.15,d-2.7],[r+2.9,d-1.8],[r+.58,d-1.8],
+      [r-.12,d-3.5],[r-.28,d-5.2],[r-.28,-d+5.2],[r-.12,-d+3.5],
+      [r+.58,-d+1.8],[r+2.9,-d+1.8]];
+    const barrel=mesh(f,new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),96),abs);
+    barrel.rotation.x=Math.PI/2;
+    const cross=[[-.48,-1.6],[.48,-1.6],[.48,-.48],[1.6,-.48],[1.6,.48],[.48,.48],
+      [.48,1.6],[-.48,1.6],[-.48,.48],[-1.6,.48],[-1.6,-.48],[-.48,-.48]];
+    for(const sx of [-1,1])for(const sy of [-1,1]){
+      const p=group(f,sx*corner,sy*corner,0);
+      sheet(p,holeAt(0,0,4.15,28),[holeAt(0,0,2.28,20)],-d+2.1,2*d-4.2,abs);
+      // A pair of thin gussets ties each screw sleeve to the duct.
+      for(const side of [-1,1]){
+        const rib=group(p,-sx*6.0+side*1.75,-sy*6.0-side*sx*sy*1.75,0);
+        rib.rotation.z=sx*sy*Math.PI/4;
+        box(rib,0,0,0,15.4,1.15,2*d-4.6,abs,.32);
+      }
+      const pad=rrect(-5.25,-5.25,5.25,5.25,2.3);
+      sheet(p,pad,[holeAt(0,0,3.45,28)],d-.03,.66,rubber);
+      cyl(p,0,0,d+.02,2.95,.22,cavity,'z',28);
+      sheet(p,holeAt(0,0,2.91,28),[cross],d+.12,.38,knurl);
+    }
+    // A shallow swept web behind the rotor supports the motor without crossing the blade plane.
+    cyl(f,0,0,-d+2.3,17.2,2.5,dark,'z',48);
+    cyl(f,0,0,-d+5.8,8.6,6.0,dark,'z',28);
+    for(let k=0;k<4;k++){
+      const web=group(f,0,0,0);web.rotation.z=tau*k/4+.48;
+      polygon(web,[[13,-5],[22,-4],[37,-.4],[52,4.0],[r+1,4.1],[r+1,7.6],
+        [50,7.4],[36,3.4],[22,.65],[13,1.2]],-d+1.85,1.64,abs);
+      if(k===0)for(const dy of [0,1.1])tube(web,[[13,-2.5+dy,-d+3.7],[24,-1.5+dy,-d+3.7],
+        [39,1.6+dy,-d+3.7],[53,5.1+dy,-d+3.7],[r+.2,5.3+dy,-d+3.7]],.42,rubber,17,6);
+    }
+  }
   function fan(g,x,y,z,size,thickness,face,style,phase=0) {
     const f=group(g,x,y,z,face),r=size*.465,d=thickness/2;
-    // Annular shroud with a square, chamfered outline and a genuine through-bore.
-    const contour=new T.Shape();octagon(size-.8,size-.8,size*.063).forEach(([u,v],i)=>i?contour.lineTo(u,v):contour.moveTo(u,v));contour.closePath();
-    const hole=new T.Path();hole.absarc(0,0,r,0,tau,true);contour.holes.push(hole);
-    mesh(f,new T.ExtrudeGeometry(contour,{depth:thickness-1.4,bevelEnabled:true,bevelThickness:.65,bevelSize:.65,bevelSegments:1,curveSegments:36}),abs,0,0,-d+.7);
-    for(let k=0;k<4;k++){
-      const a=(k+.5)*Math.PI/2, co=Math.cos(a),si=Math.sin(a);
-      rod(f,[co*r*.18,si*r*.18,-d+2],[co*r*1.03,si*r*1.03,-d+2.3],1.65,dark,7);
-      const px=Math.sign(co)*size*.4375,py=Math.sign(si)*size*.4375;
-      cyl(f,px,py,d-.2,size*.043,.55,rubber,'z',20);screw(f,px,py,d+.13,size*.022);
-    }
+    if(style==='gamma'){
+      // Round intake lip and four independent clip ears, as seen on the reference fan.
+      const profile=[[r+2.6,-d],[r+3.15,-d+.8],[r+3.15,d-1.15],[r+2.6,d],
+        [r+.85,d],[r-.12,d-1.4],[r-.12,-d+1.3],[r+.5,-d],[r+2.6,-d]];
+      const duct=mesh(f,new T.LatheGeometry(profile.map(([radius,z])=>new T.Vector2(radius,z)),96),abs);
+      duct.rotation.x=Math.PI/2;
+      for(let k=0;k<4;k++){
+        const ear=group(f,0,0,0);ear.rotation.z=(k+.5)*Math.PI/2;
+        const anchor=size*.4375*Math.SQRT2;
+        const bore=rrect(anchor-2.1,-2.1,anchor+2.1,2.1,2.02,6);
+        const lug=[[r+1,-10],[r+7,-8.4],[anchor+3,-6.7],[anchor+6,-3.4],
+          [anchor+6,3.4],[anchor+3,6.7],[r+7,8.4],[r+1,10]];
+        for(const z of [-d,d-3.5])sheet(ear,lug,[bore],z,3.5,abs);
+        for(const side of [-1,1])polygon(ear,[[r+2,side*7],[anchor+1,side*5.7],
+          [anchor+1,side*4.0],[r+2,side*5.2]],-d+3.5,thickness-7,abs);
+        polygon(ear,[[13,-4.5],[28,-3.3],[43,.2],[r+1,3.1],[r+1,6.5],
+          [42,3.5],[28,.8],[13,1.2]],-d+2,1.65,dark);
+        const led=mesh(f,new T.TorusGeometry(r+1.5,1.06,10,32,Math.PI/2-.074),green,0,0,d-.43);
+        led.rotation.z=ear.rotation.z+.037;
+      }
+      cyl(f,0,0,-d+3,16.8,4.4,dark,'z',48);
+    }else fanHousing(f,size,r,d,style);
     // CYCOM ARGB keeps its seven-blade rotor and badge but gets the opal blades and the diffuser ring.
     const lit=style==='argb'||style==='cycomArgb';
-    const rot=group(f,0,0,1.3);rot.name='Rotor';rot.userData.giro=style==='gamma'?1.25:style==='argb'?1:.9;blades(rot,r,style==='gamma'?9:style==='argb'?9:7,lit?'argb':style,phase);
+    const rot=group(f,0,0,1.3);rot.name='Rotor';rot.userData.giro=style==='gamma'?1.25:style==='argb'?1:.9;blades(rot,r-1.75,style==='gamma'?9:style==='argb'?9:7,lit?'argb':style,phase);
     cyl(rot,0,0,.1,r*.318,d*.95,abs,'z',48,r*.342);
-    badge(rot,0,0,d*.49+.4,r*.289,style==='gamma'?'GAMEMAX':style==='argb'?'ESGAMING':'CYCOM');
-    if(style==='gamma') {ring(f,0,0,d-.2,r+1.0,1.05,green);ring(f,0,0,d-1.05,r-1.0,.55,green);litFans.push({f,mats:[green],tipo:'gamma'});}
+    if(style==='gamma'){
+      const face=[[17.7,5.9],[17.7,7.6],[17.3,8.35],[15.7,8.7],[0,8.82]];
+      mesh(rot,new T.LatheGeometry(face.map(([rad,z])=>new T.Vector2(rad,z)),72),abs).rotation.x=Math.PI/2;
+      litFans.push({f,mats:[green],tipo:'gamma'});
+    }else badge(rot,0,0,d*.49+.4,r*.289,style==='argb'?'ESGAMING':'CYCOM');
     if(lit){
       const cols=[0x79d7e0,0x8ab7ff,0xc89af2,0xd49ada],segments=[];litFans.push({f,mats:segments,tipo:'argb'});
       for(let k=0;k<4;k++){
@@ -266,13 +321,46 @@ function buildEbox(T) {
   }
   const floorFrame=group(chassis,0,16.1,0,'up');trim(floorFrame,0,0,0,325,270,9.5,10);
   box(chassis,0,19.9,-69.4,306,2.4,112,steel,1);
-  grille(floorFrame,0,-63,2.7,307,123,3.2);
-  for(const x of [-138,139])box(chassis,x,20,49,25,2.4,151,steel,.75);
-  for(const z of [-12.6,113.5])box(chassis,0,20,z,303,2.4,12,steel,.6);
+  grille(floorFrame,0,-51,1.5,306,128,3.2);
+  // A single stamped mounting plate behind each bank. Fan faces seat on the sheet,
+  // while every blade, rubber pad and diffuser stays on the compartment side.
+  const fanColumns=[-65,57], sideCenters=[95,217];
+  // A quiet, fine-grained powder coat breaks up the broad reflection on the punched shelves.
+  const powderNoise=texture(128,128,(ctx,w,h)=>{
+    const p=ctx.createImageData(w,h);
+    let state=47;
+    for(let i=0;i<p.data.length;i+=4){
+      state=(1664525*state+1013904223)>>>0;
+      const grey=210+(state>>>27);p.data.set([grey,grey,grey,255],i);
+    }
+    ctx.putImageData(p,0,0);
+  });
+  powderNoise.colorSpace=T.NoColorSpace;powderNoise.wrapS=powderNoise.wrapT=T.RepeatWrapping;powderNoise.repeat.set(.065,.065);
+  const deckFinish=material('Bandejas · pintura en polvo negra',0x1c2022,.06,.87,{roughnessMap:powderNoise});
+  function fanDeck(parent,outline,centers,base,vents){
+    const cut=vents.slice();
+    for(const [x,y] of centers){
+      cut.push(Array.from({length:96},(_,i)=>[x+56.8*Math.cos(i*tau/96),y+56.8*Math.sin(i*tau/96)]));
+      for(const sx of [-52.5,52.5])for(const sy of [-52.5,52.5]){
+        const u=x+sx,v=y+sy;
+        cut.push(rrect(u-2.1,v-3.1,u+2.1,v+3.1,1.9));
+      }
+    }
+    sheet(parent,outline,cut,base,1.2,deckFinish);
+  }
+  const endVents=[];
+  for(const x of [-147,-140,-133,125,132,139,146])for(const y of [-47,-24,0,24,47]){
+    endVents.push(rrect(x-1.45,y-7.8,x+1.45,y+7.8,1.4));
+  }
+  const lowerDeck=group(chassis,0,21.5,51,'up');
+  fanDeck(lowerDeck,rrect(-155,-63,155,64,2),fanColumns.map(x=>[x,0]),-1.2,endVents);
   const roof=group(chassis,0,315,0,'up');
   // The top filter covers the glass-side chamber. I/O sits on the solid roof strip.
   const top=group(roof,0,-30,0);trim(top,0,0,0,325,209,12,4);
   grille(top,0,0,.86,302,186,2.9);
+  const upperDeck=group(chassis,0,311,51,'down');
+  fanDeck(upperDeck,rrect(-155,-64,155,63,2),fanColumns.map(x=>[x,0]),-1.2,endVents);
+  for(const z of [-12.8,114.1])box(chassis,0,313.1,z,310,2,1.1,steel,.22);
   box(roof,0,104.5,-.64,325,61,4,steel,1);
   const io=group(chassis,0,316.45,-93,'up');
   for(const [x,c] of [[7,0x2084ca],[81,0x202327]]){
@@ -296,11 +384,27 @@ function buildEbox(T) {
   grille(wall,78.6,-67,.03,120,120,3.6);
   grille(wall,-87,0,.44,130,282,4.1);
   // Stepped board tray leaves a recessed mounting for the two side fans.
-  box(chassis,-65,161,-47,185,273,2.1,steel,1.2);
-  box(chassis,27,164,-78.5,2.1,268,64,steel,1.1);
-  for(const y of [48,158,277])box(chassis,55,y,-47,56,8,2.1,steel,.9);
-  const tray=group(chassis,122,161,-112);trim(tray,0,0,0,76,273,4.4,2.6);
-  for(const y of [25,298])box(chassis,0,y,-64,318,5.6,129,dark,1.0);
+  function cablePanel(parent,outline,ports,structural=[]){
+    const openings=ports.map(([x,y,w,h,r])=>rrect(x-w/2,y-h/2,x+w/2,y+h/2,r));
+    sheet(parent,outline,openings.concat(structural),-1.2,1.2,steel);
+    ports.forEach(([x,y,w,h,r])=>{
+      const outer=rrect(x-w/2-1.5,y-h/2-1.5,x+w/2+1.5,y+h/2+1.5,r+1.5);
+      const bore=rrect(x-w/2+1.3,y-h/2+1.3,x+w/2-1.3,y+h/2-1.3,r-1.3);
+      sheet(parent,outer,[bore],-1.65,2.5,rubber);
+    });
+  }
+  const boardTray=group(chassis,0,0,-46);
+  cablePanel(boardTray,rrect(-157,25,27.8,309,2),
+    [[-103,300,36,13,5.4],[14.5,39,22,15,5]],
+    [rrect(-72,147,18,252,6)]);
+  const step=group(chassis,27,0,0,'front');
+  cablePanel(step,rrect(46,25,113,309,1.5),[[69,172,31,55,8],[75,76,35,38,7]]);
+  const sideDeck=group(chassis,0,0,-111.5);
+  const sideVents=[];
+  for(const y of [287,295])for(const x of [50,72,94,116,138])sideVents.push(rrect(x-7,y-1.4,x+7,y+1.4,1.3));
+  fanDeck(sideDeck,rrect(26,25,159.5,309,2),sideCenters.map(y=>[97,y]),-1.2,sideVents);
+  // Return flanges follow the perimeter of the second chamber outside all six fan frames.
+  for(const y of [25,307])box(chassis,0,y,-123,318,2,18,steel,.55);
   box(chassis,-158,166,129.5,6,292,4,steel,1);
   box(chassis,157,166,-126,7,292,8,steel,1);
   // Rear panel, laid out from the official ESGaming photographs: one painted sheet with real cut-outs.
@@ -340,7 +444,7 @@ function buildEbox(T) {
   for(const y of slotY){cyl(back,77,y,2.0,3.2,.64,satin,'z',24);screw(back,77,y,2.68,2.28);}
   const includedFans=[['ladoInf','05 · ESGaming lateral inferior',97,95,-99,'z'],['ladoSup','06 · ESGaming lateral superior',97,217,-99,'z'],['trasero','07 · ESGaming trasero',-146.4,207,66,'front']];
   for(const [id,n,x,y,z,face] of includedFans)fan(part(id,n),x,y,z,120,25,face,'argb',y*.04);
-  for(const [i,x] of [-65,57].entries()){
+  for(const [i,x] of fanColumns.entries()){
     fan(part('suelo'+i,'CYCOM ARGB · base '+(i+1)),x,34,51,120,25,'up','cycomArgb',i*.28);
     fan(part('techo'+i,'CYCOM ARGB · techo '+(i+1)),x,298.5,51,120,25,'down','cycomArgb',i*.52);
   }
@@ -466,8 +570,9 @@ function buildEbox(T) {
   box(board,-115.2,154.4,-31.5,2.8,4.8,2.6,tin,.35);
   for(const [y,w] of [[103.2,90],[82.35,26],[63.4,26]]){
     const x=-113+w/2;
-    box(board,x,y,-33.7,w,7.4,8.4,abs,.5);
-    box(board,x,y,-29.28,w-3,2.2,.53,cavity);
+    const slot=group(board,x,y,-37.9);
+    sheet(slot,rrect(-w/2,-3.7,w/2,3.7,.5),[rrect(-w/2+1.5,-1.07,w/2-1.5,1.07,.2)],0,8.4,abs);
+    box(slot,0,0,.30,w-3,2.1,.6,cavity);
     for(let k=0;k<Math.floor(w/.98)-4;k++)box(board,x-w/2+2.7+k*.98,y+.84,-28.97,.34,.4,.15,tin);
     box(board,-103.2,y,-28.94,1.55,2.35,.6,abs,.2);
     if(w>30)poly(board,[[-4,-2.7],[1,-2.7],[5,-5],[6,-4],[4,2.8],[-4,2.8]],x+w/2,y,-31,2.1,satin);
@@ -687,30 +792,66 @@ function buildEbox(T) {
   const finGroup=group(cooler,-62,211,0);
   for(let i=0;i<45;i++)polygon(finGroup,finShape,1+i*2.5,.46,finMetal);
   polygon(finGroup,finShape,113.1,1.2,brushed);
-  polygon(finGroup,finShape.map(([x,y])=>[x*.91,y*.96]),1.2,111.6,finShadow); // 2.5 mm inside the outline
+  // Narrow folded tabs maintain the fin pitch while leaving the air channels open.
+  for(const x of [-22,16])for(const y of [-1,1]){
+    for(let i=0;i<45;i++)box(finGroup,x,y*60.7,2.35+2.5*i,4.6,.46,2.45,finMetal);
+  }
+  // The AMD retention clip bridges the cold plate and hooks over each socket lug.
+  const clamp=group(cooler,-59.5,211,-18.4);
+  box(clamp,0,0,.1,9.3,45,2.2,nickel,.6);
+  for(const sign of [-1,1]){
+    const leaf=group(clamp,0,0,0,'front');
+    polygon(leaf,[[0,sign*19],[0,sign*28],[5,sign*35],[6,sign*47],[8,sign*47],[7,sign*34],[2,sign*27],[2,sign*19]],-4.5,9,nickel);
+    const hook=group(clamp,0,sign*46,-8);hook.rotation.x=sign*Math.PI/2;
+    sheet(hook,rrect(-8,-6.4,8,5,.7),[rrect(-5.3,-3.8,5.3,2.8,.4)],-.75,1.35,nickel);
+  }
   for(const sign of [-1,1])for(let i=0;i<5;i++){
     const xx=-19+i*9.4, yy=(i%2?3:-3)+sign*35;
     cyl(finGroup,xx,yy,115.9,3.05,3.3,copper,'z',20,3.3);
     cyl(finGroup,xx,yy,118,1.75,1.5,copper,'z',14,2.7);
   }
-  label(finGroup,0,0,114.36,39,8.5,'GAMEMAX','#565b5a',700);
+  // A hollow two-level cap encloses the pressed ends of all five heatpipes.
+  const capFinish=material('GameMax · cubierta superior negra mate',0x242527,.04,.57);
+  const capRim=rrect(-30,-63,30,63,3.2);
+  sheet(finGroup,capRim,[rrect(-29.1,-62.1,29.1,62.1,2.5)],112.6,6.75,capFinish);
+  polygon(finGroup,capRim,119.35,.36,rubber);
+  const engravings=[];
+  for(const sign of [-1,1])for(let i=0;i<3;i++){
+    const y=sign*(38.6+i*5.8);
+    engravings.push([[27,y],[13,y],[4,y+sign*3.1],[13,y+sign*.49],[27,y+sign*.49]]);
+  }
+  sheet(finGroup,rrect(-29.4,-62.3,29.4,62.3,2.7),engravings,119.71,.69,capFinish);
   fan(cooler,-19.7,211,55.5,120,25,'front','gamma',.22);
-  for(const yy of [-1,1])for(const zz of [-1,1]){
-    tube(cooler,[[-14,211+yy*54,55.5+zz*49],[-26,211+yy*58,55.5+zz*49],[-30,211+yy*59.5,55.5+zz*46],[-37,211+yy*62.8,55.5+zz*43],[-47,211+yy*61.8,55.5+zz*43]],.72,nickel,18,8);
+  for(const sign of [-1,1]){
+    const arm=[[-11,52.5,52.5],[-6.3,52.5,52.5],[-5.7,54.4,52.5],
+      [-9.4,58.3,51.6],[-22,61.6,49],[-39,63,43],[-50.5,63,37],
+      [-52,62.7,33],[-52,62.7,18],[-54,61.6,15.4],[-56,61.5,14.8]];
+    const wire=arm.map(([x,y,z])=>[x,211+sign*y,55.5+z]);
+    for(const [x,y,z] of arm.slice().reverse())wire.push([x,211+sign*y,55.5-z]);
+    tube(cooler,wire,.66,nickel,100,10);
   }
   const gpu=part('gpu','Gigabyte Radeon RX 9070 GRE GAMING OC 12G');
   gpu.position.y=-20.32;
   const gpuTop=group(gpu,-15,138,34,'up');
   // The PCB stops before the opening in the backplate. Air can pass out through its fins.
-  box(gpu,-47,135,-.5+34,210,2.2,125,pcb,.9);
+  const edgeBoard=group(gpu,0,132.52,0,'up');
+  polygon(edgeBoard,[[-152,-95],[53,-95],[58,-90],[58,26],[-22,26],[-24,28],[-24,33.7],[-26,35],[-100.9,35],[-100.9,29],[-103.1,29],[-103.1,35],[-111.4,35],[-113,33.6],[-113,26],[-152,26]],-.8,1.6,pcb);
+  // The two keyed contact banks are visible on both sides when the card is isolated.
+  for(const [start,count] of [[-111.7,9],[-100.1,73]]){
+    for(let i=0;i<count;i++)for(const face of [-1,1]){
+      const short=(face===1&&i===count-1)||(face===-1&&i===0);
+      box(edgeBoard,start+i,short?31.8:32.2,face*.84,.68,short?3.6:4.6,.10,gold);
+    }
+  }
   box(gpu,-61,131.6,30,88,4.5,75,copper,1.7);
   for(let j=0;j<4;j++)tube(gpu,[[-140,126,-14+j*22],[-103,124,-16+j*22],[-47,125,1+j*22],[49,128,3+j*20],[113,127,-5+j*22]],2.6,nickel,43,10);
-  for(let i=0;i<130;i++){
+  for(let i=0;i<133;i++){
     const x=-152+i*2.11;
     if(x> -35 && x< -30)continue;
-    box(gpu,x,120.5,33,.62,26,120,silver);
+    const fin=group(gpu,x,119.5,33,'front');
+    polygon(fin,[[-59,-11],[-56,-13],[50,-13],[58,-9],[59,8],[56,13],[44,13],[42,10],[-43,10],[-46,13],[-57,13],[-59,10]],0,.48,finMetal);
   }
-  const plateOutline=[[-142,-61],[-137,-65],[130,-65],[142,-53],[142,54],[132,65],[-135,65],[-142,59]];
+  const plateOutline=[[-142,-61],[-137,-65],[17,-65],[17,-50],[20,-47],[57,-47],[60,-50],[60,-65],[130,-65],[142,-53],[142,54],[132,65],[-135,65],[-142,59]];
   const backShape=new T.Shape();plateOutline.forEach(([u,v],i)=>i?backShape.lineTo(u,v):backShape.moveTo(u,v));backShape.closePath();
   const opening=new T.Path();[[76,-40],[76,44],[110,44],[132,28],[132,-45],[87,-45]].forEach(([u,v],i)=>i?opening.lineTo(u,v):opening.moveTo(u,v));opening.closePath();backShape.holes.push(opening);
   mesh(gpuTop,new T.ExtrudeGeometry(backShape,{depth:1.45,bevelEnabled:true,bevelSize:.5,bevelThickness:.5,bevelSegments:1}),satin);
@@ -725,7 +866,7 @@ function buildEbox(T) {
   label(gpuTop,-6,-54,2.11,26,2.7,'PERFORMANCE / SILENT','#adb3b5',500);
   box(gpuTop,14,-55,2.5,8,3.4,1.05,abs,.25);box(gpuTop,13,-55,3.54,2.3,2,1,steel,.22);
   for(let i=0;i<8;i++){
-    const x=8+i*4.4;polygon(gpuTop,[[x,-62],[x+1.1,-62],[x+26,-30],[x+24.9,-30]],2.03,.08,steel);
+    const x=17+i*4.4;polygon(gpuTop,[[x,-44],[x+1.1,-44],[x+13,-29],[x+11.9,-29]],2.03,.08,steel);
   }
   for(const [x,v] of [[-131,-54],[-130,53],[63,-53],[63,53],[132,45],[-42,-14],[-42,30],[-83,-14],[-83,30]])screw(gpuTop,x,v,2.10,2.25);
   // The fan side faces the bottom intake. The rings and fins remain visible when orbiting underneath.
@@ -733,12 +874,43 @@ function buildEbox(T) {
   const coverShape=new T.Shape();octagon(287,131,9).forEach(([u,v],i)=>i?coverShape.lineTo(u,v):coverShape.moveTo(u,v));coverShape.closePath();
   for(const x of [-93,0,93]){const hole=new T.Path();hole.absarc(x,0,43,0,tau,true);coverShape.holes.push(hole);}
   mesh(under,new T.ExtrudeGeometry(coverShape,{depth:4.1,bevelEnabled:true,bevelSize:.45,bevelThickness:.45,bevelSegments:1,curveSegments:32}),abs);
+  const hawkPolymer=material('WINDFORCE · aspas moldeadas',0x43484e,.19,.39,{side:T.DoubleSide});
+  // Build the swept, cambered blades and their raised feather ribs in the same local frame.
+  function hawkRotor(rotor,hand){
+    const bladePoint=(t,u)=>{
+      const angle=hand*(.59*t*t+.16*t+(u-.5)*(.65-.25*t));
+      const radius=12.2+29.6*t-1.4*t*t*Math.pow(Math.abs(2*u-1),2);
+      return V(radius*Math.cos(angle),radius*Math.sin(angle),
+        1.35*Math.sin(t*Math.PI)+(u-.5)*(6.9-2.4*t)+1.15*Math.sin(u*Math.PI));
+    };
+    const p=[],ix=[];
+    for(let j=0;j<=10;j++)for(let k=0;k<=6;k++){
+      const v=bladePoint(j/10,k/6);p.push(v.x,v.y,v.z);
+      if(j<10&&k<6){const a=j*7+k;ix.push(a,a+7,a+1,a+1,a+7,a+8);}
+    }
+    if(hand<0)ix.reverse();
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(ix);geo.computeVertexNormals();
+    for(let i=0;i<11;i++){
+      const blade=group(rotor,0,0,0);blade.rotation.z=i*tau/11;
+      mesh(blade,geo,hawkPolymer);
+      for(const start of [.40,.57,.74]){
+        const path=[];
+        for(let k=0;k<=5;k++){const u=k/5,v=bladePoint(start+.18*u,.15+.73*u);path.push([v.x,v.y,v.z+.10]);}
+        tube(blade,path,.18,hawkPolymer,7,4);
+      }
+    }
+  }
   for(const [idx,x] of [-93,0,93].entries()){
-    const rotor=group(under,x,0,2.6);rotor.rotation.z=idx*.23;rotor.name='Rotor';rotor.userData.giro=.85;blades(rotor,43,11,'gpu');
+    const hand=idx===1?-1:1;
+    const rotor=group(under,x,0,2.6);rotor.rotation.z=idx*.23;rotor.name='Rotor';rotor.userData.giro=.85*hand;hawkRotor(rotor,hand);
     cyl(rotor,0,0,.5,13.8,5.3,dark,'z',48);badge(rotor,0,0,3.35,12.9,'GIGABYTE');
     ring(under,x,0,4.5,44,.9,satin);
   }
   for(const s of [-1,1]){
+    for(const c of [-46.5,46.5]){
+      poly(under,[[-42,s*61],[-26,s*54],[-10,s*42],[-3,s*25],[0,s*18],[5,s*29],[12,s*42],[27,s*52],[39,s*61]],c,0,4.56,.87,satin);
+      poly(under,[[-15,s*49],[-8,s*40],[-1,s*24],[0,s*30],[-6,s*45],[-11,s*50]],c,0,5.46,.18,tin);
+    }
     polygon(under,[[-142,s*51],[-134,s*61],[-36,s*61],[-45,s*51]],4.52,.5,satin);
     polygon(under,[[45,s*51],[36,s*61],[134,s*61],[142,s*51]],4.52,.5,satin);
     for(const x of [-129,-122,-115,112,119,126])polygon(under,[[x,s*48],[x+2,s*48],[x+10,s*58],[x+8,s*58]],5.12,.15,silver);
@@ -747,19 +919,27 @@ function buildEbox(T) {
   polygon(edge,[[-157,91],[-147,89.7],[120,89.7],[130,98],[121,105],[-147,105],[-157,100]],-5,5,abs);
   polygon(edge,[[-153,105],[-142,115],[-92,115],[-83,105]],-3,3,satin);
   polygon(edge,[[-91,104],[-78,119],[-12,119],[-2,107],[-9,103]],-2.3,3,steel);
-  label(edge,-46,111.3,1.0,54,8.7,'GIGABYTE','#b7ecf0',800);
+  polygon(edge,[[-89,105],[-78,117.7],[-15,117.7],[-6,107.5],[-10,104.4]],.73,.74,satin);
+  for(let i=0;i<4;i++)poly(edge,[[0,0],[1.1,0],[4.4,4.1],[3.3,4.1]],-82+i*2.7,107.2,1.50,.22,tin);
+  label(edge,-46,111.3,1.57,49,7.9,'GIGABYTE','#b7ecf0',800);
   label(edge,81,97.35,.32,43,6.6,'RADEON','#d8dde0',800);
   const nose=group(gpu,129.7,117,34,'front');
-  polygon(nose,[[-60,-23],[-65,-17],[-65,15],[-57,22],[58,22],[65,16],[65,-14],[58,-23]],-2.7,2.75,abs);
+  const noseSlots=[];
   for(const y of [-8,6])for(let k=0;k<11;k++){
     const x=-51+k*9.5;
-    polygon(nose,[[x-2,y-4.1],[x+1.1,y-4.1],[x+5.4,y+4.1],[x+2.3,y+4.1]],.07,.08,dark);
+    noseSlots.push([[x-2,y-4.1],[x+1.1,y-4.1],[x+5.4,y+4.1],[x+2.3,y+4.1]]);
   }
+  sheet(nose,[[-60,-23],[-65,-17],[-65,15],[-57,22],[58,22],[65,16],[65,-14],[58,-23]],noseSlots,-2.7,2.75,abs);
   for(const x of [-51,50])screw(nose,x,16,.33,1.7);
   for(const x of [14,33]){
-    box(gpu,x,134.4,88.7,17.3,8,12.5,abs,.85);
-    box(gpu,x,140.4,89,16,6.4,10.5,rubber,.7);
-    box(gpu,x,141.9,95.0,5.4,4.1,2.2,steel,.45);
+    const jack=group(gpu,x,132.9,88.7,'up'),holes=[];
+    for(let i=0;i<4;i++)for(const row of [-1,1]){
+      const pin=(i-1.5)*4.2,v=row*2.1;
+      const shape=((i+(row>0?1:0))%2===0)?octagon(3.55,3.55,.70):rrect(-1.78,-1.78,1.78,1.78,.15);
+      holes.push(shape.map(([u,w])=>[pin+u,v+w]));
+      box(jack,pin,v,2.5,.86,.86,4.4,tin);
+    }
+    sheet(jack,rrect(-9,-5.2,9,5.2,.55),holes,.05,7.3,abs);
   }
   // The upper row of the Radeon carries DisplayPort ×2 and HDMI ×2.
   const bracket=group(gpu,-160.9,0,0,'rear');
@@ -781,12 +961,48 @@ function buildEbox(T) {
     for(let i=0;i<14;i++)box(bracket,x-4.4+i*.68,125.95,-1.73,.30,.06,1.8,gold);
   }
   const loom=part('loom','Cableado · alimentación y datos');
-  const sleeve=material('Funda textil de alimentación',0x25292f,.13,.63);
+  const sleeve=material('Funda textil de alimentación',0x292b2c,.04,.72);
+  const weave=texture(96,96,(ctx,w,h)=>{
+    const pixels=ctx.createImageData(w,h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const a=tau*(x+2*y)/24,b=tau*(x-2*y)/24;
+      const value=165+Math.round(56*Math.max(Math.cos(a),Math.cos(b))**2);
+      const off=(x+w*y)*4;pixels.data.set([value,value,value,255],off);
+    }
+    ctx.putImageData(pixels,0,0);
+  });
+  weave.colorSpace=T.NoColorSpace;weave.wrapS=weave.wrapT=T.RepeatWrapping;
+  const braid=material('Malla trenzada · PCIe, ATX y EPS',0x232527,.025,.87,{roughnessMap:weave});
+  function lead(points,r,steps){
+    const wire=tube(loom,points,r,braid,steps,8);
+    const uv=wire.geometry.attributes.uv,scale=wire.geometry.parameters.path.getLength()/9;
+    for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*scale);
+  }
+  for(const x of [14,33]){
+    const plug=group(loom,x,122.5,88.7,'up');
+    box(plug,-2.1,0,-.4,12.2,10.1,6.0,rubber,.55);
+    box(plug,6.3,0,-.4,3.8,10.1,6.0,rubber,.40);
+    box(plug,-1.1,-5.5,-2.4,5.2,1.6,6.5,abs,.31);
+    for(const side of [-1,1])for(let row=0;row<3;row++)box(plug,side*8.31,-3.6+row*3.3,-.5,.68,1,4.45,abs);
+  }
   for(let bank=0;bank<2;bank++)for(let i=0;i<8;i++){
     const x=14+bank*19+(i%4-1.5)*3.25,rank=Math.floor(i/4);
-    tube(loom,[[x,123,87+rank*4],[x,129+rank*1.7,97+rank*3],[x+.8,124,109+i%4*1.2+rank*2.9],[x+2.2,104,117+i%4*.65+rank*2.7],[x+5,76,112+rank*2.6],[x+13,65.5,91+rank*2.7],[x+26,61.5,32+rank*3.2],[x+39,63,-6+rank*3],[x+52,76,-51]],1.53,sleeve,47,8);
+    const strand=i%4,spread=(strand-1.5)*3.05;
+    lead([[x,124,87+rank*4],[x+.4,132+rank*2,96+rank*3],
+      [x+1,125,110+rank*3.2],[x+2,101,115+rank*3.3],[x+4,83,111+rank*3.3],
+      [x+13,67,88+rank*3.3],[x+24,62+rank*3.3,30],[x+27,62+rank*3.3,-20],
+      [50+bank*9+spread,66+rank*3.3,-52],[38,72+bank*8+rank*3.2,-69+spread],
+      [24,74+bank*8+rank*3.2,-72+spread],[12,76+bank*9+rank*3.3,-77+spread],
+      [6,77+bank*10+rank*3.6,-83+spread]],1.40,72);
   }
-  for(let bank=0;bank<2;bank++){const comb=box(loom,17+bank*19,93,119.8,14.3,3.0,2.3,abs,.5);comb.rotation.z=.08;}
+  for(const bank of [0,1]){
+    const comb=group(loom,16+bank*19,101,115,'up'),holes=[];
+    for(const row of [0,-3.3])for(let c=0;c<4;c++){
+      const x=(c-1.5)*3.25;
+      holes.push(rrect(x-1.53,row-1.53,x+1.53,row+1.53,1.45));
+    }
+    sheet(comb,rrect(-7.5,-6,7.5,2.7,1),holes,-.8,1.6,abs);
+  }
   const atx=group(board,77,183,-37.82);
   const pins24=[];
   for(let i=0;i<12;i++)for(const side of [-1,1]){
@@ -797,17 +1013,35 @@ function buildEbox(T) {
   }
   sheet(atx,rrect(-5.6,-25.7,5.6,25.7,.78),pins24,.5,10.7,abs);
   box(atx,5.6,0,7.25,1.35,11.4,4.2,satin,.5);
-  for(let i=0;i<12;i++){
-    const yy=173+i*3.5;
-    tube(loom,[[77,yy,-24],[78,yy,-14],[86,yy-2,-7],[92,yy-6,-13],[96,yy-11,-34],[91,yy-16,-56],[75,yy-20,-63],[54,yy-25,-63],[29,yy-30,-67],[16,yy-37,-84]],1.23,sleeve,34,8);
+  box(loom,77,192,-24.4,10.2,50.8,7.4,abs,.65);
+  box(loom,82.5,192,-24.2,1.2,10.5,6.3,rubber,.35);
+  for(let i=0;i<12;i++)for(const row of [0,1]){
+    const yy=192+(i-5.5)*4.2,dy=(i-5.5)*2.6,x=74.9+row*4.2;
+    lead([[x,yy,-21.3],[x+1.5,yy,-13],[83+row*3.2,yy-1,-7+row*3.2],
+      [92+row*3.2,188+(yy-192)*.91,-17],[94+row*3.2,184+(yy-192)*.79,-40],[85,180+dy,-59-row*3.2],
+      [57,175+dy,-65-row*2.8],[33,172+dy,-67-row*2.8],[22,169+dy,-69-row*2.8],
+      [15,157+dy*.81,-77-row*3.2],[12,131+dy*.42,-91-row*3.2],
+      [6,119+(row-.5)*3.25,-98+(i-5.5)*2.55]],1.16,62);
   }
-  const ties=material('Guías de cable',0x22262a,.07,.61);
-  box(loom,94,189,-27,3.6,43.5,3.1,ties,1.0);
-  for(let i=0;i<8;i++){const x=-111+(i%4)*4.1,z=-31+Math.floor(i/4)*3.4;
-    tube(loom,[[x,283.5,z+1],[x,285.5,-19],[x,293,-15],[x-2,297,-32],[x-3,293,-59]],1.18,sleeve,22,7);}
+  const strap=group(loom,57,175,-66.4,'front');
+  sheet(strap,rrect(-3.75,-16.6,3.75,16.6,2.6),[rrect(-2.85,-15.65,2.85,15.65,1.8)],-1.7,3.4,rubber);
+  box(loom,-104.5,283.5,-26.4,16.4,9,6.6,abs,.6);
+  for(let i=0;i<8;i++){
+    const c=i%4,row=Math.floor(i/4),x=-110.8+c*4.2;
+    lead([[x,281.4+row*4.2,-23.3],[x,282+row*4,-16],[x,293+row*3,-15],
+      [x,298.4+row*3.4,-28],[x,298.4+row*3.4,-47],[x+2,298+row*3.3,-62],
+      [x+15,298+row*3.3,-70-c*2.8],[-37,297+row*3.3,-71-c*2.8],
+      [10,289+row*3.3,-71-c*2.8],[16,253,-72-c*2.8-row*3],
+      [15,197,-77-c*2.8-row*3],[14,165,-72-c*2.8-row*3],[6,151+row*3.3,-72-c*3.3]],1.18,85);
+  }
   const psu=part('psu','Xilence Performance X+ · 750 W (carcasa aproximada)');
   // Mounted flush against the rear panel, between the board tray and the perforated service panel.
   box(psu,-70.6,99,-82.5,147.2,150,69.2,steel,2.1);
+  // Cable exits on the inner face of the approximate PSU housing.
+  for(const [y,z,h,w] of [[79,-83,8.4,16],[89,-83,8.4,16],[119,-98,9,33],[152.5,-77,9,17]]){
+    box(psu,3.3,y,z,1.8,h+2.2,w+2.2,abs,.6);
+    box(loom,5.4,y,z,4,h,w,rubber,.65);
+  }
   box(psu,-152.55,99,-48.75,16.4,148.4,1.8,steel,.6);
   for(const y of [25,173])box(psu,-152.5,y,-82.4,16.5,1.8,67.6,steel,.65);
   for(const x of [-159.2,2])box(psu,x,99,-124.1,2,149,15.4,steel,.6);
@@ -1012,17 +1246,41 @@ function buildEbox(T) {
       a.strokeStyle='#16202c';a.lineWidth=3;roundedPath(a,W-360,250,320,220,10);a.stroke();fineLines(a,W-340,276,280,9,22);
     });
   }
+  const sataPvc=material('SATA · cinta de PVC',0x202222,.02,.59);
+  function sataData(points,index){
+    const x=26.4+index*16.1,entry=9+index*5.5,y=39+index*.8;
+    const path=new T.CatmullRomCurve3(points.concat([[entry,62,-71-index*2.1],
+      [entry,y+3,-61],[entry,y,-47],[entry,y,-37],[entry+5,y-1,-24],
+      [x,y+4,-18.5],[x,51,-18.5],[x,55.5,-22]]).map(p=>V(...p)),false,'centripetal');
+    // Parallel transport avoids the abrupt half-turns of a flat ribbon tied to a world axis.
+    const steps=72,frames=path.computeFrenetFrames(steps,false),verts=[],idx=[];
+    const section=rrect(-2.22,-.78,2.22,.78,.4,2),n=section.length;
+    // Align the broad side with the port at the end of the run.
+    const phi=Math.atan2(frames.binormals[steps].x,frames.normals[steps].x);
+    const co=Math.cos(phi),si=Math.sin(phi);
+    for(let i=0;i<=steps;i++){
+      const p=path.getPointAt(i/steps);
+      for(const [u,v] of section){
+        const q=p.clone().addScaledVector(frames.normals[i],u*co-v*si).addScaledVector(frames.binormals[i],u*si+v*co);
+        verts.push(q.x,q.y,q.z);
+      }
+      if(i<steps)for(let j=0;j<n;j++){const a=i*n+j,b=i*n+(j+1)%n;idx.push(a,b,a+n,b,b+n,a+n);}
+    }
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    geo.setIndex(idx);geo.computeVertexNormals();mesh(loom,geo,sataPvc);
+    box(loom,x,55.5,-23.8,11.9,5.1,8,abs,.6);box(loom,x,58.14,-24,7.4,.36,4.6,tin);
+  }
   for(const [i,x] of [-109,-35].entries()){
     box(loom,x,186.1,-110.1,13.5,5.7,5.2,abs,.55);
     box(loom,x-17,186.1,-110.1,17.4,5.7,5.2,abs,.55);
-    tube(loom,[[x,184,-111],[x,178,-111],[x+8,174,-110],[x+46,178,-108],[13+i*4,170,-96],[18+i*4,127,-82],[22+i*3,82,-54]],1.62,rubber,38,8);
+    sataData([[x,184,-111],[x,178,-111],[x+8,174,-110],[x+46,178,-108],[12+i*5,171,-98],[17+i*4,127,-86],[15+i*5,85,-80]],i);
     for(let k=0;k<3;k++)tube(loom,[[x-21+k*3,184,-110],[x-21+k*3,180,-110],[x-13+k*3,176.8,-113],[x+39,182+k*1.5,-112],[12+i*4,173+k*1.5,-102],[13,153,-92+k*2.5],[3.5,135,-91+k*2.5]],.91,sleeve,34,6);
   }
   // SATA del WD Blue, en el extremo delantero del disco: la corriente baja a la fuente y los datos
   // bajan pegados a la bandeja hacia la placa.
   box(loom,3.4,194,-55.7,11.4,24.2,6.4,abs,.6);
   box(loom,3.0,214.5,-55.7,10.6,12.2,6.0,abs,.5);
-  tube(loom,[[8,214.5,-55.7],[12.5,213,-55],[16.5,204,-53.6],[18,185,-53.4],[19,160,-53.6],[20,127,-55],[20.5,100,-55],[18.5,82,-52.5]],1.62,rubber,40,8);
+  sataData([[8,214.5,-55.7],[12.5,213,-55],[16.5,204,-53.6],[18,185,-53.4],[19,160,-53.6],[20,127,-55],[20.5,100,-55],[20,82,-61]],2);
   for(let k=0;k<4;k++){const yk=187.1+k*4.6;
     tube(loom,[[9,yk,-55.7],[12.5,yk-1,-56.6],[15,yk-8,-59+k*.4],[14,172,-61.5+k*1.2],[10,155,-64+k*2],[3.5,142,-68+k*2.4]],.91,sleeve,30,6);}
   // Everyday cables at the back: IEC power cord, DisplayPort to the LG monitor, USB keyboard and mouse.
