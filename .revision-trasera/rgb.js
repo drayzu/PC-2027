@@ -166,6 +166,20 @@ void main(){
     set brillo(v) { brillo = v; },
     // Suma ya las luces de los ventiladores (apagadas), para que los shaders no se recompilen a mitad de algo.
     prepararLuces: ponerLuces,
+    // El halo pinta la escena en un búfer lineal sin tone mapping: three.js arma otro programa por material
+    // para eso, y compilarlos todos en el primer cuadro del modo RGB congela la imagen un par de segundos.
+    // Esto los compila antes (y las cuatro pasadas del halo), dentro del mismo compileAsync de quien llama.
+    async compilarHalo() {
+      ponerLuces(); preparar();
+      const previo = renderer.getRenderTarget();
+      const espera = [];
+      const c = (esc, cam) => espera.push(renderer.compileAsync ? renderer.compileAsync(esc, cam) : Promise.resolve(renderer.compile(esc, cam)));
+      renderer.setRenderTarget(fuente); c(scene, camera);
+      for (const m of [umbral, baja, sube]) { quad.material = m; renderer.setRenderTarget(mips[0]); c(escenaPasada, orto); }
+      quad.material = alLienzo; renderer.setRenderTarget(null); c(escenaPasada, orto);
+      renderer.setRenderTarget(previo);
+      await Promise.all(espera);
+    },
     paso, pintar
   };
 }

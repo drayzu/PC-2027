@@ -50,7 +50,7 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 /* Modo RGB: el estudio se apaga detrás del modelo; el canvas suma el halo de los LED encima */
 #horizontes-ebox::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .9s var(--suave);
   background:radial-gradient(60% 55% at var(--cx) 50%,rgba(40,34,62,.5),transparent 75%),radial-gradient(130% 95% at var(--cx) 45%,#0a0b10 0%,#040508 55%,#000 100%)}
-#horizontes-ebox.modo-rgb::before{opacity:1}
+#horizontes-ebox.modo-rgb::before,#horizontes-ebox.modo-rayos::before{opacity:1}
 #horizontes-ebox .icono-btn[data-herr=rgb][aria-pressed=true]{color:#fff;background:linear-gradient(135deg,rgba(138,238,85,.24),rgba(108,213,255,.2) 50%,rgba(184,160,255,.26));box-shadow:0 0 22px -4px rgba(150,190,255,.6)}
 #horizontes-ebox .escena-ebox{position:absolute;inset:0;z-index:0}
 #horizontes-ebox canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none;opacity:0;transform:scale(.98);transition:opacity 1.2s var(--suave),transform 1.6s var(--suave)}
@@ -545,13 +545,14 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
   .estudio[data-panel=abierto] .pie>*{pointer-events:none}
   .ayuda-ebox{display:none}
   .seleccion{max-width:calc(100% - 24px)}
-  .segmento{height:42px;padding:0 9px;letter-spacing:.1em}
-  .segmento[aria-pressed=true] .segmento-nombre{margin-left:8px}
+  .segmento{height:42px;padding:0 6px;letter-spacing:.08em}
+  .segmento[aria-pressed=true] .segmento-nombre{margin-left:7px}
+  .segmento:not(.ya-vista){background-position:right 1px top 8px}
   .vistas-cuenta,.lectura{display:none}
   .fila{grid-template-columns:86px 1fr}
   .buscador{margin-top:10vh}
 }
-@media (max-width:360px){.marca h1{font-size:23px}.bajada{font-size:10.5px}.segmento{padding:0 7px}}
+@media (max-width:360px){.marca h1{font-size:23px}.bajada{font-size:10.5px}.segmento{padding:0 4px}}
 @media (prefers-reduced-motion:reduce){.aura i,.cta-borde,.cta-halo{animation:none}}
 
 /* ── Modo película ───────────────────────────────────────────────────────────────────────────── */

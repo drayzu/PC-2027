@@ -193,7 +193,7 @@ function mountUI(viewer) {
   });
 
   // ── Vistas ─────────────────────────────────────────────────────────────────────────────────────
-  // La cinta del dock trae las ocho en orden (atajos 1–8).
+  // La cinta del dock trae las diez en orden (atajos 1–9 y 0).
   const chips = qa('.vistas [data-vista]');
   for (const b of chips) b.addEventListener('click', () => { viewer.irA(b.dataset.vista); ocultarAyuda(); cerrarEmergentes(); });
   const nombreVista = id => chips.find(b => b.dataset.vista === id)?.getAttribute('aria-label') || id;
@@ -213,6 +213,7 @@ function mountUI(viewer) {
   viewer.on('estado', s => {
     for (const b of chips) b.setAttribute('aria-pressed', b.dataset.vista === s.vista);
     marcarRecorrida(s.vista);
+    app.classList.toggle('modo-rayos', s.vista === 'rayos');
     canvas.setAttribute('aria-label', 'Modelo tridimensional del EBOX270-D1. Vista: ' + nombreVista(s.vista) + '.');
     let visibles = 0;
     for (const [k, li] of filas) {
@@ -506,10 +507,10 @@ function mountUI(viewer) {
   const buscador = q('.buscador'), entrada = q('input', buscador), resultados = q('.buscador-lista', buscador);
   const normal = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const icono = id => '<svg class="ic" aria-hidden="true"><use href="#' + id + '"/></svg>';
-  const ICONO_VISTA = {closed: 'v-closed', open: 'v-open', service: 'v-service', rear: 'v-rear', gpu: 'v-gpu', cooler: 'v-cooler', placa: 'i-capas', cableado: 'v-cableado'};
+  const ICONO_VISTA = {closed: 'v-closed', open: 'v-open', service: 'v-service', rear: 'v-rear', gpu: 'v-gpu', cooler: 'v-cooler', placa: 'i-capas', cableado: 'v-cableado', explosion: 'v-explosion', rayos: 'v-rayos'};
   function opciones() {
     const lista = [];
-    for (const b of chips) lista.push({grupo: 'Vistas', titulo: b.getAttribute('aria-label'), extra: 'Vista ' + (chips.indexOf(b) + 1), icono: ICONO_VISTA[b.dataset.vista] || 'v-closed', hacer: () => b.click()});
+    for (const b of chips) lista.push({grupo: 'Vistas', titulo: b.getAttribute('aria-label'), extra: 'Vista ' + String(chips.indexOf(b) + 1).padStart(2, '0'), icono: ICONO_VISTA[b.dataset.vista] || 'v-closed', hacer: () => b.click()});
     for (const b of rielBtns) if (!b.hidden) lista.push({grupo: 'Módulos', titulo: MODULOS[b.dataset.modulo].titulo, extra: 'Panel', icono: q('use', b).getAttribute('href').slice(1), hacer: () => setPanel(true, b.dataset.modulo)});
     const acc = (titulo, id, extra, hacer, ok = true) => ok && lista.push({grupo: 'Acciones', titulo, extra, icono: id, hacer});
     acc('Ver la película del armado', 'i-play', 'V', () => pelicula && pelicula.iniciar(), !!pelicula);
@@ -574,7 +575,7 @@ function mountUI(viewer) {
     }
     if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
     const k = e.key, enLista = e.target.closest && e.target.closest('.lista-piezas,.menu');
-    if (/^[1-9]$/.test(k)) { const b = chips[+k - 1]; if (b) { e.preventDefault(); b.click(); } return; }
+    if (/^[0-9]$/.test(k)) { const b = chips[k === '0' ? 9 : +k - 1]; if (b) { e.preventDefault(); b.click(); } return; }
     const acciones = {
       a: alternarAuto, l: alternarRgb, w: alternarAire, v: () => pelicula && pelicula.iniciar(), r: restablecer, p: capturar, f: alternarCompleta,
       i: () => setPanel(!panelAbierto()),

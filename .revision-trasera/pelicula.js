@@ -13,22 +13,25 @@ const PELICULA = {
   bajada: 'Ryzen 5 5600X · Radeon RX 9070 GRE · 32 GB DDR4'
 };
 const PELICULA_BPM = 100;
-// Marcas del guion, en segundos. La imagen y el sonido se arman sobre las mismas.
+// Marcas del guion, en segundos. La imagen y el sonido se arman sobre las mismas, y todas caen en la
+// grilla de 100 BPM (negra = 0,6 s, compás = 2,4 s) para que la segunda mitad no pierda el pulso.
 const PELICULA_T = {
   rayos: 4.8,        // empieza la radiografía (cinco escenas de dos compases)
-  corte: 28.8,       // negro y silencio
-  fragmentos: 29.4,  // cuatro planos de 3 s con luz rasante
-  sombra: 41.4,      // negro otra vez
-  despierta: 42.6,   // la silueta en la oscuridad, latidos
-  ojo: 45,           // se enciende la corona del GameMax
-  hueco: 50,         // un instante de negro antes de la ignición
-  ignicion: 50.4,    // todo a la vez
-  final: 54.6,       // título
-  negro: 59.4,
-  fin: 61
+  corte: 28.8,       // negro y silencio, una negra
+  fragmentos: 29.4,  // cuatro planos de un compás con luz rasante; el tic-tac sigue, apagado
+  sombra: 39,        // negro otra vez, dos negras
+  despierta: 40.2,   // la silueta en la oscuridad, tres latidos en la grilla
+  ojo: 43.2,         // se enciende la corona del GameMax (cabeza de compás)
+  hueco: 49.8,       // una negra de negro y silencio antes de la ignición
+  ignicion: 50.4,    // todo a la vez (cabeza de compás)
+  final: 57.6,       // título, tras tres compases de color pleno
+  negro: 62.4,
+  fin: 64
 };
-// Segundos (desde el ojo) en que se enciende cada ventilador: primero el GameMax, luego cada vez más rápido.
-const PELICULA_LED = [0, 1.8, 2.6, 3.2, 3.7, 4.1, 4.4];
+// Segundos (desde el ojo) en que se enciende cada ventilador: en negras y corcheas, cada vez más juntos.
+const PELICULA_LED = [0, 1.8, 3, 3.6, 4.2, 4.5, 4.8];
+// Latidos (desde que despierta): negras 1, 3 y 4 del compás que lleva al ojo.
+const PELICULA_LATIDOS = [.6, 1.8, 2.4];
 
 function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto, emitir, alEstado}) {
   const B = 60 / PELICULA_BPM, BAR = 4 * B, M = PELICULA_T;
@@ -72,7 +75,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   // ── Acto II · Fragmentos ─────────────────────────────────────────────────────────────────────────
   // Planos cercanos a oscuras; una franja de luz (foco estrecho) se desliza por `barrido` sobre el punto `t`.
   // `luz`: desde dónde ilumina, relativo al punto. `chasis`: encuadra el gabinete entero en vez de un punto.
-  const DUR_F = 3;
+  const DUR_F = 2.4; // un compás por plano
   const FRAG = [
     {t: [-36, 200, 119], f: 96, de: [-.42, .12], a: [.1, .2], luz: [60, 230, 170], barrido: [170, 0, 0]},
     {t: [10, 104, 100], f: 72, de: [.95, -.05], a: [.2, .05], luz: [-30, 190, 190], barrido: [200, 0, 0]},
@@ -127,17 +130,20 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     const t0 = M.fragmentos + i * DUR_F;
     if (f.chasis) toma(t0, DUR_F, poseVer(['chassis'], f.de), poseVer(['chassis'], f.a), 'lineal');
     else toma(t0, DUR_F, poseMacro(f, f.de), poseMacro(f, f.a), 'lineal');
-    ev(t0, 'braam', {f: i === FRAG.length - 1 ? 1.3 : .85 + i * .1}); ev(t0, 'barrido', {dur: DUR_F});
+    ev(t0, 'braam', {f: i === FRAG.length - 1 ? 1.3 : .85 + i * .1, dur: DUR_F + .2}); ev(t0, 'barrido', {dur: DUR_F});
     impactos.push({t: t0, f: .35});
   });
 
   // Acto III: la silueta respira en la oscuridad, latidos, y despierta.
-  toma(M.sombra, M.ignicion - M.sombra, poseVer(['chassis'], [.66, -.07, 1.08]), poseVer(['chassis'], [.6, -.02, .9]), 'lineal');
-  for (const d of [.3, 1.35, 2.2]) ev(M.despierta + d, 'latido');
+  // Dos planos: la silueta se acerca despacio; en el ojo, corte a la corona del GameMax y la cámara
+  // retrocede mientras se enciende un ventilador tras otro, hasta ver el gabinete entero.
+  toma(M.sombra, M.ojo - M.sombra, poseVer(['chassis'], [.7, -.08, .9]), poseVer(['chassis'], [.62, -.04, 1.06]), 'lineal');
+  toma(M.ojo, M.ignicion - M.ojo, poseVer(['cooler'], [.5, .04, 1.18]), poseVer(['chassis'], [.56, -.02, .98]), 'suave');
+  for (const d of PELICULA_LATIDOS) ev(M.despierta + d, 'latido');
   ev(M.ojo, 'gris', {v: false}); ev(M.ojo, 'ojo'); impactos.push({t: M.ojo, f: .45});
   const nLed = modoRgb ? modoRgb.cantidad : 0;
   for (let i = 1; i < nLed; i++) { const t = M.ojo + PELICULA_LED[Math.min(i, PELICULA_LED.length - 1)]; ev(t, 'led', {i}); impactos.push({t, f: .18 + i * .04}); }
-  ev(M.ojo + 2, 'subida', {dur: M.hueco - M.ojo - 2});
+  ev(M.ojo + 4 * B, 'subida', {dur: M.hueco - M.ojo - 4 * B}); // trepa desde el compás siguiente al ojo
   ev(M.ignicion, 'ignicion'); impactos.push({t: M.ignicion, f: 1.5});
   // Final: la cámara se aleja girando mientras todo se calma; el título y negro.
   toma(M.ignicion, M.fin - M.ignicion + 1, poseVer(['chassis'], [.3, .09, .76]), poseVer(['chassis'], [.3 + 1.9, .16, 1.0]), 'sale');
@@ -150,7 +156,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     for (const [a, b] of NEGROS) if (t >= a && t < b) return 1;
     if (t >= M.fragmentos && t < M.sombra) {
       const l = (t - M.fragmentos) % DUR_F;
-      return Math.max(0, 1 - l / .08, 1 - (DUR_F - l) / .5);
+      return Math.max(0, 1 - l / .08, 1 - (DUR_F - l) / .38);
     }
     if (t >= M.despierta && t < M.despierta + 1.6) return 1 - (t - M.despierta) / 1.6;
     if (t >= M.fin) return 1;
@@ -159,7 +165,8 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
 
   // ── Rayos X: cada pieza recibe un material propio que solo dibuja sus bordes (fresnel aditivo) ─────
   // y una línea de escaneo que la recorre de arriba abajo al materializarse.
-  const uRx = {color: {value: new T.Color(.62, .8, 1)}, fuerza: {value: .3}};
+  const azulRx = new T.Color(.62, .8, 1), mentaRx = new T.Color(.42, .95, .8);
+  const uRx = {color: {value: azulRx.clone()}, fuerza: {value: .3}};
   const vertRx = `varying vec3 vN, vV; varying float vY;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.); vY = w.y; vec4 mv = viewMatrix * w;
   vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
@@ -325,7 +332,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
       if (modoRgb) modoRgb.prepararLuces();
       polvo.visible = true;
       const compilar = () => renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
-      try { await compilar(); modoRayos(true); await compilar(); } catch (err) {}
+      try { await compilar(); if (modoRgb && modoRgb.compilarHalo) await modoRgb.compilarHalo(); modoRayos(true); await compilar(); } catch (err) {}
       modoRayos(false); polvo.visible = false;
     },
     iniciar(r) {
@@ -334,6 +341,16 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
       t = -.7; activa = true; pausada = false; reloj = r || null; ultimoReloj = null; relojQuieto = 0;
     },
     saltar(s) { reloj = null; t = s; }, // para revisar planos sueltos
+    // Vista «Rayos X» del visor: el mismo material de bordes, quieto, en el acento de la interfaz.
+    get rayos() { return enRayos && !activa; },
+    rayosX(v) {
+      if (activa) return;
+      uRx.color.value.copy(v ? mentaRx : azulRx); uRx.fuerza.value = .3;
+      for (const r of rayos.values()) { r.u.corte.value = -1e5; r.u.alfa.value = 1; }
+      modoRayos(!!v);
+    },
+    // Las piezas ocultas o aisladas también se apagan en rayos X.
+    alfasRayos() { for (const p of parts) { const r = rayos.get(p.key); if (r) r.u.alfa.value = p.alpha; } },
     detener() { if (!activa) return; activa = false; restaurar(); },
     paso(dt) {
       if (!activa || pausada) return false;
@@ -685,6 +702,10 @@ function crearSonido(guion) {
       if (pos % dens === 0) tic(t, (pos % 4 === 0 ? 1 : .55) * (.55 + e * .12));
       if (e >= 1 && (pos === 0 || pos === 8 || (e >= 3 && pos % 4 === 0))) pulsoGrave(t, .5 + e * .1);
     }
+    if (s >= M.fragmentos && s < M.sombra - .01) { // fragmentos: el reloj sigue, lejano, para no perder el pulso
+      if (pos % 4 === 0) tic(t, pos % 8 === 4 ? .5 : .32);
+      if (pos === 4 || pos === 12) pulsoGrave(t, .32);
+    }
     if (s >= M.ignicion && s < M.negro) { // final: pulso épico a medio tiempo y un arpegio que vibra
       const k = s < M.final + 2 * B * 4 ? 1 : Math.max(0, 1 - (s - M.final - 8 * B) / 3);
       if (pos === 0 || pos === 10) { bombo(t, k); bombeo.gain.setValueAtTime(.35, t); bombeo.gain.linearRampToValueAtTime(1, t + .4); }
@@ -697,7 +718,7 @@ function crearSonido(guion) {
     switch (e.tipo) {
       case 'boom': boom(t, e.f); break;
       case 'pieza': pieza(t, e.f); break;
-      case 'braam': braam(t, e.f); break;
+      case 'braam': braam(t, e.f, e.dur); break;
       case 'barrido': barrido(t, e.dur); break;
       case 'latido': latido(t); break;
       case 'ojo': braam(t, .7, 3.4); pulsoGrave(t, 1); break;

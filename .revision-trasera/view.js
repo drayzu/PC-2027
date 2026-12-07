@@ -112,8 +112,30 @@ function mountViewer(T, app) {
     cooler: {t: [-15.5, 200.5, 49], a: 1.06, b: .33, f: 196, w: 210, solo: ['cooler']},
     placa: {t: [-33, 172, -25], a: .40, b: .14, f: 307, w: 310, solo: ['board','cpu','patriot','hyper1','hyper2','nvme']},
     cableado: {t: [0,160,-10], a: .73, b: .16, f: 378, w: 430,
-      solo: ['chassis','loom','psu','ladoInf','ladoSup','trasero','suelo0','suelo1','techo0','techo1']}
+      solo: ['chassis','loom','psu','ladoInf','ladoSup','trasero','suelo0','suelo1','techo0','techo1']},
+    // Explosión: cada pieza se aparta de su sitio por donde saldría al desarmar el equipo.
+    explosion: {t: [0, 150, 0], a: .82, b: .3, f: 640, w: 760, explotar: true},
+    // Rayos X: el material de bordes de la película, quieto y en menta.
+    rayos: {t: [0, 158, 0], a: .98, b: .26, f: 450, w: 470, rayos: true}
   };
+  // Hacia dónde (mm) se aparta cada pieza en la vista explosionada.
+  const EXPLOSION = {
+    glassSide: [0, 0, 150], glassFront: [150, 0, 0], service: [0, 0, -150],
+    techo0: [0, 80, 0], techo1: [0, 80, 0], suelo0: [0, 0, 95], suelo1: [0, 0, 95],
+    ladoInf: [0, 0, -95], ladoSup: [0, 0, -95], trasero: [-75, 0, 0], cablesTraseros: [-70, 0, 0],
+    cooler: [0, 30, 100], cpu: [0, 0, 52], hyper1: [0, 48, 28], hyper2: [0, 48, 28], patriot: [0, 48, 28],
+    nvme: [0, -8, 46], gpu: [0, -16, 122], psu: [0, -10, -112], wd: [0, 0, -92], bx: [0, 0, -78], mx: [0, 0, -64]
+  };
+  let explosion = 0, explosionMeta = 0, explosionE = 0;
+  const cajaTmp = new T.Box3();
+  // La caja de una pieza donde está ahora (desplazada si el equipo está explosionado).
+  const cajaActual = p => p.off && explosionE ? cajaTmp.copy(p.box).translate(aux3.copy(p.off).multiplyScalar(explosionE)) : p.box;
+  const aux3 = new T.Vector3();
+  for (const p of parts) { p.base = p.group.position.clone(); p.off = EXPLOSION[p.key] ? new T.Vector3(...EXPLOSION[p.key]) : null; }
+  function aplicarExplosion() {
+    const e = explosionE = explosion < .5 ? 4 * explosion ** 3 : 1 - Math.pow(-2 * explosion + 2, 3) / 2;
+    for (const p of parts) if (p.off) p.group.position.copy(p.base).addScaledVector(p.off, e);
+  }
   const chasis = byKey.get('chassis');
   if (chasis) { // la trasera se encuadra con las medidas reales del chasis, por si cambia la geometría
     const c = chasis.box.getCenter(new T.Vector3()), s = chasis.box.getSize(new T.Vector3());
@@ -152,7 +174,7 @@ function mountViewer(T, app) {
   // Encuadre de un conjunto de piezas desde el ángulo actual, midiendo su caja en el plano de la cámara.
   function encuadre(keys, a = cam.a, b = cam.b) {
     const box = new T.Box3();
-    for (const k of keys) { const p = byKey.get(k); if (p) box.union(p.box); }
+    for (const k of keys) { const p = byKey.get(k); if (p) box.union(cajaActual(p)); }
     if (box.isEmpty()) return null;
     const c = box.getCenter(new T.Vector3());
     const fwd = new T.Vector3(-Math.sin(a) * Math.cos(b), -Math.sin(b), -Math.cos(a) * Math.cos(b));
@@ -246,8 +268,15 @@ function mountViewer(T, app) {
         aplicarBrillo(p); if (p.glow !== p.glowGoal) activo = true;
       }
     }
+    if (explosion !== explosionMeta && !enPelicula()) {
+      const paso = dt / 1.25;
+      explosion = quieto.matches ? explosionMeta : explosionMeta > explosion ? Math.min(explosionMeta, explosion + paso) : Math.max(explosionMeta, explosion - paso);
+      aplicarExplosion(); sombras = true; if (explosion !== explosionMeta) activo = true;
+    }
+    const rx = !!(pelicula && pelicula.rayos && !enPelicula());
+    if (rx) pelicula.alfasRayos();
     const base = chasis ? chasis.alpha : (aislado ? 0 : 1);
-    shadow.material.opacity = base; shadow.visible = base > .003;
+    shadow.material.opacity = base; shadow.visible = base > .003 && !rx;
     if (sombras) renderer.shadowMap.needsUpdate = true;
     if (modoRgb && modoRgb.paso(dt)) activo = true;
     if (modoAire && modoAire.paso(dt)) activo = true;
@@ -363,6 +392,8 @@ function mountViewer(T, app) {
       const solo = (v.solo || []).filter(k => byKey.has(k));
       aislado = solo.length ? new Set(solo) : null; camPrevia = null;
       for (const k of solo) ocultas.delete(k);
+      explosionMeta = v.explotar ? 1 : 0;
+      if (pelicula) pelicula.rayosX(!!v.rayos);
       refrescar();
       const d = deVista(v); volar(d, ms ?? duracion(d));
     },
@@ -448,7 +479,9 @@ function mountViewer(T, app) {
       preparar() { return pelicula.preparar(); },
       iniciar(reloj) {
         ocultas.clear(); ocultasVista = new Set(); aislado = null; camPrevia = null; elegida = null; sobre = new Set();
-        vuelo = null; inercia = {a: 0, b: 0}; auto = false; vista = 'closed';
+        vuelo = null; inercia = {a: 0, b: 0}; auto = false; vista = 'closed'; teclas = {a: 0, b: 0};
+        // La película guarda las posiciones de reposo al empezar: el equipo tiene que estar armado.
+        explosion = explosionMeta = 0; aplicarExplosion(); pelicula.rayosX(false);
         if (modoRgb) modoRgb.set(false);
         if (modoAire) modoAire.set(false);
         refrescarBrillo(); pelicula.iniciar(reloj); despertar(); emitirEstado();
@@ -462,7 +495,7 @@ function mountViewer(T, app) {
     piezasQue(re) { return parts.filter(p => re.test(p.name)).map(p => p.key); },
     proyectar(keys) {
       const box = new T.Box3();
-      for (const k of keys) { const p = byKey.get(k); if (p && p.alpha > .05) box.union(p.box); }
+      for (const k of keys) { const p = byKey.get(k); if (p && p.alpha > .05) box.union(cajaActual(p)); }
       if (box.isEmpty()) return null;
       const v = box.getCenter(new T.Vector3()).project(camera);
       if (v.z > 1 || v.z < -1) return null;

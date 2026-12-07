@@ -13,7 +13,11 @@ const path=require('path'),{pathToFileURL}=require('url'),assert=require('assert
  await p.keyboard.press('8');
  assert.equal(await p.locator('[data-vista="cableado"]').getAttribute('aria-pressed'),'true');
  assert((await p.locator('.piezas-estado').textContent()).includes('10 de 25'));
- assert.equal(await p.locator('.vistas-cuenta b').textContent(),'3');assert.equal(await p.locator('.segmento:not(.ya-vista)').count(),5);
+ assert.equal(await p.locator('.vistas-cuenta b').textContent(),'3');assert.equal(await p.locator('.segmento:not(.ya-vista)').count(),7);
+ await p.keyboard.press('9');await p.waitForTimeout(300);assert.equal(await p.locator('[data-vista="explosion"]').getAttribute('aria-pressed'),'true');
+ await p.keyboard.press('0');await p.waitForTimeout(300);assert.equal(await p.locator('[data-vista="rayos"]').getAttribute('aria-pressed'),'true');
+ assert(await p.locator('#horizontes-ebox.modo-rayos').count());assert.equal(await p.locator('.vistas-cuenta b').textContent(),'5');
+ await p.keyboard.press('3');await p.waitForTimeout(300);assert.equal(await p.locator('#horizontes-ebox.modo-rayos').count(),0);
  await p.locator('.riel-btn[data-modulo="piezas"]').click();
  assert.equal(await p.locator('#horizontes-ebox').getAttribute('data-panel'),'abierto');
  await p.locator('.riel-btn[data-modulo="ficha"]').click();await p.locator('#sec-ficha').waitFor({state:'visible',timeout:4000});
