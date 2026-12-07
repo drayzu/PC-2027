@@ -255,7 +255,7 @@ function mountUI(viewer) {
   function mostrarEtiqueta(texto, x, y, modo, color) {
     q('.etiqueta-texto', etiqueta).textContent = texto;
     etiqueta.classList.toggle('puntero', modo === 'puntero');
-    etiqueta.style.setProperty('--c', color || 'var(--celeste)');
+    etiqueta.style.setProperty('--c', color || 'var(--acento)');
     etiqueta.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
     etiqueta.classList.add('visible');
   }
@@ -270,6 +270,16 @@ function mountUI(viewer) {
     else etiqueta.classList.remove('visible');
   }
   viewer.on('cuadro', actualizarEtiqueta);
+  // Lectura de la cámara (esquina inferior izquierda): solo toca el DOM cuando cambia una cifra.
+  const lectura = {a: q('[data-l=a]'), b: q('[data-l=b]'), z: q('[data-l=z]')}, lecturaPrev = {};
+  function actualizarLectura() {
+    const c = viewer.camara, g = r => Math.round(r * 180 / Math.PI);
+    const a = String(((g(c.a) % 360) + 360) % 360).padStart(3, '0') + '°';
+    const eb = g(c.b), b = (eb < 0 ? '−' : '+') + String(Math.abs(eb)).padStart(2, '0') + '°';
+    const z = c.z.toFixed(2) + '×';
+    for (const [k, v] of Object.entries({a, b, z})) if (lecturaPrev[k] !== v) { lecturaPrev[k] = v; lectura[k].textContent = v; }
+  }
+  viewer.on('cuadro', actualizarLectura);
   viewer.on('sobre', ({key, x, y}) => {
     sobrePuntero = key ? {key, x, y} : null;
     canvas.classList.toggle('sobre-pieza', !!key);
@@ -581,13 +591,23 @@ function mountUI(viewer) {
         else if (mqMovil.matches && panelAbierto()) setPanel(false);
       }
     };
-    if (!enLista) Object.assign(acciones, {
-      arrowleft: () => viewer.girar(-Math.PI / 12), arrowright: () => viewer.girar(Math.PI / 12),
-      arrowup: () => viewer.girar(0, .14), arrowdown: () => viewer.girar(0, -.14)
-    });
+    if (!enLista && FLECHAS[k]) {
+      e.preventDefault();
+      if (!e.repeat) { flechas.add(k); giroFlechas(); ocultarAyuda(); }
+      return;
+    }
     const f = acciones[k.toLowerCase()];
     if (f) { e.preventDefault(); f(); ocultarAyuda(); }
   });
+  // Flechas: se gira mientras estén pulsadas (ver giroTeclas en el motor).
+  const FLECHAS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}, flechas = new Set();
+  function giroFlechas() {
+    let a = 0, b = 0;
+    for (const k of flechas) { a += FLECHAS[k][0]; b += FLECHAS[k][1]; }
+    viewer.giroTeclas(a, b);
+  }
+  document.addEventListener('keyup', e => { if (flechas.delete(e.key)) giroFlechas(); });
+  window.addEventListener('blur', () => { if (flechas.size) { flechas.clear(); giroFlechas(); } });
 
   // ── Márgenes del encuadre según los paneles ────────────────────────────────────────────────────
   let primeraMedida = true;

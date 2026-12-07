@@ -10,8 +10,7 @@
 // Textos del cierre: cámbialos a gusto.
 const PELICULA = {
   titulo: 'PC 2027',
-  bajada: 'Ryzen 5 5600X · Radeon RX 9070 GRE · 32 GB DDR4',
-  dedicatoria: 'Armado por Diego · diciembre 2026'
+  bajada: 'Ryzen 5 5600X · Radeon RX 9070 GRE · 32 GB DDR4'
 };
 const PELICULA_BPM = 100;
 // Marcas del guion, en segundos. La imagen y el sonido se arman sobre las mismas.
@@ -140,7 +139,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   for (let i = 1; i < nLed; i++) { const t = M.ojo + PELICULA_LED[Math.min(i, PELICULA_LED.length - 1)]; ev(t, 'led', {i}); impactos.push({t, f: .18 + i * .04}); }
   ev(M.ojo + 2, 'subida', {dur: M.hueco - M.ojo - 2});
   ev(M.ignicion, 'ignicion'); impactos.push({t: M.ignicion, f: 1.5});
-  // Final: la cámara se aleja girando mientras todo se calma; el título y la dedicatoria, y negro.
+  // Final: la cámara se aleja girando mientras todo se calma; el título y negro.
   toma(M.ignicion, M.fin - M.ignicion + 1, poseVer(['chassis'], [.3, .09, .76]), poseVer(['chassis'], [.3 + 1.9, .16, 1.0]), 'sale');
   ev(M.final, 'final'); ev(M.negro, 'negro'); ev(M.fin + .2, 'fin');
   eventos.sort((x, y) => x.t - y.t); impactos.sort((x, y) => x.t - y.t);
@@ -373,14 +372,14 @@ function montarPelicula(viewer, app, h) {
     <div class="pelicula-intro"><p></p><p></p></div>
     <div class="pelicula-escaneo"><span>ESCANEO</span><b>000%</b></div>
     <div class="pelicula-dato" aria-live="polite"><span class="pd-num"></span><p class="pd-tipo"></p><h3></h3><p class="pd-detalle"></p><p class="pd-coords"></p></div>
-    <div class="pelicula-final"><h2></h2><p class="pf-bajada"></p><p class="pf-dedicatoria"></p></div>
+    <div class="pelicula-final"><h2></h2><p class="pf-bajada"></p></div>
     <div class="pelicula-pausa" aria-hidden="true"><i></i><i></i><span>Pausa</span></div>
     <div class="pelicula-ayuda"><kbd>Espacio</kbd> pausa <span>·</span> <kbd>M</kbd> sonido <span>·</span> <kbd>Esc</kbd> salir</div>
     <div class="pelicula-negro"></div>`;
   app.append(capa);
   const $ = s => capa.querySelector(s);
   $('.pelicula-final h2').textContent = PELICULA.titulo;
-  $('.pf-bajada').textContent = PELICULA.bajada; $('.pf-dedicatoria').textContent = PELICULA.dedicatoria;
+  $('.pf-bajada').textContent = PELICULA.bajada;
   const M = PELICULA_T;
 
   // Texto que se "descifra": caracteres al azar que se van fijando de izquierda a derecha.

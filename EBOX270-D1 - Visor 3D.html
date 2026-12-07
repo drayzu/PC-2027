@@ -484,6 +484,31 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .buscador-item[aria-selected=true] svg{color:var(--acento)}
 .buscador-pie,.atajos-lista dt{font-family:var(--mono);font-size:11px}
 
+/* Pulido: el acento queda solo para lo que está activo; las escuadras de los paneles pasan a gris */
+:is(.inspector,.dock,.buscador,.seleccion,.atajos)::before{--k:rgba(255,255,255,.34);opacity:1}
+/* Íconos de trazo fino con puntas rectas, a juego con las esquinas en escuadra */
+.ic{stroke-width:1.5;stroke-linecap:square;stroke-linejoin:miter}
+.riel-btn svg{width:20px;height:20px}
+/* Contraste: el gris de rótulos sube un poco para que el mono pequeño se lea sin esfuerzo */
+:root{--texto-3:#7d888d}
+/* Cifras destacadas de la ficha: columnas parejas y rótulos en una línea */
+.destacados{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dato{padding:13px 12px 12px}
+.dato-rotulo{font-size:10px;letter-spacing:.1em;white-space:nowrap}
+.dato-valor small{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--texto-3);margin-left:3px}
+/* Lectura de la cámara: tres cifras quietas en la esquina, se mueven solo cuando la cámara se mueve */
+.lectura{position:absolute;z-index:3;left:calc(36px + var(--sa-l));bottom:calc(30px + var(--sa-b));display:grid;gap:8px;margin:0;font:500 10.5px/1 var(--mono);letter-spacing:.14em;color:var(--texto-3);pointer-events:none;transition:opacity 1s var(--suave) .34s,translate 1s var(--suave) .34s}
+.lectura span{display:flex;justify-content:space-between;gap:14px;width:96px}
+.lectura b{display:inline-block;font-weight:500;color:var(--texto-2);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+@media (max-width:1100px){.estudio[data-panel=abierto] .lectura{opacity:0}}
+.estudio[data-estado=cargando] .lectura{opacity:0;translate:0 10px}
+.estudio[data-estado=respaldo] .lectura{display:none}
+/* Atajos: el detalle va en una segunda línea, más tenue */
+.atajos-lista dd small{display:flex;align-items:center;gap:4px;margin-top:4px;font:500 11px/1.4 var(--mono);color:var(--texto-3)}
+.atajos-lista dd small kbd{height:18px;font-size:10px}
+/* Etiqueta sobre el modelo con el acento por defecto */
+.etiqueta-texto{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 2px 0 0 var(--c,var(--acento))}
+
 /* Tablet */
 @media (max-width:1100px){:root{--ancho-panel:336px}}
 
@@ -522,7 +547,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
   .seleccion{max-width:calc(100% - 24px)}
   .segmento{height:42px;padding:0 9px;letter-spacing:.1em}
   .segmento[aria-pressed=true] .segmento-nombre{margin-left:8px}
-  .vistas-cuenta{display:none}
+  .vistas-cuenta,.lectura{display:none}
   .fila{grid-template-columns:86px 1fr}
   .buscador{margin-top:10vh}
 }
@@ -531,7 +556,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 
 /* ── Modo película ───────────────────────────────────────────────────────────────────────────── */
 .icono-btn.icono-pelicula{color:var(--texto)}
-.estudio.en-pelicula :is(.marca,.barra,.riel,.pie,.inspector,.aislado,.seleccion,.etiqueta-3d,.aviso,.ayuda-ebox){opacity:0!important;visibility:hidden;pointer-events:none;transition:opacity .5s,visibility 0s .5s}
+.estudio.en-pelicula :is(.marca,.lectura,.barra,.riel,.pie,.inspector,.aislado,.seleccion,.etiqueta-3d,.aviso,.ayuda-ebox){opacity:0!important;visibility:hidden;pointer-events:none;transition:opacity .5s,visibility 0s .5s}
 .pelicula{position:absolute;inset:0;z-index:30;cursor:none;user-select:none;-webkit-user-select:none;--barra:12vh}
 .pelicula.mueve,.pelicula.pausada{cursor:default}
 .pelicula-barra{position:absolute;left:0;right:0;height:var(--barra);background:#000;transition:transform 1.4s var(--suave)}
@@ -594,10 +619,8 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .pelicula-final.visible>*{opacity:1;filter:none}
 .pelicula-final.visible h2{letter-spacing:.32em}
 .pelicula-final.visible .pf-bajada{letter-spacing:.3em;transition-delay:.7s}
-.pelicula-final.visible .pf-dedicatoria{letter-spacing:.08em;transition-delay:1.5s}
 .pelicula-final h2{margin:0;padding-left:.32em;font:300 clamp(40px,7.4vw,112px)/1 var(--display);color:#fff;text-transform:uppercase}
 .pf-bajada{margin:26px 0 0;font:500 clamp(10px,.95vw,13px)/1.4 var(--mono);text-transform:uppercase;color:rgba(214,228,255,.6)}
-.pf-dedicatoria{margin:34px 0 0;font:400 clamp(14px,1.4vw,19px)/1.4 var(--sans);color:rgba(255,255,255,.78)}
 .pelicula-pausa{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:6px;padding:14px 22px 14px 18px;border-radius:999px;background:rgba(8,10,12,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--linea);font:600 15px/1 var(--sans);letter-spacing:.06em;color:var(--texto);opacity:0;transform:translate(-50%,-50%) scale(.94);transition:opacity .3s,transform .4s var(--suave);pointer-events:none}
 .pelicula-pausa i{width:5px;height:16px;border-radius:2px;background:var(--texto)}
 .pelicula-pausa span{margin-left:8px}
@@ -662,6 +685,8 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
   <h1>EBOX270&#8209;D1</h1>
   <p class="bajada">Ryzen 5 5600X <span>·</span> Radeon RX 9070 GRE <span>·</span> 32 GB DDR4</p>
 </header>
+<!-- Lectura de la cámara, como en un instrumento: azimut, elevación y zoom en vivo -->
+<p class="lectura" aria-hidden="true"><span>AZ <b data-l="a">000°</b></span><span>EL <b data-l="b">+00°</b></span><span>ZOOM <b data-l="z">1.00×</b></span></p>
 
 <nav class="riel vidrio" aria-label="Módulos">
   <button type="button" class="riel-btn" data-modulo="piezas" aria-pressed="false" aria-controls="inspector" aria-label="Componentes" data-tip="Componentes · C"><svg class="ic"><use href="#i-capas"/></svg></button>
@@ -714,7 +739,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 
   <section class="seccion" id="sec-ficha" aria-label="Ficha técnica" hidden>
     <div class="destacados">
-      <div class="dato"><span class="dato-valor">6<small>/12</small></span><span class="dato-rotulo">núcleos / hilos</span></div>
+      <div class="dato"><span class="dato-valor">6<small>/12</small></span><span class="dato-rotulo">núcleos/hilos</span></div>
       <div class="dato"><span class="dato-valor">12<small>GB</small></span><span class="dato-rotulo">de VRAM</span></div>
       <div class="dato"><span class="dato-valor">32<small>GB</small></span><span class="dato-rotulo">DDR4</span></div>
       <div class="dato"><span class="dato-valor">2,77<small>TB</small></span><span class="dato-rotulo">almacenamiento</span></div>
@@ -854,13 +879,13 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
   </div>
   <dl class="atajos-lista">
     <div><dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Cambiar de vista</dd></div>
-    <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Girar el modelo</dd></div>
+    <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Girar el modelo <small>mantén pulsado para seguir girando</small></dd></div>
     <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Inclinar la cámara</dd></div>
     <div><dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Acercar y alejar</dd></div>
     <div><dt><kbd>A</kbd></dt><dd>Autorrotación</dd></div>
     <div><dt><kbd>L</kbd></dt><dd>Encender los ventiladores (modo RGB)</dd></div>
     <div><dt><kbd>W</kbd></dt><dd>Flujo de aire</dd></div>
-    <div><dt><kbd>V</kbd></dt><dd>Modo película: el armado pieza por pieza (<kbd>Espacio</kbd> pausa, <kbd>M</kbd> sonido, <kbd>Esc</kbd> salir)</dd></div>
+    <div><dt><kbd>V</kbd></dt><dd>Modo película: el armado pieza por pieza <small><kbd>Espacio</kbd> pausa · <kbd>M</kbd> sonido · <kbd>Esc</kbd> salir</small></dd></div>
     <div><dt><kbd>R</kbd></dt><dd>Restablecer la vista</dd></div>
     <div><dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>Buscar piezas, vistas y acciones</dd></div>
     <div><dt><kbd>I</kbd></dt><dd>Abrir o cerrar el panel</dd></div>
@@ -2570,8 +2595,7 @@ void main(){
 // Textos del cierre: cámbialos a gusto.
 const PELICULA = {
   titulo: 'PC 2027',
-  bajada: 'Ryzen 5 5600X · Radeon RX 9070 GRE · 32 GB DDR4',
-  dedicatoria: 'Armado por Diego · diciembre 2026'
+  bajada: 'Ryzen 5 5600X · Radeon RX 9070 GRE · 32 GB DDR4'
 };
 const PELICULA_BPM = 100;
 // Marcas del guion, en segundos. La imagen y el sonido se arman sobre las mismas.
@@ -2700,7 +2724,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   for (let i = 1; i < nLed; i++) { const t = M.ojo + PELICULA_LED[Math.min(i, PELICULA_LED.length - 1)]; ev(t, 'led', {i}); impactos.push({t, f: .18 + i * .04}); }
   ev(M.ojo + 2, 'subida', {dur: M.hueco - M.ojo - 2});
   ev(M.ignicion, 'ignicion'); impactos.push({t: M.ignicion, f: 1.5});
-  // Final: la cámara se aleja girando mientras todo se calma; el título y la dedicatoria, y negro.
+  // Final: la cámara se aleja girando mientras todo se calma; el título y negro.
   toma(M.ignicion, M.fin - M.ignicion + 1, poseVer(['chassis'], [.3, .09, .76]), poseVer(['chassis'], [.3 + 1.9, .16, 1.0]), 'sale');
   ev(M.final, 'final'); ev(M.negro, 'negro'); ev(M.fin + .2, 'fin');
   eventos.sort((x, y) => x.t - y.t); impactos.sort((x, y) => x.t - y.t);
@@ -2933,14 +2957,14 @@ function montarPelicula(viewer, app, h) {
     <div class="pelicula-intro"><p></p><p></p></div>
     <div class="pelicula-escaneo"><span>ESCANEO</span><b>000%</b></div>
     <div class="pelicula-dato" aria-live="polite"><span class="pd-num"></span><p class="pd-tipo"></p><h3></h3><p class="pd-detalle"></p><p class="pd-coords"></p></div>
-    <div class="pelicula-final"><h2></h2><p class="pf-bajada"></p><p class="pf-dedicatoria"></p></div>
+    <div class="pelicula-final"><h2></h2><p class="pf-bajada"></p></div>
     <div class="pelicula-pausa" aria-hidden="true"><i></i><i></i><span>Pausa</span></div>
     <div class="pelicula-ayuda"><kbd>Espacio</kbd> pausa <span>·</span> <kbd>M</kbd> sonido <span>·</span> <kbd>Esc</kbd> salir</div>
     <div class="pelicula-negro"></div>`;
   app.append(capa);
   const $ = s => capa.querySelector(s);
   $('.pelicula-final h2').textContent = PELICULA.titulo;
-  $('.pf-bajada').textContent = PELICULA.bajada; $('.pf-dedicatoria').textContent = PELICULA.dedicatoria;
+  $('.pf-bajada').textContent = PELICULA.bajada;
   const M = PELICULA_T;
 
   // Texto que se "descifra": caracteres al azar que se van fijando de izquierda a derecha.
@@ -3953,7 +3977,7 @@ function mountViewer(T, app) {
     for (const m of p.mats) {
       const b = m.userData.base; if (!b.emissive) continue;
       m.emissive.copy(b.emissive);
-      if (p.glow > 0) m.emissive.add(tinte.copy(p.glowColor).multiplyScalar(.15 * p.glow));
+      if (p.glow > 0) m.emissive.add(tinte.copy(p.glowColor).multiplyScalar(.07 * p.glow));
     }
   }
 
@@ -3990,6 +4014,10 @@ function mountViewer(T, app) {
   const cercano = (desde, hacia) => desde + Math.atan2(Math.sin(hacia - desde), Math.cos(hacia - desde));
   const suave = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   let vuelo = null, vista = 'closed', auto = false, inercia = {a: 0, b: 0};
+  // Giro con las flechas: mientras hay una flecha pulsada la velocidad sube suave hasta su tope;
+  // al soltar, la inercia la frena. Así mantener la tecla gira parejo y un toque da un empujón corto.
+  let teclas = {a: 0, b: 0};
+  const GIRO_TECLA = {a: 1.55, b: .9};
   // Mientras corre, la película maneja la cámara y las piezas; el puntero y las vistas quedan quietos.
   const pelicula = typeof crearPelicula === 'function' ? crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto,
     emitir: d => emitir('pelicula', d), alEstado: () => emitirEstado()}) : null;
@@ -4032,7 +4060,9 @@ function mountViewer(T, app) {
     renderer.shadowMap.needsUpdate = true; despertar(); emitirEstado();
   }
   let sobre = new Set(), elegida = null;
-  const cSobre = new T.Color(0x6cd5ff), cElegida = new T.Color(0x8aee55);
+  // Brillo de pieza en el acento de la interfaz: más tenue al pasar, más firme al elegir.
+  // Un menta lavado: aclara la pieza en vez de pintarla.
+  const cSobre = new T.Color(0xb8f2e2).multiplyScalar(.65), cElegida = new T.Color(0xb8f2e2);
   function refrescarBrillo() {
     for (const p of parts) {
       const s = sobre.has(p.key), e = p.key === elegida;
@@ -4077,7 +4107,11 @@ function mountViewer(T, app) {
       cam.z = (from.z + (to.z - from.z) * e) * (1 - vuelo.arco * Math.sin(Math.PI * k));
       if (k >= 1) { vuelo = null; emitir('reposo'); } else activo = true;
     } else if (!arrastrando) {
-      if (Math.abs(inercia.a) + Math.abs(inercia.b) > .004) {
+      if (teclas.a || teclas.b) {
+        const k = 1 - Math.exp(-dt * 8);
+        inercia.a += (teclas.a * GIRO_TECLA.a - inercia.a) * k; inercia.b += (teclas.b * GIRO_TECLA.b - inercia.b) * k;
+        cam.a += inercia.a * dt; cam.b = limitar(cam.b + inercia.b * dt, -BMAX, BMAX); activo = true;
+      } else if (Math.abs(inercia.a) + Math.abs(inercia.b) > .004) {
         cam.a += inercia.a * dt; cam.b = limitar(cam.b + inercia.b * dt, -BMAX, BMAX);
         const d = Math.exp(-dt * 5.2); inercia.a *= d; inercia.b *= d; activo = true;
         if (Math.abs(inercia.a) + Math.abs(inercia.b) <= .004) emitir('reposo');
@@ -4232,6 +4266,18 @@ function mountViewer(T, app) {
       const d = destinoActual(); d.a += da; d.b = limitar(d.b + db, -BMAX, BMAX);
       if (vuelo) { vuelo = null; }
       volar(d, 520);
+    },
+    // a: −1 izquierda, 1 derecha; b: 1 arriba, −1 abajo; ambos 0 al soltar.
+    giroTeclas(a, b) {
+      if (enPelicula()) return;
+      if (quieto.matches) { if (a || b) api.girar(a * Math.PI / 12, b * .14); return; }
+      if ((a || b) && !teclas.a && !teclas.b) {
+        if (vuelo) vuelo = null;
+        // Empujón inicial para que un toque corto también mueva la cámara.
+        if (a && Math.sign(inercia.a) !== a) inercia.a = a * .9;
+        if (b && Math.sign(inercia.b) !== b) inercia.b = b * .5;
+      }
+      teclas = {a, b}; despertar();
     },
     acercar(f) { const d = destinoActual(); d.z = limitar(d.z * f, ZMIN, ZMAX); volar(d, 380); },
     restablecer() { ocultas.clear(); elegida = null; refrescarBrillo(); api.irA(vista); },
@@ -4580,7 +4626,7 @@ function mountUI(viewer) {
   function mostrarEtiqueta(texto, x, y, modo, color) {
     q('.etiqueta-texto', etiqueta).textContent = texto;
     etiqueta.classList.toggle('puntero', modo === 'puntero');
-    etiqueta.style.setProperty('--c', color || 'var(--celeste)');
+    etiqueta.style.setProperty('--c', color || 'var(--acento)');
     etiqueta.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
     etiqueta.classList.add('visible');
   }
@@ -4595,6 +4641,16 @@ function mountUI(viewer) {
     else etiqueta.classList.remove('visible');
   }
   viewer.on('cuadro', actualizarEtiqueta);
+  // Lectura de la cámara (esquina inferior izquierda): solo toca el DOM cuando cambia una cifra.
+  const lectura = {a: q('[data-l=a]'), b: q('[data-l=b]'), z: q('[data-l=z]')}, lecturaPrev = {};
+  function actualizarLectura() {
+    const c = viewer.camara, g = r => Math.round(r * 180 / Math.PI);
+    const a = String(((g(c.a) % 360) + 360) % 360).padStart(3, '0') + '°';
+    const eb = g(c.b), b = (eb < 0 ? '−' : '+') + String(Math.abs(eb)).padStart(2, '0') + '°';
+    const z = c.z.toFixed(2) + '×';
+    for (const [k, v] of Object.entries({a, b, z})) if (lecturaPrev[k] !== v) { lecturaPrev[k] = v; lectura[k].textContent = v; }
+  }
+  viewer.on('cuadro', actualizarLectura);
   viewer.on('sobre', ({key, x, y}) => {
     sobrePuntero = key ? {key, x, y} : null;
     canvas.classList.toggle('sobre-pieza', !!key);
@@ -4906,13 +4962,23 @@ function mountUI(viewer) {
         else if (mqMovil.matches && panelAbierto()) setPanel(false);
       }
     };
-    if (!enLista) Object.assign(acciones, {
-      arrowleft: () => viewer.girar(-Math.PI / 12), arrowright: () => viewer.girar(Math.PI / 12),
-      arrowup: () => viewer.girar(0, .14), arrowdown: () => viewer.girar(0, -.14)
-    });
+    if (!enLista && FLECHAS[k]) {
+      e.preventDefault();
+      if (!e.repeat) { flechas.add(k); giroFlechas(); ocultarAyuda(); }
+      return;
+    }
     const f = acciones[k.toLowerCase()];
     if (f) { e.preventDefault(); f(); ocultarAyuda(); }
   });
+  // Flechas: se gira mientras estén pulsadas (ver giroTeclas en el motor).
+  const FLECHAS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}, flechas = new Set();
+  function giroFlechas() {
+    let a = 0, b = 0;
+    for (const k of flechas) { a += FLECHAS[k][0]; b += FLECHAS[k][1]; }
+    viewer.giroTeclas(a, b);
+  }
+  document.addEventListener('keyup', e => { if (flechas.delete(e.key)) giroFlechas(); });
+  window.addEventListener('blur', () => { if (flechas.size) { flechas.clear(); giroFlechas(); } });
 
   // ── Márgenes del encuadre según los paneles ────────────────────────────────────────────────────
   let primeraMedida = true;

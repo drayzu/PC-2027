@@ -92,7 +92,7 @@ function mountViewer(T, app) {
     for (const m of p.mats) {
       const b = m.userData.base; if (!b.emissive) continue;
       m.emissive.copy(b.emissive);
-      if (p.glow > 0) m.emissive.add(tinte.copy(p.glowColor).multiplyScalar(.15 * p.glow));
+      if (p.glow > 0) m.emissive.add(tinte.copy(p.glowColor).multiplyScalar(.07 * p.glow));
     }
   }
 
@@ -129,6 +129,10 @@ function mountViewer(T, app) {
   const cercano = (desde, hacia) => desde + Math.atan2(Math.sin(hacia - desde), Math.cos(hacia - desde));
   const suave = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   let vuelo = null, vista = 'closed', auto = false, inercia = {a: 0, b: 0};
+  // Giro con las flechas: mientras hay una flecha pulsada la velocidad sube suave hasta su tope;
+  // al soltar, la inercia la frena. Así mantener la tecla gira parejo y un toque da un empujón corto.
+  let teclas = {a: 0, b: 0};
+  const GIRO_TECLA = {a: 1.55, b: .9};
   // Mientras corre, la película maneja la cámara y las piezas; el puntero y las vistas quedan quietos.
   const pelicula = typeof crearPelicula === 'function' ? crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto,
     emitir: d => emitir('pelicula', d), alEstado: () => emitirEstado()}) : null;
@@ -171,7 +175,9 @@ function mountViewer(T, app) {
     renderer.shadowMap.needsUpdate = true; despertar(); emitirEstado();
   }
   let sobre = new Set(), elegida = null;
-  const cSobre = new T.Color(0x6cd5ff), cElegida = new T.Color(0x8aee55);
+  // Brillo de pieza en el acento de la interfaz: más tenue al pasar, más firme al elegir.
+  // Un menta lavado: aclara la pieza en vez de pintarla.
+  const cSobre = new T.Color(0xb8f2e2).multiplyScalar(.65), cElegida = new T.Color(0xb8f2e2);
   function refrescarBrillo() {
     for (const p of parts) {
       const s = sobre.has(p.key), e = p.key === elegida;
@@ -216,7 +222,11 @@ function mountViewer(T, app) {
       cam.z = (from.z + (to.z - from.z) * e) * (1 - vuelo.arco * Math.sin(Math.PI * k));
       if (k >= 1) { vuelo = null; emitir('reposo'); } else activo = true;
     } else if (!arrastrando) {
-      if (Math.abs(inercia.a) + Math.abs(inercia.b) > .004) {
+      if (teclas.a || teclas.b) {
+        const k = 1 - Math.exp(-dt * 8);
+        inercia.a += (teclas.a * GIRO_TECLA.a - inercia.a) * k; inercia.b += (teclas.b * GIRO_TECLA.b - inercia.b) * k;
+        cam.a += inercia.a * dt; cam.b = limitar(cam.b + inercia.b * dt, -BMAX, BMAX); activo = true;
+      } else if (Math.abs(inercia.a) + Math.abs(inercia.b) > .004) {
         cam.a += inercia.a * dt; cam.b = limitar(cam.b + inercia.b * dt, -BMAX, BMAX);
         const d = Math.exp(-dt * 5.2); inercia.a *= d; inercia.b *= d; activo = true;
         if (Math.abs(inercia.a) + Math.abs(inercia.b) <= .004) emitir('reposo');
@@ -371,6 +381,18 @@ function mountViewer(T, app) {
       const d = destinoActual(); d.a += da; d.b = limitar(d.b + db, -BMAX, BMAX);
       if (vuelo) { vuelo = null; }
       volar(d, 520);
+    },
+    // a: −1 izquierda, 1 derecha; b: 1 arriba, −1 abajo; ambos 0 al soltar.
+    giroTeclas(a, b) {
+      if (enPelicula()) return;
+      if (quieto.matches) { if (a || b) api.girar(a * Math.PI / 12, b * .14); return; }
+      if ((a || b) && !teclas.a && !teclas.b) {
+        if (vuelo) vuelo = null;
+        // Empujón inicial para que un toque corto también mueva la cámara.
+        if (a && Math.sign(inercia.a) !== a) inercia.a = a * .9;
+        if (b && Math.sign(inercia.b) !== b) inercia.b = b * .5;
+      }
+      teclas = {a, b}; despertar();
     },
     acercar(f) { const d = destinoActual(); d.z = limitar(d.z * f, ZMIN, ZMAX); volar(d, 380); },
     restablecer() { ocultas.clear(); elegida = null; refrescarBrillo(); api.irA(vista); },
