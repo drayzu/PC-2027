@@ -108,6 +108,14 @@ function mountViewer(T, app) {
     open: {t: [-13, 158, 10], a: .59, b: .12, f: 372, w: 440, ocultar: ['glassSide', 'glassFront']},
     service: {t: [-9, 157, -41], a: -2.96, b: .13, f: 380, w: 420, ocultar: ['service']},
     rear: {t: [-163, 158, 0], a: -Math.PI / 2, b: .045, f: 352, w: 312},
+    // Perfil: de frente al cristal lateral y a la altura del equipo, como un plano de elevación.
+    perfil: {t: [0, 158, 0], a: 0, b: .02, f: 380, w: 380},
+    // Contrapicado: la toma de producto, baja y por la esquina de los cristales.
+    contrapicado: {t: [10, 172, 8], a: .5, b: -.3, f: 400, w: 400},
+    // Sin chasis: las piezas flotan en su sitio, sin caja ni cristales.
+    sinchasis: {t: [-5, 158, -5], a: .78, b: .2, f: 420, w: 450,
+      solo: ['board','cpu','hyper1','hyper2','patriot','nvme','cooler','gpu','psu','wd','bx','mx','cablesTraseros',
+        'ladoInf','ladoSup','trasero','suelo0','techo0','suelo1','techo1','loom']},
     gpu: {t: [-15, 96.7, 33], a: .28, b: -.88, f: 214, w: 372, solo: ['gpu']},
     cooler: {t: [-15.5, 200.5, 49], a: 1.06, b: .33, f: 196, w: 210, solo: ['cooler']},
     placa: {t: [-33, 172, -25], a: .40, b: .14, f: 307, w: 310, solo: ['board','cpu','patriot','hyper1','hyper2','nvme']},

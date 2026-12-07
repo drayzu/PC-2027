@@ -197,15 +197,12 @@ function mountUI(viewer) {
   const chips = qa('.vistas [data-vista]');
   for (const b of chips) b.addEventListener('click', () => { viewer.irA(b.dataset.vista); ocultarAyuda(); cerrarEmergentes(); });
   const nombreVista = id => chips.find(b => b.dataset.vista === id)?.getAttribute('aria-label') || id;
-  // Vistas ya recorridas en esta visita: pierden su punto y suben el contador.
-  const recorridas = new Set(), cuenta = q('.vistas-cuenta');
+  // Vistas ya recorridas en esta visita: pierden su punto.
+  const recorridas = new Set();
   function marcarRecorrida(vista) {
     if (recorridas.has(vista)) return;
     recorridas.add(vista);
     for (const b of chips) b.classList.toggle('ya-vista', recorridas.has(b.dataset.vista));
-    q('b', cuenta).textContent = recorridas.size;
-    cuenta.classList.toggle('completa', recorridas.size === chips.length);
-    cuenta.setAttribute('aria-label', 'Vistas recorridas: ' + recorridas.size + ' de ' + chips.length);
   }
 
   // ── Estado del visor → interfaz ────────────────────────────────────────────────────────────────
@@ -507,7 +504,7 @@ function mountUI(viewer) {
   const buscador = q('.buscador'), entrada = q('input', buscador), resultados = q('.buscador-lista', buscador);
   const normal = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const icono = id => '<svg class="ic" aria-hidden="true"><use href="#' + id + '"/></svg>';
-  const ICONO_VISTA = {closed: 'v-closed', open: 'v-open', service: 'v-service', rear: 'v-rear', gpu: 'v-gpu', cooler: 'v-cooler', placa: 'i-capas', cableado: 'v-cableado', explosion: 'v-explosion', rayos: 'v-rayos'};
+  const ICONO_VISTA = {closed: 'v-closed', open: 'v-open', service: 'v-service', rear: 'v-rear', gpu: 'v-gpu', cooler: 'v-cooler', placa: 'i-capas', cableado: 'v-cableado', explosion: 'v-explosion', rayos: 'v-rayos', perfil: 'v-perfil', contrapicado: 'v-contrapicado', sinchasis: 'v-sinchasis'};
   function opciones() {
     const lista = [];
     for (const b of chips) lista.push({grupo: 'Vistas', titulo: b.getAttribute('aria-label'), extra: 'Vista ' + String(chips.indexOf(b) + 1).padStart(2, '0'), icono: ICONO_VISTA[b.dataset.vista] || 'v-closed', hacer: () => b.click()});

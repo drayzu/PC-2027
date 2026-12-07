@@ -25,6 +25,9 @@
   <symbol id="v-open" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.4"/><circle cx="15" cy="9" r="3"/><path d="M6.5 15.5h11M6.5 7v4"/></symbol>
   <symbol id="v-service" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.4"/><path d="M3.5 14.5h17"/><rect x="6.5" y="16.5" width="6" height="2" rx=".6"/><path d="M7 7.5h4M7 10.5h4"/></symbol>
   <symbol id="v-rear" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2"/><path d="M8 6h3M8 8.6h3M8 11.2h3"/><circle cx="15" cy="8.5" r="2.2"/><path d="M8 15.2h8"/><rect x="8" y="17.4" width="5" height="1.8" rx=".5"/></symbol>
+  <symbol id="v-perfil" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15"/><rect x="7" y="7.5" width="6" height="5"/><path d="M6.5 15.5h11M16.5 7.5v5"/></symbol>
+  <symbol id="v-contrapicado" viewBox="0 0 24 24"><path d="M5 20.5 7.5 6 16.5 3.5 19 18Z"/><path d="M7.5 6 12 9.5 16.5 3.5M12 9.5 19 18M12 9.5 5 20.5"/></symbol>
+  <symbol id="v-sinchasis" viewBox="0 0 24 24"><path d="M12 3 4 7.4v9.2L12 21l8-4.4V7.4Z" stroke-dasharray="1.2 3"/><rect x="8.5" y="8.5" width="4.5" height="4.5"/><path d="M14.5 10v5.5H9"/></symbol>
   <symbol id="v-gpu" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="9" rx="1.8"/><circle cx="8.2" cy="11.5" r="2.4"/><circle cx="15.8" cy="11.5" r="2.4"/><path d="M5 16v2.6M8.5 16v2.6"/></symbol>
   <symbol id="v-cooler" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.7"/><path d="M12 10.3c0-2.8 1.1-4.4 3.3-4.3M13.7 12c2.8 0 4.4 1.1 4.3 3.3M12 13.7c0 2.8-1.1 4.4-3.3 4.3M10.3 12c-2.8 0-4.4-1.1-4.3-3.3"/></symbol>
   <symbol id="v-explosion" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="7" height="7"/><path d="M3 3l3.5 3.5M21 3l-3.5 3.5M3 21l3.5-3.5M21 21l-3.5-3.5M3 7V3h4M21 7V3h-4M3 17v4h4M21 17v4h-4"/></symbol>
@@ -208,22 +211,21 @@
     </div>
   </div>
   <p class="ayuda-ebox"></p>
-  <!-- Cinta de vistas: las ocho siempre a la vista como números (los atajos 1–8); solo la activa
-       despliega su nombre. Un punto marca las que aún no se han visto y el contador lleva la cuenta. -->
+  <!-- Cinta de vistas: las diez siempre a la vista como números (los atajos 1–9 y 0); solo la activa
+       despliega su nombre. Un punto marca las que aún no se han visto. -->
   <div class="dock vidrio">
     <div class="vistas" role="group" aria-label="Vistas de cámara">
       <button type="button" class="segmento" data-vista="closed" aria-pressed="true" aria-label="Exterior" data-tip="Exterior · gabinete cerrado"><span class="segmento-nombre">Exterior</span></button>
       <button type="button" class="segmento" data-vista="open" aria-pressed="false" aria-label="Interior" data-tip="Interior · sin cristales"><span class="segmento-nombre">Interior</span></button>
       <button type="button" class="segmento" data-vista="service" aria-pressed="false" aria-label="Segunda cámara" data-tip="2.ª cámara · fuente y discos"><span class="segmento-nombre">2.ª cámara</span></button>
       <button type="button" class="segmento" data-vista="rear" aria-pressed="false" aria-label="Parte trasera" data-tip="Trasera · puertos y salidas"><span class="segmento-nombre">Trasera</span></button>
-      <button type="button" class="segmento" data-vista="gpu" aria-pressed="false" aria-label="Radeon RX 9070 GRE" data-tip="Radeon · RX 9070 GRE"><span class="segmento-nombre">Radeon</span></button>
-      <button type="button" class="segmento" data-vista="cooler" aria-pressed="false" aria-label="GameMax Gamma 500" data-tip="Disipador · Gamma 500"><span class="segmento-nombre">Disipador</span></button>
-      <button type="button" class="segmento" data-vista="placa" aria-pressed="false" aria-label="Placa, RAM y M.2" data-tip="Placa · RAM y M.2"><span class="segmento-nombre">Placa</span></button>
+      <button type="button" class="segmento" data-vista="perfil" aria-pressed="false" aria-label="Perfil" data-tip="Perfil · el lateral de frente"><span class="segmento-nombre">Perfil</span></button>
+      <button type="button" class="segmento" data-vista="contrapicado" aria-pressed="false" aria-label="Contrapicado" data-tip="Contrapicado · la toma de producto"><span class="segmento-nombre">Contrapicado</span></button>
+      <button type="button" class="segmento" data-vista="sinchasis" aria-pressed="false" aria-label="Sin chasis" data-tip="Sin chasis · las piezas flotando"><span class="segmento-nombre">Sin chasis</span></button>
       <button type="button" class="segmento" data-vista="cableado" aria-pressed="false" aria-label="Cableado y ventiladores" data-tip="Cableado · y ventiladores"><span class="segmento-nombre">Cableado</span></button>
-      <button type="button" class="segmento" data-vista="explosion" aria-pressed="false" aria-label="Vista explosionada" data-tip="Explosión · cada pieza en su lugar · 9"><span class="segmento-nombre">Explosión</span></button>
-      <button type="button" class="segmento" data-vista="rayos" aria-pressed="false" aria-label="Rayos X" data-tip="Rayos X · el equipo por dentro · 0"><span class="segmento-nombre">Rayos X</span></button>
+      <button type="button" class="segmento" data-vista="explosion" aria-pressed="false" aria-label="Vista explosionada" data-tip="Explosión · cada pieza en su lugar"><span class="segmento-nombre">Explosión</span></button>
+      <button type="button" class="segmento" data-vista="rayos" aria-pressed="false" aria-label="Rayos X" data-tip="Rayos X · el equipo por dentro"><span class="segmento-nombre">Rayos X</span></button>
     </div>
-    <span class="vistas-cuenta" aria-label="Vistas recorridas"><b>1</b>/10</span>
   </div>
 </div>
 

@@ -467,9 +467,6 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 /* El nombre que entra espera a que el que sale se pliegue, así la cinta no se desborda en el móvil */
 .segmento[aria-pressed=true] .segmento-nombre{max-width:130px;margin-left:9px;opacity:1;transition:max-width .45s var(--suave) .12s,margin .45s var(--suave) .12s,opacity .3s .2s}
 .segmento:not(.ya-vista),.segmento:not(.ya-vista):hover{background-image:linear-gradient(var(--acento),var(--acento));background-repeat:no-repeat;background-position:right 6px top 9px;background-size:3px 3px}
-.vistas-cuenta{display:flex;align-items:center;align-self:stretch;margin:8px 0 8px 3px;padding:0 11px 0 13px;border-left:1px solid rgba(255,255,255,.08);font:500 11px/1 var(--mono);letter-spacing:.08em;color:var(--texto-3);white-space:nowrap;transition:color .4s}
-.vistas-cuenta b{font-weight:500;color:var(--texto);transition:color .4s}
-.vistas-cuenta.completa,.vistas-cuenta.completa b{color:var(--acento)}
 .ayuda-ebox{font-family:var(--mono);font-size:11px;letter-spacing:.04em}
 
 /* Etiqueta sobre el modelo: retícula cuadrada y texto en mono */
@@ -548,7 +545,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
   .segmento{height:42px;padding:0 6px;letter-spacing:.08em}
   .segmento[aria-pressed=true] .segmento-nombre{margin-left:7px}
   .segmento:not(.ya-vista){background-position:right 1px top 8px}
-  .vistas-cuenta,.lectura{display:none}
+  .lectura{display:none}
   .fila{grid-template-columns:86px 1fr}
   .buscador{margin-top:10vh}
 }
