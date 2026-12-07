@@ -481,7 +481,7 @@ function buildEbox(T) {
       a.save();a.translate((x+155)*S,(285-y)*S);a.rotate(angle);a.fillStyle='#d0d0bf';
       a.font=(bold?'bold ':'')+(size*S)+'px '+(bold?'Arial':'monospace');a.fillText(str,0,0);a.restore();
     }
-    for(const [x,y,s] of [[-121,259,'DIGI+ VRM'],[-108,272,'EATX12V'],[-141,53,'AAFP'],[-79,54,'COM'],[-48,54,'USB_E12'],[-19,54,'USB_E34'],[2,55,'SPDIF_OUT'],[56,56,'SATA6G_1~4'],[-2,127,'M.2_1(SOCKET3)'],[-2,78,'M.2_2(SOCKET3)'],[-122,145,'CHA_FAN1'],[72,190,'EATXPWR']])silk(x,y,s,1.8);
+    for(const [x,y,s] of [[-121,259,'DIGI+ VRM'],[-108,272,'EATX12V'],[-147,53.6,'AAFP'],[-131,53.6,'SPDIF'],[-115.5,53.6,'COM'],[-100.5,53.6,'RGB1'],[-87.5,53.6,'RGB2'],[-76,53.6,'ADD_GEN2'],[-62.5,53.6,'CHA_FAN2'],[-46.5,53.6,'USB12'],[-30.5,53.6,'USB34'],[-12,53.6,'F_PANEL'],[56,56,'SATA6G_1~4'],[-2,127,'M.2_1(SOCKET3)'],[-2,78,'M.2_2(SOCKET3)'],[-90,150.5,'CHA_FAN1'],[4,262.3,'CPU_FAN'],[4,270.8,'CPU_OPT'],[72,190,'EATXPWR']])silk(x,y,s,1.8);
     silk(-78,109,'PRIME B550M-A AC',4.1,0,true);silk(-66,136,'ASUS',4.5,0,true);
     for(const [x,mark] of [[-116.3,'22110'],[-86.3,'2280'],[-66.3,'2260'],[-48.3,'2242']])silk(x-2.8,117.4,mark,1.48);
     for(const [i,x] of [29.4,38.7,48.0,57.3].entries())silk(x-2.2,169,'DDR4 DIMM_'+['A1','A2','B1','B2'][i],1.64,-Math.PI/2);
@@ -583,15 +583,20 @@ function buildEbox(T) {
     box(board,x,46.5,-27.3,11.5,3.25,.28,cavity);
     box(board,x-1.1,45.8,-27.1,7.8,.75,.28,tin);
   }
-  function header(x,y,count,color=abs){
-    box(board,x,y,-36.6,count*2.54+1,5.9,2.5,color,.3);
-    for(const yy of [-1.27,1.27])for(let i=0;i<count;i++){
-      if(i===count-1&&yy>0)continue;
+  // Pin headers. Two-row headers skip the keyed pin; single-row fan and RGB headers carry the locking wall.
+  function header(x,y,count,rows=2,color=abs){
+    box(board,x,y,-36.6,count*2.54+1,rows*2.54+.8,2.5,color,.3);
+    for(const yy of rows===2?[-1.27,1.27]:[0])for(let i=0;i<count;i++){
+      if(rows===2&&i===count-1&&yy>0)continue;
       box(board,x+(i-(count-1)/2)*2.54,y+yy,-33.7,.62,.62,5.2,gold,.12);
     }
+    if(rows===1)box(board,x,y+2.05,-34.2,count*2.54+.6,.75,4.7,color,.15);
   }
-  for(const x of [-103,-69,-46,-23,3])header(x,48,5);
-  header(-83,145,4);header(13,263,2);header(13,273,2);
+  // Bottom edge, from the I/O side, in the order of the ASUS layout:
+  // AAFP, SPDIF_OUT, COM, RGB_HEADER1, RGB_HEADER2, ADD_GEN2, CHA_FAN2, USB12, USB34 and F_PANEL.
+  for(const [x,n,rows] of [[-142,5,2],[-127,3,1],[-112,5,2],[-97,4,1],[-84,4,1],[-71,4,1],[-58,4,1],[-43,5,2],[-27,5,2],[-5,10,2]])header(x,48,n,rows);
+  // CHA_FAN1 beside the battery; CPU_FAN and CPU_OPT between the socket and DIMM_A1.
+  header(-83,145,4,1);header(19.5,263,4,1);header(19.5,271.5,4,1);
   const usb19=group(board,81,140,-37.8);
   sheet(usb19,rrect(-4.4,-10.8,4.4,10.8,.45),[rrect(-3.28,-9.65,3.28,9.65,.25)],.1,7.5,abs);
   for(let j=0;j<10;j++)for(const sx of [-1,1]){
@@ -960,7 +965,7 @@ function buildEbox(T) {
     box(bracket,x,125.55,-2.05,shape===dp?12.2:10.2,.74,2.8,abs,.15);
     for(let i=0;i<14;i++)box(bracket,x-4.4+i*.68,125.95,-1.73,.30,.06,1.8,gold);
   }
-  const loom=part('loom','Cableado · alimentación y datos');
+  const loom=part('loom','Cableado · alimentación, datos y ventiladores');
   const sleeve=material('Funda textil de alimentación',0x292b2c,.04,.72);
   const weave=texture(96,96,(ctx,w,h)=>{
     const pixels=ctx.createImageData(w,h);
@@ -1038,10 +1043,18 @@ function buildEbox(T) {
   // Mounted flush against the rear panel, between the board tray and the perforated service panel.
   box(psu,-70.6,99,-82.5,147.2,150,69.2,steel,2.1);
   // Cable exits on the inner face of the approximate PSU housing.
-  for(const [y,z,h,w] of [[79,-83,8.4,16],[89,-83,8.4,16],[119,-98,9,33],[152.5,-77,9,17]]){
+  // Fully modular panel: two PCIe leads, the 24-pin, the EPS and three SATA leads plugged in;
+  // the rest of the sockets stay empty, with their pin cavities showing.
+  for(const [y,z,h,w,used] of [[79,-83,8.4,16,1],[89,-83,8.4,16,1],[99,-83,8.4,16,0],[109,-83,8.4,16,0],
+    [119,-98,9,33,1],[152.5,-77,9,17,1],[101,-104,7,13,1],[152.5,-58,7,13,1],[165,-100,7,13,1],[137,-62,7,13,0]]){
     box(psu,3.3,y,z,1.8,h+2.2,w+2.2,abs,.6);
-    box(loom,5.4,y,z,4,h,w,rubber,.65);
+    if(used){box(loom,5.4,y,z,4,h,w,rubber,.65);box(loom,7.5,y,z,.5,h*.55,w*.8,rubber,.2);continue;}
+    box(psu,4.24,y,z,.1,h,w,cavity);
+    const cols=Math.round(w/4.2);
+    for(let c=0;c<cols;c++)for(const s of [-1,1])box(psu,4.32,y+s*h*.24,z+(c-(cols-1)/2)*4.2,.08,2.6,2.6,abs,.3);
   }
+  for(const [y,z,w,str] of [[84,-100,15,'PCI-E · CPU'],[127,-98,7,'MB'],[160,-77,7,'CPU'],[171.5,-100,10,'SATA'],[94,-104,10,'SATA'],[145.8,-58,10,'SATA']])
+    label(psu,4.3,y,z,w,2.4,str,'#8f9598',600).rotation.y=Math.PI/2;
   box(psu,-152.55,99,-48.75,16.4,148.4,1.8,steel,.6);
   for(const y of [25,173])box(psu,-152.5,y,-82.4,16.5,1.8,67.6,steel,.65);
   for(const x of [-159.2,2])box(psu,x,99,-124.1,2,149,15.4,steel,.6);
@@ -1273,16 +1286,142 @@ function buildEbox(T) {
   for(const [i,x] of [-109,-35].entries()){
     box(loom,x,186.1,-110.1,13.5,5.7,5.2,abs,.55);
     box(loom,x-17,186.1,-110.1,17.4,5.7,5.2,abs,.55);
-    sataData([[x,184,-111],[x,178,-111],[x+8,174,-110],[x+46,178,-108],[12+i*5,171,-98],[17+i*4,127,-86],[15+i*5,85,-80]],i);
-    for(let k=0;k<3;k++)tube(loom,[[x-21+k*3,184,-110],[x-21+k*3,180,-110],[x-13+k*3,176.8,-113],[x+39,182+k*1.5,-112],[12+i*4,173+k*1.5,-102],[13,153,-92+k*2.5],[3.5,135,-91+k*2.5]],.91,sleeve,34,6);
+    sataData([[x,184,-111],[x,178,-111],[x+8,174,-110],[x+46,178,-108],[12+i*5,171,-98],[11+i*3.5,127,-89],[11.5+i*4,85,-82]],i);
   }
   // SATA del WD Blue, en el extremo delantero del disco: la corriente baja a la fuente y los datos
   // bajan pegados a la bandeja hacia la placa.
   box(loom,3.4,194,-55.7,11.4,24.2,6.4,abs,.6);
   box(loom,3.0,214.5,-55.7,10.6,12.2,6.0,abs,.5);
   sataData([[8,214.5,-55.7],[12.5,213,-55],[16.5,204,-53.6],[18,185,-53.4],[19,160,-53.6],[20,127,-55],[20.5,100,-55],[20,82,-61]],2);
-  for(let k=0;k<4;k++){const yk=187.1+k*4.6;
-    tube(loom,[[9,yk,-55.7],[12.5,yk-1,-56.6],[15,yk-8,-59+k*.4],[14,172,-61.5+k*1.2],[10,155,-64+k*2],[3.5,142,-68+k*2.4]],.91,sleeve,30,6);}
+  // ── Flat SATA power leads ──────────────────────────────────────────────────────────────────────
+  // A flat strip swept along a path. `normals` gives, per control point, which way the flat face looks;
+  // the wires lie side by side across the strip, as they do in the IDC connectors.
+  const sataFlat=material('SATA · cable plano de alimentación',0x1a1c1e,.03,.56);
+  function ribbon(points,normals,width,thick,m,steps=70){
+    const curve=new T.CatmullRomCurve3(points.map(p=>V(...p)),false,'centripetal');
+    const N=normals.map(n=>V(...n).normalize()),verts=[],idx=[];
+    const section=rrect(-width/2,-thick/2,width/2,thick/2,Math.min(thick*.45,.6),2),n=section.length;
+    let last=null;
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,p=curve.getPoint(t),tan=curve.getTangent(t);
+      const f=t*(N.length-1),k=Math.min(Math.floor(f),N.length-2),hint=N[k].clone().lerp(N[k+1],f-k);
+      let across=tan.clone().cross(hint);
+      if(across.lengthSq()<1e-6)across=last.clone();
+      across.normalize();if(last&&across.dot(last)<0)across.negate();last=across;
+      const face=tan.clone().cross(across).normalize();
+      for(const [u,v] of section)verts.push(p.x+across.x*u+face.x*v,p.y+across.y*u+face.y*v,p.z+across.z*u+face.z*v);
+      if(i<steps)for(let j=0;j<n;j++){const a=i*n+j,b=i*n+(j+1)%n;idx.push(a,b,a+n,b,b+n,a+n);}
+    }
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    geo.setIndex(idx);geo.computeVertexNormals();return mesh(loom,geo,m);
+  }
+  const X=[1,0,0],Y=[0,1,0],Z=[0,0,1];
+  // Lead 1: both SSDs. It rises beside the power supply, then runs behind the two plugs; the BX500 ends it.
+  ribbon([[7.4,165,-100],[10.5,167.5,-101],[11,175,-106],[8,181.5,-112],[0,184,-114],[-30,184,-114],[-52,184,-113.8],
+    [-90,184,-114],[-126,184,-113.8],[-133.5,184,-113.8]],[Y,Y,X,Z,Z,Z,Z,Z,Z,Z],8.6,2.1,sataFlat,90);
+  // The insulation-displacement caps that clamp the strip onto each SSD plug.
+  for(const x of [-52,-126]){box(loom,x,184.6,-114.9,18,9.8,2.2,abs,.5);box(loom,x+6.2,184.6,-116.1,3.2,6.4,.5,abs,.2);}
+  // Lead 2: the WD Blue, ending on the back of its plug.
+  ribbon([[7.4,152.5,-58],[10.8,155,-57.5],[12,168,-58.5],[11.2,181,-62.5],[10,189,-63.5],[9.8,194,-60],[9.8,194,-53]],
+    [Y,Y,X,X,X,X,X],8.6,2.1,sataFlat,50);
+  // ── Fan hub ────────────────────────────────────────────────────────────────────────────────────
+  // SATA-powered PWM + ARGB hub stuck to the back of the step, between its two grommets. It takes the
+  // PWM signal from CHA_FAN2 and the ARGB signal from ADD_GEN2, and fans them out to the seven case fans.
+  const hubBody=material('Hub PWM/ARGB · ABS negro',0x1b1d20,.1,.42);
+  const housing=material('Conector de ventilador · nylon negro',0x131417,.05,.5);
+  box(loom,22,121,-76,7,36,28,hubBody,1.2);
+  box(loom,25.55,121,-76,.5,31,23,rubber,.2);
+  for(let k=0;k<8;k++){
+    const y=107+k*4.1;
+    box(loom,18.25,y,-69,.7,3.6,11.4,abs,.2);box(loom,18.25,y,-82,.7,3.6,8.8,abs,.2);
+  }
+  const hubPrint=label(loom,22,121,-90.08,30,4.2,'PWM · ARGB HUB','#9aa1a4',600);hubPrint.rotation.set(0,Math.PI,Math.PI/2);
+  // SATA power port on the end of the hub; lead 3 comes straight from the power supply and ends there.
+  box(loom,22,128,-92.9,5.2,17.4,5.7,abs,.5);
+  ribbon([[7.4,101,-104],[10.5,103,-104],[13,112,-101],[14.5,123,-98],[17,128,-96.8],[24.6,128,-96.8]],
+    [Y,Y,X,Z,Z,Z],8.6,2.1,sataFlat,44);
+  // ── Thin leads: fans, front panel ──────────────────────────────────────────────────────────────
+  const fanWire=material('Cable de ventilador PWM · PVC negro',0x17191c,.04,.55);
+  const argbWire=material('Cable ARGB · PVC negro mate',0x1f2125,.03,.64);
+  // Several cables sharing a run. A frame is carried along the control points (parallel transport), so
+  // each cable keeps its place across the bundle; each one then leaves for its own connector (`tail`).
+  function bundle(points,cables,hint=Z){
+    const P=points.map(p=>V(...p)),T0=[],S=[],U=[];
+    P.forEach((p,i)=>T0.push(P[Math.min(i+1,P.length-1)].clone().sub(P[Math.max(i-1,0)]).normalize()));
+    let side=T0[0].clone().cross(V(...hint));
+    if(side.lengthSq()<1e-6)side=T0[0].clone().cross(V(1,0,0));
+    side.normalize();
+    T0.forEach((t,i)=>{side=side.clone().sub(t.clone().multiplyScalar(t.dot(side))).normalize();S.push(side);U.push(t.clone().cross(side));});
+    for(const {off=[0,0],r,m,tail=[],steps} of cables){
+      const path=P.map((p,i)=>[p.x+S[i].x*off[0]+U[i].x*off[1],p.y+S[i].y*off[0]+U[i].y*off[1],p.z+S[i].z*off[0]+U[i].z*off[1]]);
+      tube(loom,path.concat(tail),r,m,steps||Math.round(path.length*7+tail.length*5),6);
+    }
+  }
+  // Hub ports: PWM column at z −69, ARGB column at z −82, port k at y 107 + 4.1·k.
+  const portY=k=>107+k*4.1;
+  function fanPair(points,k,fromBelow,hint=Z){
+    const y=portY(k),s=fromBelow?-1:1;
+    for(const z of [-69,-82])box(loom,15.5,y,z,6,3.2,z===-69?10.4:7.9,housing,.3);
+    bundle(points,[
+      {off:[1.05,0],r:.62,m:fanWire,tail:[[10.8,y+s*2.2,-69.5],[10.6,y,-69],[12.8,y,-69]]},
+      {off:[-1.05,0],r:.58,m:argbWire,tail:[[10.8,y+s*2.2,-80.5],[10.6,y,-82],[12.8,y,-82]]}],hint);
+  }
+  // Floor fans: out of the frame corner facing the tray, through the bottom grommet, up beside the step.
+  fanPair([[-12,33,-4],[-12,33,-10],[-5,34,-25],[5,34.5,-38],[14.5,34.5,-45],[16.5,34,-52],[19.5,31.5,-62],
+    [21.6,32,-74],[21.6,42,-80],[21.6,92,-80],[15,portY(0)-6,-77]],0,true,Y);
+  fanPair([[1,33,-4],[1,33,-10],[8,33.5,-27],[14,33.5,-40],[17.5,33.5,-46],[19.5,33,-54],[21.4,29.5,-64],
+    [21.8,30,-82],[21.8,42,-90],[21.8,92,-90],[15,portY(1)-6,-77]],1,true,Y);
+  // Lower side fan: through the lower step grommet, under the PCIe leads.
+  fanPair([[41,39,-97],[37,41,-95],[33,52,-90],[29,60,-86.5],[24,62,-85],[22,70,-85],[21.8,92,-85],[15,portY(2)-6,-77]],2,true,X);
+  // Upper side fan: through the upper step grommet, close to the tray.
+  fanPair([[41,162,-97],[36,161,-95],[31.5,156,-80],[28,151,-63],[23.5,148,-60],[23.5,143,-60],[16,141,-61.5],
+    [10,136,-66],[9.5,portY(3)+6,-75.5]],3,false,X);
+  // Rear fan and both roof fans: through the top grommet beside the EPS, along the back of the tray
+  // and down the channel between the power supply and the step.
+  fanPair([[-138,262,8],[-136,267,4],[-128,281,-12],[-115,292,-30],[-98,296.5,-41],[-91,296.5,-48],[-86,296.5,-53],
+    [-40,297,-53],[12,296.5,-53],[20.5,292,-56],[23.5,280,-58],[23.5,152,-58],[16.5,142,-60.5],[10,137,-65],[9.5,portY(4)+6,-75.5]],4,false,Z);
+  fanPair([[-121,294,-5],[-121,294,-11],[-113,295,-27],[-99,298,-40],[-92,299.5,-47],[-86,299.5,-56],[-40,300,-56],
+    [12,299.5,-56],[20.5,295,-59],[23.5,282,-61.5],[23.5,152,-61.5],[16,141,-63],[10,135,-68],[9.5,portY(5)+6,-75.5]],5,false,Z);
+  fanPair([[0,294,-5],[0,294,-11],[-12,297,-30],[-30,301,-41],[-70,302,-42.5],[-86,302,-48],[-88,302,-57],[-40,302.5,-59],
+    [12,302,-59],[21,297,-62],[23.5,284,-65],[23.5,152,-65],[16,140,-65],[10,133,-70],[9.5,portY(6)+6,-75.5]],6,false,Z);
+  // Board-side plugs. Header positions are in board coordinates (the board sits 9 mm higher).
+  const onBoard=y=>y+9;
+  function boardPlug(x,y,count,rows){box(loom,x,onBoard(y),-32,count*2.54+.7,rows===2?5.7:3.5,6.8,housing,.35);}
+  // Hub back to the board: PWM to CHA_FAN2, ARGB to ADD_GEN2, under the bottom edge of the board.
+  boardPlug(-58,48,4,1);boardPlug(-71,48,4,1);
+  bundle([[21.5,103.5,-66],[21.5,98,-63],[23.5,88,-60],[23.5,55,-58.5],[23,40,-55],[23,34.5,-49],[22,34.5,-43],
+    [14,35,-39],[0,44,-43.5],[-45,44.5,-44]],[
+    {off:[0,1],r:.62,m:fanWire,tail:[[-54,44.5,-44],[-58,47,-38],[-58,52,-27],[-58,55.5,-25.5],[-58,57,-28]]},
+    {off:[0,-1],r:.58,m:argbWire,tail:[[-62,44.5,-44],[-71,47,-38],[-71,52,-27],[-71,55.5,-25.5],[-71,57,-28]]}],X);
+  // CPU fan lead, from the Gamma 500 fan to CPU_FAN.
+  boardPlug(19.5,263,4,1);
+  tube(loom,[[4,251,5],[3,255,1],[6,262,-8],[14,268.5,-20],[19.5,271.5,-25],[19.5,272,-29]],.62,fanWire,24,6);
+  // Front I/O board under the roof strip, and its four leads.
+  box(loom,68,309.6,-93,140,1.6,16,pcb,.3);
+  for(const x of [7,81])box(loom,x,311.4,-93,14.6,2,7,tin,.3);
+  // USB 3.0: thick and stiff, down the inner corner of the step and around the right edge of the board.
+  box(loom,81,onBoard(140),-26.4,8.2,20.4,7.6,housing,.5);
+  box(loom,81,onBoard(140)+11,-24.6,5,1.6,3,housing,.3);
+  tube(loom,[[34,308.5,-92],[33,302,-84],[30.5,288,-62],[30,268,-52],[30,175,-51],[30.5,158,-51],[42,150,-50],[66,146.5,-48.5],
+    [90,145.5,-45],[95.5,146,-33],[93,148,-21],[86,149,-18.5],[81,149,-21]],2.3,sleeve,90,10);
+  // HD audio, USB 2.0 and the front-panel switch and LED pairs: down the back of the case, along the
+  // floor, through the bottom grommet and along the bottom edge of the board.
+  boardPlug(-142,48,5,2);boardPlug(-43,48,5,2);
+  const fpX=[-14,-6.5],fpY=[onBoard(48)+1.27,onBoard(48)-1.27];
+  for(const px of fpX)for(const py of fpY)box(loom,px,py,-32,5.3,2.45,6.8,housing,.3);
+  const frontWire=material('Cables del panel frontal · PVC negro',0x1b1d20,.04,.58);
+  bundle([[22,308,-96],[22.5,302,-104],[23,280,-107],[23,70,-107],[22.5,40,-104],[18,28,-92],[10,27.5,-66],[6.5,29,-54],
+    [6,40,-47],[5,43,-41],[2,46.5,-40.5]],[
+    {off:[0,2.2],r:1.4,m:frontWire,tail:[[-10,47.8,-39.5],[-60,48,-39.5],[-120,48,-39.5],[-138,48.2,-38],[-142,50,-33],[-142,53,-26.5],[-142,56,-25.5],[-142,57,-28]]},
+    {off:[0,-1.2],r:1.6,m:frontWire,tail:[[-10,45,-38.5],[-38,45,-38.5],[-43,47,-35],[-43,51.5,-26.5],[-43,55.5,-25],[-43,57,-28]]},
+    ...fpX.flatMap((px,i)=>fpY.map((py,j)=>({off:[1.8+i*1.1,(j-.5)*1.1],r:.5,m:frontWire,
+      tail:[[-2,47.5,-34],[px,49,-31],[px,52,-26.5],[px,py-1,-25.2],[px,py,-28]]})))],X);
+  // Velcro straps: the EPS run beside the step, and the fan leads on the back of the tray.
+  const velcro=material('Velcro negro',0x1d1f21,.0,.92);
+  const eStrap=group(loom,15.4,225,-77.8,'up');
+  sheet(eStrap,rrect(-2.7,-8.4,2.7,8.4,1.4),[rrect(-1.8,-7.5,1.8,7.5,.9)],-2,4,velcro);
+  const fStrap=group(loom,-40,299.5,-56,'front');
+  sheet(fStrap,rrect(-5.6,-5.4,5.6,5.4,1.6),[rrect(-4.7,-4.5,4.7,4.5,1.1)],-2,4,velcro);
   // Everyday cables at the back: IEC power cord, DisplayPort to the LG monitor, USB keyboard and mouse.
   const cables=part('cablesTraseros','Cables traseros · corriente, monitor, teclado y mouse');
   const pvc=material('Cable · PVC negro',0x141619,.05,.6);

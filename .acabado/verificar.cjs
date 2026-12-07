@@ -15,7 +15,7 @@ const path=require('path'),{pathToFileURL}=require('url'),assert=require('assert
  assert((await p.locator('.piezas-estado').textContent()).includes('10 de 25'));
  await p.locator('.riel-btn[data-modulo="piezas"]').click();
  assert.equal(await p.locator('#horizontes-ebox').getAttribute('data-panel'),'abierto');
- await p.locator('.riel-btn[data-modulo="ficha"]').click();assert(await p.locator('#sec-ficha').isVisible());
+ await p.locator('.riel-btn[data-modulo="ficha"]').click();await p.locator('#sec-ficha').waitFor({state:'visible',timeout:4000});
  await p.locator('[data-herr="cerrar-panel"]').click();
  await p.keyboard.press('Control+k');await p.locator('.buscador[open]').waitFor();
  await p.keyboard.type('trasera');await p.keyboard.press('Enter');
