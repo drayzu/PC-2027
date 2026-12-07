@@ -8,11 +8,19 @@ const path=require('path'),{pathToFileURL}=require('url'),assert=require('assert
  const file=path.resolve(__dirname,'../EBOX270-D1 - Visor 3D.html');
  await p.goto(pathToFileURL(file).href);
  await p.waitForFunction(()=>document.querySelector('#horizontes-ebox').dataset.estado==='listo');
- await p.locator('[data-vista="placa"]').click();assert.equal(await p.locator('[data-vista="placa"]').getAttribute('aria-pressed'),'true');
- assert((await p.locator('.piezas-estado').innerText()).includes('6 de 25'));
+ await p.locator('[data-herr="mas-vistas"]').click();await p.locator('[data-vista="placa"]').click();assert.equal(await p.locator('[data-vista="placa"]').getAttribute('aria-pressed'),'true');
+ assert((await p.locator('.piezas-estado').textContent()).includes('6 de 25'));
  await p.keyboard.press('8');
  assert.equal(await p.locator('[data-vista="cableado"]').getAttribute('aria-pressed'),'true');
- assert((await p.locator('.piezas-estado').innerText()).includes('10 de 25'));
+ assert((await p.locator('.piezas-estado').textContent()).includes('10 de 25'));
+ await p.locator('.riel-btn[data-modulo="piezas"]').click();
+ assert.equal(await p.locator('#horizontes-ebox').getAttribute('data-panel'),'abierto');
+ await p.locator('.riel-btn[data-modulo="ficha"]').click();assert(await p.locator('#sec-ficha').isVisible());
+ await p.locator('[data-herr="cerrar-panel"]').click();
+ await p.keyboard.press('Control+k');await p.locator('.buscador[open]').waitFor();
+ await p.keyboard.type('trasera');await p.keyboard.press('Enter');
+ assert.equal(await p.locator('[data-vista="rear"]').getAttribute('aria-pressed'),'true');
+ await p.locator('[data-herr="menu"]').click();assert(await p.locator('.menu').isVisible());await p.keyboard.press('Escape');
  await p.locator('[data-vista="closed"]').click();await p.locator('[data-herr="rgb"]').click();
  assert.equal(await p.locator('[data-herr="rgb"]').getAttribute('aria-pressed'),'true');await p.locator('[data-herr="rgb"]').click();
  await p.locator('[data-herr="pelicula"]').click();
@@ -20,7 +28,7 @@ const path=require('path'),{pathToFileURL}=require('url'),assert=require('assert
  await p.keyboard.press('Escape');
  await p.waitForFunction(()=>!document.querySelector('#horizontes-ebox').classList.contains('en-pelicula'));
  await p.setViewportSize({width:375,height:800});
- await p.locator('[data-vista="placa"]').click();
+ await p.locator('[data-herr="mas-vistas"]').click();await p.locator('[data-vista="placa"]').click();
  assert.equal(await p.locator('[data-vista="placa"]').getAttribute('aria-pressed'),'true');
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await p.goto(pathToFileURL(path.join(__dirname,'inline.html')).href);
@@ -37,6 +45,6 @@ const path=require('path'),{pathToFileURL}=require('url'),assert=require('assert
  await f.locator('[data-op="right"]').click();const after=await surface.screenshot();
  assert(!before.equals(after),'Orbit did not change scene');
  await f.locator('[data-op="in"]').click();assert(!(await surface.screenshot()).equals(after),'Zoom did not change scene');
- assert.deepEqual(errors,[]);console.log('RGB, película, atajo 8, placa, cableado, móvil y las once vistas sin conexión: OK.');
+ assert.deepEqual(errors,[]);console.log('Riel, buscador, menú, RGB, película, atajo 8, placa, cableado, móvil y las once vistas sin conexión: OK.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

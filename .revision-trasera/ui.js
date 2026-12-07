@@ -7,43 +7,58 @@ function mountUI(viewer) {
   const inspector = q('.inspector'), lista = q('.lista-piezas'), etiqueta = q('.etiqueta-3d');
   const mqMovil = matchMedia('(max-width: 720px)'), mqTacto = matchMedia('(hover: none)');
   const mqQuieto = matchMedia('(prefers-reduced-motion: reduce)');
-  const tabs = qa('[role=tab]'), secciones = {piezas: q('#sec-piezas'), ficha: q('#sec-ficha')};
+  const secciones = {piezas: q('#sec-piezas'), ficha: q('#sec-ficha'), aire: q('#sec-aire')};
+  const MODULOS = {
+    piezas: {titulo: 'Componentes', meta: mqTacto.matches ? 'Toca una pieza para verla en el modelo.' : 'Pasa el puntero sobre una pieza para verla en el modelo.'},
+    ficha: {titulo: 'Ficha técnica', meta: 'Lo esencial del equipo, de un vistazo.'},
+    aire: {titulo: 'Flujo de aire', meta: 'Simulación aproximada · cámara lenta ×10'}
+  };
+  const rielBtns = qa('.riel-btn[data-modulo]');
 
-  // ── Paneles y pestañas (también sirven sin WebGL) ──────────────────────────────────────────────
-  let pestana = 'piezas';
-  function setPestana(nombre, enfocar) {
-    pestana = nombre;
-    for (const t of tabs) {
-      const activa = t.id === 'tab-' + nombre;
-      t.setAttribute('aria-selected', activa); t.tabIndex = activa ? 0 : -1;
-      if (activa && enfocar) t.focus();
-    }
+  // ── Módulos: el riel abre cada uno en el mismo panel (también sirve sin WebGL) ─────────────────
+  let modulo = 'piezas', syncAire = () => {};
+  function setModulo(nombre) {
+    modulo = nombre;
     for (const [n, s] of Object.entries(secciones)) s.hidden = n !== nombre;
-    sincronizarAccesos();
+    q('#inspector-titulo').textContent = MODULOS[nombre].titulo;
+    q('.inspector-meta').textContent = MODULOS[nombre].meta;
+    sincronizarRiel();
   }
   const panelAbierto = () => app.dataset.panel === 'abierto';
   function setPanel(abierto, nombre) {
-    if (nombre) setPestana(nombre);
+    if (nombre) setModulo(nombre);
     app.dataset.panel = abierto ? 'abierto' : 'cerrado';
-    q('[data-herr=panel]').setAttribute('aria-pressed', abierto);
-    sincronizarAccesos(); medir();
+    sincronizarRiel(); syncAire(); medir();
   }
-  function sincronizarAccesos() {
-    for (const b of qa('[data-abrir]')) b.setAttribute('aria-expanded', panelAbierto() && pestana === b.dataset.abrir);
+  const alternarModulo = n => setPanel(!(panelAbierto() && modulo === n), n);
+  function sincronizarRiel() {
+    for (const b of rielBtns) b.setAttribute('aria-pressed', panelAbierto() && modulo === b.dataset.modulo);
   }
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => setPestana(t.id.slice(4)));
-    t.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      e.preventDefault(); e.stopPropagation();
-      setPestana(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].id.slice(4), true);
-    });
-  });
-  for (const b of qa('[data-abrir]')) b.addEventListener('click', () => {
-    const n = b.dataset.abrir; setPanel(!(panelAbierto() && pestana === n), n);
-  });
-  q('[data-herr=panel]').addEventListener('click', () => setPanel(!panelAbierto()));
+  for (const b of rielBtns) b.addEventListener('click', () => alternarModulo(b.dataset.modulo));
   q('[data-herr=cerrar-panel]').addEventListener('click', () => setPanel(false));
+
+  // ── Ventanas emergentes: menú de opciones y «Más vistas» (solo una abierta a la vez) ───────────
+  const emergentes = {menu: [q('[data-herr=menu]'), q('.menu')], vistas: [q('[data-herr=mas-vistas]'), q('.mas-vistas')]};
+  function cerrarEmergentes(salvo) {
+    for (const [n, [b, el]] of Object.entries(emergentes)) if (n !== salvo && !el.hidden) { el.hidden = true; b.setAttribute('aria-expanded', 'false'); }
+  }
+  function alternarEmergente(n) {
+    const [b, el] = emergentes[n], abrir = el.hidden;
+    cerrarEmergentes(n); el.hidden = !abrir; b.setAttribute('aria-expanded', abrir);
+    if (abrir && n === 'menu') q('.menu-item:not([hidden])', el)?.focus({preventScroll: true});
+  }
+  emergentes.menu[0].addEventListener('click', () => alternarEmergente('menu'));
+  emergentes.vistas[0].addEventListener('click', () => alternarEmergente('vistas'));
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('.menu,.mas-vistas,[data-herr=menu],[data-herr=mas-vistas]')) cerrarEmergentes();
+  });
+  q('.menu').addEventListener('click', e => { if (e.target.closest('.menu-item')) cerrarEmergentes(); });
+  q('.menu').addEventListener('keydown', e => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault(); e.stopPropagation();
+    const items = qa('.menu-item', q('.menu')).filter(b => !b.hidden && b.offsetParent), i = items.indexOf(document.activeElement);
+    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+  });
   // En el móvil, deslizar la hoja hacia abajo desde el asa o la cabecera la cierra.
   let tiron = null;
   q('.inspector-cabeza').addEventListener('pointerdown', e => { if (mqMovil.matches) tiron = e.clientY; });
@@ -61,7 +76,9 @@ function mountUI(viewer) {
   if (!viewer) {
     app.dataset.estado = 'respaldo'; poster.hidden = false; canvas.hidden = true;
     ayuda.textContent = 'Vista renderizada del montaje. El modo interactivo necesita WebGL.';
-    q('#tab-piezas').hidden = true; setPestana('ficha'); setPanel(!mqMovil.matches);
+    for (const b of rielBtns) b.hidden = b.dataset.modulo !== 'ficha';
+    q('.riel [data-herr=buscar]').hidden = true; q('.riel-sep').hidden = true;
+    setPanel(!mqMovil.matches, 'ficha');
     return;
   }
 
@@ -116,7 +133,6 @@ function mountUI(viewer) {
     }
     bloque.append(h, ul); lista.append(bloque);
   }
-  q('.pestana-num').textContent = viewer.parts.length;
 
   lista.addEventListener('click', e => {
     const b = e.target.closest('button'), li = e.target.closest('.pieza'); if (!b || !li) return;
@@ -166,7 +182,7 @@ function mountUI(viewer) {
   const seleccion = q('.seleccion');
   function elegir(k) {
     viewer.elegir(k);
-    if (k && panelAbierto() && pestana === 'piezas') filas.get(k)?.scrollIntoView({block: 'nearest', behavior: mqQuieto.matches ? 'auto' : 'smooth'});
+    if (k && panelAbierto() && modulo === 'piezas') filas.get(k)?.scrollIntoView({block: 'nearest', behavior: mqQuieto.matches ? 'auto' : 'smooth'});
   }
   for (const b of qa('[data-sel]')) b.addEventListener('click', () => {
     const k = viewer.estado.elegida; if (!k) return;
@@ -178,14 +194,25 @@ function mountUI(viewer) {
   });
 
   // ── Vistas ─────────────────────────────────────────────────────────────────────────────────────
-  const chips = qa('.vista');
-  for (const b of chips) b.addEventListener('click', () => { viewer.irA(b.dataset.vista); ocultarAyuda(); });
+  // Orden fijo de las vistas (atajos 1–8), aunque los botones vivan en lugares distintos.
+  const ORDEN = ['closed', 'open', 'service', 'rear', 'gpu', 'cooler', 'placa', 'cableado'];
+  const posicion = b => { const i = ORDEN.indexOf(b.dataset.vista); return i < 0 ? 99 : i; };
+  const chips = qa('[data-vista]').sort((a, b) => posicion(a) - posicion(b)), botonMas = q('[data-herr=mas-vistas]');
+  for (const b of chips) b.addEventListener('click', () => { viewer.irA(b.dataset.vista); ocultarAyuda(); cerrarEmergentes(); });
   const nombreVista = id => chips.find(b => b.dataset.vista === id)?.getAttribute('aria-label') || id;
+  // Si la vista actual está dentro de «Más vistas», el botón toma su nombre corto.
+  function sincronizarMas(vista) {
+    const tile = chips.find(b => b.dataset.vista === vista && b.classList.contains('tile'));
+    q('.segmento-mas-texto', botonMas).textContent = tile ? q('.tile-nombre', tile).textContent : 'Más vistas';
+    botonMas.setAttribute('aria-pressed', !!tile);
+    botonMas.setAttribute('aria-label', tile ? 'Más vistas · ahora: ' + tile.getAttribute('aria-label') : 'Más vistas');
+  }
 
   // ── Estado del visor → interfaz ────────────────────────────────────────────────────────────────
   const aislado = q('.aislado');
   viewer.on('estado', s => {
     for (const b of chips) b.setAttribute('aria-pressed', b.dataset.vista === s.vista);
+    sincronizarMas(s.vista);
     canvas.setAttribute('aria-label', 'Modelo tridimensional del EBOX270-D1. Vista: ' + nombreVista(s.vista) + '.');
     let visibles = 0;
     for (const [k, li] of filas) {
@@ -216,9 +243,9 @@ function mountUI(viewer) {
       q('[data-sel=aislar]', seleccion).setAttribute('aria-pressed', !!s.aislado && s.aislado.size === 1 && s.aislado.has(s.elegida));
       seleccion.hidden = false; ocultarAyuda();
     } else seleccion.hidden = true;
-    q('[data-herr=auto]').setAttribute('aria-pressed', s.auto);
+    q('[data-herr=auto]').setAttribute('aria-checked', s.auto);
     q('[data-herr=rgb]').setAttribute('aria-pressed', s.rgb); app.classList.toggle('modo-rgb', s.rgb);
-    q('[data-herr=aire]').setAttribute('aria-pressed', s.aire); q('.panel-aire').hidden = !s.aire; app.classList.toggle('modo-aire', s.aire);
+    app.classList.toggle('modo-aire', s.aire);
     actualizarEtiqueta(); medir();
   });
   q('[data-accion=salir-aislado]').addEventListener('click', () => viewer.aislar(null));
@@ -283,18 +310,21 @@ function mountUI(viewer) {
 
   // Flujo de aire (aire.js): partículas que siguen el aire, temperatura del aire y de las piezas, y una
   // comparación de configuraciones de ventiladores.
-  const panelAire = q('.panel-aire');
+  // La simulación corre mientras el módulo «Flujo de aire» está abierto.
+  const panelAire = q('#sec-aire');
   const MODOS = {entra: 'Entra', sale: 'Sale', apagado: 'Apagado'}, SIGUIENTE = {entra: 'sale', sale: 'apagado', apagado: 'entra'};
   const cfm = v => Math.round(v) + ' CFM', grados = (v, d = 0) => v.toFixed(d).replace('.', ',') + ' °C';
   const nivel = (t, lim) => t >= lim ? 'alto' : t >= lim - 15 ? 'medio' : 'bien';
-  function alternarAire() {
-    if (!viewer.tieneAire) return;
-    const v = !viewer.estado.aire;
+  syncAire = () => {
+    if (!viewer.tieneAire || app.classList.contains('en-pelicula')) return;
+    const v = panelAbierto() && modulo === 'aire';
+    if (v === viewer.estado.aire) return;
     if (v && viewer.estado.vista === 'closed') viewer.irA('open');
     viewer.setAire(v);
-    avisar(v ? 'Flujo de aire · azul es aire fresco, rojo es aire caliente' : 'Flujo de aire oculto');
-  }
-  herr('aire').hidden = !viewer.tieneAire; herr('aire').addEventListener('click', alternarAire);
+    if (v) avisar('Azul es aire fresco · rojo es aire caliente');
+  };
+  const alternarAire = () => { if (viewer.tieneAire) alternarModulo('aire'); };
+  q('.riel-btn[data-modulo=aire]').hidden = !viewer.tieneAire;
   if (viewer.tieneAire) {
     const ul = q('.aire-vents', panelAire);
     for (const v of viewer.aire.ventiladores) {
@@ -392,9 +422,8 @@ function mountUI(viewer) {
   }
   btnCompleta.addEventListener('click', alternarCompleta);
   const syncCompleta = () => {
-    const v = enCompleta(); btnCompleta.setAttribute('aria-pressed', v);
-    btnCompleta.setAttribute('aria-label', v ? 'Salir de pantalla completa' : 'Pantalla completa');
-    btnCompleta.dataset.tip = (v ? 'Salir de pantalla completa' : 'Pantalla completa') + ' · F';
+    const v = enCompleta(); btnCompleta.setAttribute('aria-checked', v);
+    q('span', btnCompleta).textContent = v ? 'Salir de pantalla completa' : 'Pantalla completa';
     q('use', btnCompleta).setAttribute('href', v ? '#i-contraer' : '#i-expandir');
   };
   document.addEventListener('fullscreenchange', syncCompleta); document.addEventListener('webkitfullscreenchange', syncCompleta);
@@ -442,9 +471,10 @@ function mountUI(viewer) {
   let panelAntes = false;
   const pelicula = viewer.pelicula && typeof montarPelicula === 'function' ? montarPelicula(viewer, app, {
     antes() {
-      panelAntes = panelAbierto(); setPanel(false); elegir(null); resaltarDesdePanel(null);
-      sobrePuntero = null; etiqueta.classList.remove('visible');
+      panelAntes = panelAbierto() && modulo !== 'aire'; setPanel(false); elegir(null); resaltarDesdePanel(null);
+      sobrePuntero = null; etiqueta.classList.remove('visible'); cerrarEmergentes();
       if (dialogo.open) dialogo.close();
+      if (buscador.open) buscador.close();
     },
     despues(natural) {
       medir();
@@ -461,16 +491,86 @@ function mountUI(viewer) {
   const abrirAtajos = () => { if (!dialogo.open) dialogo.showModal(); };
   herr('atajos').addEventListener('click', abrirAtajos);
   dialogo.addEventListener('click', e => { if (e.target === dialogo) dialogo.close(); });
+
+  // ── Buscador (Ctrl K): piezas, vistas, módulos y acciones en un solo lugar ─────────────────────
+  const buscador = q('.buscador'), entrada = q('input', buscador), resultados = q('.buscador-lista', buscador);
+  const normal = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const icono = id => '<svg class="ic" aria-hidden="true"><use href="#' + id + '"/></svg>';
+  const ICONO_VISTA = {closed: 'v-closed', open: 'v-open', service: 'v-service', rear: 'v-rear', gpu: 'v-gpu', cooler: 'v-cooler', placa: 'i-capas', cableado: 'v-cableado'};
+  function opciones() {
+    const lista = [];
+    for (const b of chips) lista.push({grupo: 'Vistas', titulo: b.getAttribute('aria-label'), extra: 'Vista ' + (chips.indexOf(b) + 1), icono: ICONO_VISTA[b.dataset.vista] || 'v-closed', hacer: () => b.click()});
+    for (const b of rielBtns) if (!b.hidden) lista.push({grupo: 'Módulos', titulo: MODULOS[b.dataset.modulo].titulo, extra: 'Panel', icono: q('use', b).getAttribute('href').slice(1), hacer: () => setPanel(true, b.dataset.modulo)});
+    const acc = (titulo, id, extra, hacer, ok = true) => ok && lista.push({grupo: 'Acciones', titulo, extra, icono: id, hacer});
+    acc('Ver la película del armado', 'i-play', 'V', () => pelicula && pelicula.iniciar(), !!pelicula);
+    acc(viewer.estado.rgb ? 'Apagar el modo RGB' : 'Encender el modo RGB', 'i-rgb', 'L', alternarRgb, viewer.tieneRgb);
+    acc(viewer.estado.auto ? 'Detener la autorrotación' : 'Autorrotación', 'i-orbita', 'A', alternarAuto);
+    acc('Restablecer la vista', 'i-restablecer', 'R', restablecer);
+    acc('Guardar captura PNG', 'i-camara', 'P', capturar);
+    acc('Pantalla completa', 'i-expandir', 'F', alternarCompleta, puedeCompleta);
+    acc('Atajos de teclado', 'i-teclado', '?', abrirAtajos, !mqTacto.matches);
+    if (viewer.estado.aislado || viewer.estado.ocultas.size) acc('Mostrar todas las piezas', 'i-ojo', '', () => viewer.mostrarTodo());
+    for (const [k, d] of info) lista.push({grupo: 'Piezas', titulo: d.titulo, extra: d.sub, icono: 'i-aislar', hacer: () => { elegir(k); viewer.enfocar([k]); }});
+    return lista;
+  }
+  let todas = [], visibles = [], marcada = 0;
+  function pintarResultados() {
+    const t = normal(entrada.value.trim()).split(/\s+/).filter(Boolean);
+    visibles = todas.filter(o => { const h = normal(o.titulo + ' ' + o.extra + ' ' + o.grupo); return t.every(p => h.includes(p)); });
+    if (!t.length) visibles = visibles.filter(o => o.grupo !== 'Piezas').concat(visibles.filter(o => o.grupo === 'Piezas').slice(0, 6));
+    marcada = Math.min(marcada, Math.max(0, visibles.length - 1));
+    resultados.textContent = '';
+    if (!visibles.length) { resultados.innerHTML = '<li class="buscador-vacio">Nada coincide con «' + entrada.value.replace(/[<&>]/g, '') + '».</li>'; return; }
+    let grupo = null;
+    visibles.forEach((o, i) => {
+      if (o.grupo !== grupo) { grupo = o.grupo; const g = document.createElement('li'); g.className = 'buscador-grupo'; g.setAttribute('role', 'presentation'); g.textContent = grupo; resultados.append(g); }
+      const li = document.createElement('li');
+      li.className = 'buscador-item'; li.id = 'opcion-' + i; li.setAttribute('role', 'option'); li.dataset.i = i;
+      li.innerHTML = icono(o.icono) + '<b></b><small></small>';
+      q('b', li).textContent = o.titulo; q('small', li).textContent = o.extra;
+      resultados.append(li);
+    });
+    marcar(marcada);
+  }
+  function marcar(i) {
+    marcada = i;
+    for (const li of qa('.buscador-item', resultados)) li.setAttribute('aria-selected', +li.dataset.i === i);
+    const li = q('#opcion-' + i, resultados);
+    if (li) { entrada.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({block: 'nearest'}); }
+  }
+  function ejecutar(i) { const o = visibles[i]; if (!o) return; buscador.close(); o.hacer(); ocultarAyuda(); }
+  function abrirBuscador() {
+    if (buscador.open || app.classList.contains('en-pelicula')) return;
+    cerrarEmergentes(); if (dialogo.open) dialogo.close();
+    todas = opciones(); entrada.value = ''; marcada = 0; pintarResultados();
+    buscador.showModal(); entrada.focus();
+  }
+  q('.riel [data-herr=buscar]').addEventListener('click', abrirBuscador);
+  entrada.addEventListener('input', () => { marcada = 0; pintarResultados(); });
+  entrada.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (visibles.length) marcar((marcada + (e.key === 'ArrowDown' ? 1 : visibles.length - 1)) % visibles.length); }
+    else if (e.key === 'Enter') { e.preventDefault(); ejecutar(marcada); }
+  });
+  resultados.addEventListener('click', e => { const li = e.target.closest('.buscador-item'); if (li) ejecutar(+li.dataset.i); });
+  resultados.addEventListener('pointermove', e => { const li = e.target.closest('.buscador-item'); if (li && +li.dataset.i !== marcada) marcar(+li.dataset.i); });
+  buscador.addEventListener('click', e => { if (e.target === buscador) buscador.close(); });
+
   document.addEventListener('keydown', e => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || dialogo.open) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); buscador.open ? buscador.close() : abrirBuscador(); return; }
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || dialogo.open || buscador.open) return;
+    if (e.key === 'Escape' && (!q('.menu').hidden || !q('.mas-vistas').hidden)) {
+      const enMenu = !q('.menu').hidden; cerrarEmergentes(); e.preventDefault();
+      (enMenu ? q('[data-herr=menu]') : botonMas).focus({preventScroll: true}); return;
+    }
     if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
-    const k = e.key, enLista = e.target.closest && e.target.closest('[role=tablist],.lista-piezas');
+    const k = e.key, enLista = e.target.closest && e.target.closest('.lista-piezas,.menu,.mas-vistas');
     if (/^[1-9]$/.test(k)) { const b = chips[+k - 1]; if (b) { e.preventDefault(); b.click(); } return; }
     const acciones = {
       a: alternarAuto, l: alternarRgb, w: alternarAire, v: () => pelicula && pelicula.iniciar(), r: restablecer, p: capturar, f: alternarCompleta,
       i: () => setPanel(!panelAbierto()),
-      c: () => setPanel(!(panelAbierto() && pestana === 'piezas'), 'piezas'),
-      e: () => setPanel(!(panelAbierto() && pestana === 'ficha'), 'ficha'),
+      c: () => alternarModulo('piezas'),
+      e: () => alternarModulo('ficha'),
+      '/': abrirBuscador,
       '?': abrirAtajos, h: abrirAtajos,
       '+': () => viewer.acercar(1.2), '=': () => viewer.acercar(1.2), '-': () => viewer.acercar(1 / 1.2), _: () => viewer.acercar(1 / 1.2),
       escape: () => {
@@ -496,16 +596,17 @@ function mountUI(viewer) {
     const W = app.clientWidth, H = app.clientHeight, movil = mqMovil.matches, abierto = panelAbierto();
     const der = !movil && abierto ? W - inspector.offsetLeft : 0;
     app.style.setProperty('--der', der + 'px');
-    const dock = q('.dock'), pie = q('.pie');
-    let t, b;
+    const dock = q('.dock'), pie = q('.pie'), riel = q('.riel');
+    let t, b, l;
     if (movil) {
       t = q('.marca').getBoundingClientRect().bottom + 10;
-      const accesos = q('.accesos-moviles');
-      b = abierto ? H - inspector.offsetTop + 10 : H - (pie.offsetTop + accesos.offsetTop) + 12;
+      b = abierto ? H - inspector.offsetTop + 10 : H - riel.offsetTop + 12;
+      l = 0;
     } else {
-      t = 98; b = H - (pie.offsetTop + dock.offsetTop) + 44;
+      t = 104; b = H - (pie.offsetTop + dock.offsetTop) + 40;
+      l = riel.offsetLeft + riel.offsetWidth + 8;
     }
-    viewer.setMargenes({l: movil ? 0 : 24, r: der ? der + 8 : (movil ? 0 : 24), t, b}, primeraMedida);
+    viewer.setMargenes({l, r: der ? der + 8 : (movil ? 0 : l), t, b}, primeraMedida);
     primeraMedida = false;
   }
   window.addEventListener('resize', medir);
@@ -531,7 +632,7 @@ function mountUI(viewer) {
   window.addEventListener('openai:set_globals', e => restaurar(e.detail?.globals?.widgetState));
 
   // ── Arranque ───────────────────────────────────────────────────────────────────────────────────
-  setPanel(window.innerWidth >= 1100 && !mqMovil.matches, 'piezas');
+  setPanel(false, 'piezas'); sincronizarMas('closed');
   viewer.irA('closed', 0);
   if (!restaurar(window.openai?.widgetState)) viewer.intro();
   viewer.on('listo', () => requestAnimationFrame(() => { app.dataset.estado = 'listo'; }));
