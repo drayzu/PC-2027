@@ -285,19 +285,7 @@ li[data-modo=sale] .aire-modo{color:#ffb15c;border-color:rgba(255,177,92,.35);ba
 .segmento[aria-pressed=true]{color:#fff;background:var(--activo);box-shadow:var(--activo-borde)}
 .segmento::before{content:"";position:absolute;left:50%;bottom:5px;width:18px;height:2px;margin-left:-9px;border-radius:2px;background:var(--degradado);box-shadow:0 0 10px rgba(108,213,255,.8);opacity:0;transform:scaleX(.2);transition:opacity .3s,transform .5s var(--resorte)}
 .segmento[aria-pressed=true]::before{opacity:1;transform:none}
-.segmento-mas{padding:0 14px 0 18px}
-.segmento-mas svg{width:15px;height:15px;opacity:.7;transition:transform .4s var(--suave)}
-.segmento-mas[aria-expanded=true] svg{transform:rotate(180deg)}
-.mas-vistas{display:grid;grid-template-columns:repeat(3,128px);gap:4px;padding:6px;border-radius:24px;transform-origin:bottom center;animation:aparece .32s var(--suave)}
 @keyframes aparece{from{opacity:0;transform:translateY(8px) scale(.97)}}
-.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:13px 13px 12px;border:0;border-radius:18px;background:transparent;color:var(--texto-2);text-align:left;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}
-.tile:hover{background:rgba(255,255,255,.06);color:var(--texto)}
-.tile svg{width:22px;height:22px;margin-bottom:12px;transition:color .25s,filter .3s}
-.tile-nombre{font:600 13px/1.2 var(--sans);color:var(--texto)}
-.tile-sub{font-size:12px;line-height:1.3;color:var(--texto-3)}
-.tile kbd{position:absolute;top:11px;right:11px;height:19px;min-width:19px;opacity:.65}
-.tile[aria-pressed=true]{background:var(--activo);box-shadow:var(--activo-borde)}
-.tile[aria-pressed=true] svg{color:var(--verde);filter:drop-shadow(0 0 8px rgba(138,238,85,.6))}
 
 /* Pieza seleccionada */
 .seleccion{display:flex;align-items:center;gap:12px;max-width:min(560px,100%);padding:7px 7px 7px 11px;border-radius:20px;animation:entra .4s var(--suave)}
@@ -380,12 +368,12 @@ li[data-modo=sale] .aire-modo{color:#ffb15c;border-color:rgba(255,177,92,.35);ba
 /* Superficies: sólidas, borde fino, sin sombras difusas; escuadras de acento solo en los paneles grandes */
 .vidrio{background:rgba(7,9,11,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.085)}
 .vidrio::before{display:none}
-:is(.inspector,.dock,.buscador,.seleccion,.mas-vistas,.atajos)::before{display:block;content:"";position:absolute;inset:0;padding:0;border-radius:0;-webkit-mask:none;mask:none;pointer-events:none;--k:var(--acento);--l:8px;
+:is(.inspector,.dock,.buscador,.seleccion,.atajos)::before{display:block;content:"";position:absolute;inset:0;padding:0;border-radius:0;-webkit-mask:none;mask:none;pointer-events:none;--k:var(--acento);--l:8px;
   background:linear-gradient(var(--k),var(--k)) top left/var(--l) 1px,linear-gradient(var(--k),var(--k)) top left/1px var(--l),
     linear-gradient(var(--k),var(--k)) top right/var(--l) 1px,linear-gradient(var(--k),var(--k)) top right/1px var(--l),
     linear-gradient(var(--k),var(--k)) bottom left/var(--l) 1px,linear-gradient(var(--k),var(--k)) bottom left/1px var(--l),
     linear-gradient(var(--k),var(--k)) bottom right/var(--l) 1px,linear-gradient(var(--k),var(--k)) bottom right/1px var(--l);background-repeat:no-repeat;opacity:.7}
-:is(.icono-btn,.boton-texto,.riel,.riel-btn,.barra-grupo,.menu,.menu-item,.aislado,.inspector,.pieza,.pieza-nombre,.destacados,.fila,.aire-carga,.aire-ambiente,.aire-pieza,.aire-cfg,.aire-modo,.dock,.segmento,.mas-vistas,.tile,.seleccion,.etiqueta-texto,.aviso,.buscador,.buscador-item,.atajos,kbd),
+:is(.icono-btn,.boton-texto,.riel,.riel-btn,.barra-grupo,.menu,.menu-item,.aislado,.inspector,.pieza,.pieza-nombre,.destacados,.fila,.aire-carga,.aire-ambiente,.aire-pieza,.aire-cfg,.aire-modo,.dock,.segmento,.seleccion,.etiqueta-texto,.aviso,.buscador,.buscador-item,.atajos,kbd),
 .aire-carga button,.aire-ambiente button,.pieza .icono-btn,.inspector.vidrio{border-radius:var(--r)}
 [data-tip]::after{border-radius:var(--r);background:#07090b;font:500 11px/1.2 var(--mono);letter-spacing:.06em}
 kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
@@ -408,7 +396,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .dato-rotulo,.aire-pieza-nombre{font:500 10.5px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase}
 
 /* Botones y estados: tinte de acento y una línea, nunca brillo */
-.icono-btn:hover,.riel-btn:hover,.segmento:hover,.tile:hover,.menu-item:hover,.buscador-item:hover{background:rgba(255,255,255,.05)}
+.icono-btn:hover,.riel-btn:hover,.segmento:hover,.menu-item:hover,.buscador-item:hover{background:rgba(255,255,255,.05)}
 .icono-btn[aria-pressed=true],.icono-btn[aria-expanded=true]{background:var(--acento-tenue);color:var(--acento)}
 #horizontes-ebox .icono-btn[data-herr=rgb][aria-pressed=true]{background:var(--acento-tenue);color:var(--acento);box-shadow:inset 0 0 0 1px var(--acento-linea)}
 .boton-texto{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font:500 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
@@ -467,22 +455,21 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .aire-barra{border-radius:0;height:4px;box-shadow:none}
 .aire-marcas{font:500 10.5px/1 var(--mono);letter-spacing:.06em}
 
-/* Dock: vistas numeradas como en un instrumento */
+/* Dock: cinta con las ocho vistas numeradas; solo la activa despliega su nombre.
+   Las que aún no se ven llevan un punto de acento arriba a la derecha. */
 .dock{padding:3px}
 .vistas{counter-reset:vista;gap:0}
-.segmento{height:40px;padding:0 18px;font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--texto-3)}
-.segmento:not(.segmento-mas){counter-increment:vista}
-.segmento::before{content:counter(vista,decimal-leading-zero);position:static;width:auto;height:auto;margin:0;border-radius:0;background:none;box-shadow:none;opacity:1;transform:none;color:var(--acento-linea);font-size:10.5px;letter-spacing:.06em}
-.segmento-mas::before{content:none}
+.segmento{height:40px;padding:0 13px;gap:0;font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--texto-3);counter-increment:vista}
+.segmento::before{content:counter(vista,decimal-leading-zero);position:static;width:auto;height:auto;margin:0;border-radius:0;background:none;box-shadow:none;opacity:1;transform:none;color:inherit;font-size:11px;letter-spacing:.06em}
+.segmento:hover{color:var(--texto)}
+.segmento-nombre{display:inline-block;max-width:0;overflow:hidden;opacity:0;transition:max-width .22s var(--suave),margin .22s var(--suave),opacity .15s}
 .segmento[aria-pressed=true]{color:var(--acento);background:var(--acento-tenue);box-shadow:inset 0 -1px 0 var(--acento)}
-.segmento[aria-pressed=true]::before{color:var(--acento)}
-.segmento-mas[aria-expanded=true]{color:var(--texto);background:rgba(255,255,255,.05)}
-.mas-vistas{padding:4px;gap:2px}
-.tile{padding:12px}
-.tile-nombre{font:500 12px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase}
-.tile-sub{font-size:11.5px}
-.tile[aria-pressed=true]{background:var(--acento-tenue);box-shadow:inset 0 -1px 0 var(--acento)}
-.tile[aria-pressed=true] svg{color:var(--acento);filter:none}
+/* El nombre que entra espera a que el que sale se pliegue, así la cinta no se desborda en el móvil */
+.segmento[aria-pressed=true] .segmento-nombre{max-width:130px;margin-left:9px;opacity:1;transition:max-width .45s var(--suave) .12s,margin .45s var(--suave) .12s,opacity .3s .2s}
+.segmento:not(.ya-vista),.segmento:not(.ya-vista):hover{background-image:linear-gradient(var(--acento),var(--acento));background-repeat:no-repeat;background-position:right 6px top 9px;background-size:3px 3px}
+.vistas-cuenta{display:flex;align-items:center;align-self:stretch;margin:8px 0 8px 3px;padding:0 11px 0 13px;border-left:1px solid rgba(255,255,255,.08);font:500 11px/1 var(--mono);letter-spacing:.08em;color:var(--texto-3);white-space:nowrap;transition:color .4s}
+.vistas-cuenta b{font-weight:500;color:var(--texto);transition:color .4s}
+.vistas-cuenta.completa,.vistas-cuenta.completa b{color:var(--acento)}
 .ayuda-ebox{font-family:var(--mono);font-size:11px;letter-spacing:.04em}
 
 /* Etiqueta sobre el modelo: retícula cuadrada y texto en mono */
@@ -518,7 +505,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
   .riel-sep{width:1px;height:auto;margin:9px 4px}
   .riel-btn{width:44px;height:44px}
   .riel-btn::before{left:50%;top:auto;bottom:-4px;width:16px;height:2px;margin:0 0 0 -8px;transform:scaleX(.2)}
-  .estudio:has(.seleccion:not([hidden])) .riel,.estudio:has(.mas-vistas:not([hidden])) .riel{opacity:0;pointer-events:none}
+  .estudio:has(.seleccion:not([hidden])) .riel{opacity:0;pointer-events:none}
   .aislado{top:calc(112px + var(--sa-t));left:50%;max-width:calc(100% - 24px)}
   .aviso{top:calc(112px + var(--sa-t));left:50%}
   .estudio:has(.aislado:not([hidden])) .aviso{top:calc(164px + var(--sa-t))}
@@ -533,16 +520,13 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
   .estudio[data-panel=abierto] .pie>*{pointer-events:none}
   .ayuda-ebox{display:none}
   .seleccion{max-width:calc(100% - 24px)}
-  .mas-vistas{grid-template-columns:repeat(3,minmax(0,1fr));width:calc(100% - 24px)}
-  .tile{padding:11px 10px 10px}
-  .tile svg{margin-bottom:8px}
-  .tile kbd{display:none}
-  .segmento{height:42px;padding:0 13px;letter-spacing:.1em}
-  .segmento-mas{padding:0 12px 0 16px}
+  .segmento{height:42px;padding:0 9px;letter-spacing:.1em}
+  .segmento[aria-pressed=true] .segmento-nombre{margin-left:8px}
+  .vistas-cuenta{display:none}
   .fila{grid-template-columns:86px 1fr}
   .buscador{margin-top:10vh}
 }
-@media (max-width:360px){.marca h1{font-size:23px}.bajada{font-size:10.5px}.segmento{padding:0 10px}}
+@media (max-width:360px){.marca h1{font-size:23px}.bajada{font-size:10.5px}.segmento{padding:0 7px}}
 @media (prefers-reduced-motion:reduce){.aura i,.cta-borde,.cta-halo{animation:none}}
 
 /* ── Modo película ───────────────────────────────────────────────────────────────────────────── */
@@ -833,21 +817,21 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
       <button type="button" class="icono-btn" data-sel="cerrar" aria-label="Quitar la selección" data-tip="Quitar · Esc"><svg class="ic"><use href="#i-cerrar"/></svg></button>
     </div>
   </div>
-  <div class="mas-vistas vidrio" id="mas-vistas" role="group" aria-label="Más vistas" hidden>
-    <button type="button" class="tile" data-vista="service" aria-pressed="false" aria-label="Segunda cámara"><svg class="ic"><use href="#v-service"/></svg><span class="tile-nombre">2.ª cámara</span><span class="tile-sub">Fuente y discos</span><kbd>3</kbd></button>
-    <button type="button" class="tile" data-vista="rear" aria-pressed="false" aria-label="Parte trasera"><svg class="ic"><use href="#v-rear"/></svg><span class="tile-nombre">Trasera</span><span class="tile-sub">Puertos y salidas</span><kbd>4</kbd></button>
-    <button type="button" class="tile" data-vista="gpu" aria-pressed="false" aria-label="Radeon RX 9070 GRE"><svg class="ic"><use href="#v-gpu"/></svg><span class="tile-nombre">Radeon</span><span class="tile-sub">RX 9070 GRE</span><kbd>5</kbd></button>
-    <button type="button" class="tile" data-vista="cooler" aria-pressed="false" aria-label="GameMax Gamma 500"><svg class="ic"><use href="#v-cooler"/></svg><span class="tile-nombre">Disipador</span><span class="tile-sub">Gamma 500</span><kbd>6</kbd></button>
-    <button type="button" class="tile" data-vista="placa" aria-pressed="false" aria-label="Placa, RAM y M.2"><svg class="ic"><use href="#i-capas"/></svg><span class="tile-nombre">Placa</span><span class="tile-sub">RAM y M.2</span><kbd>7</kbd></button>
-    <button type="button" class="tile" data-vista="cableado" aria-pressed="false" aria-label="Cableado y ventiladores"><svg class="ic"><use href="#v-cableado"/></svg><span class="tile-nombre">Cableado</span><span class="tile-sub">y ventiladores</span><kbd>8</kbd></button>
-  </div>
   <p class="ayuda-ebox"></p>
+  <!-- Cinta de vistas: las ocho siempre a la vista como números (los atajos 1–8); solo la activa
+       despliega su nombre. Un punto marca las que aún no se han visto y el contador lleva la cuenta. -->
   <div class="dock vidrio">
     <div class="vistas" role="group" aria-label="Vistas de cámara">
-      <button type="button" class="segmento" data-vista="closed" aria-pressed="true" aria-label="Exterior" data-tip="Gabinete cerrado · 1">Exterior</button>
-      <button type="button" class="segmento" data-vista="open" aria-pressed="false" aria-label="Interior" data-tip="Sin cristales · 2">Interior</button>
-      <button type="button" class="segmento segmento-mas" data-herr="mas-vistas" aria-pressed="false" aria-expanded="false" aria-controls="mas-vistas"><span class="segmento-mas-texto">Más vistas</span><svg class="ic"><use href="#i-arriba"/></svg></button>
+      <button type="button" class="segmento" data-vista="closed" aria-pressed="true" aria-label="Exterior" data-tip="Exterior · gabinete cerrado"><span class="segmento-nombre">Exterior</span></button>
+      <button type="button" class="segmento" data-vista="open" aria-pressed="false" aria-label="Interior" data-tip="Interior · sin cristales"><span class="segmento-nombre">Interior</span></button>
+      <button type="button" class="segmento" data-vista="service" aria-pressed="false" aria-label="Segunda cámara" data-tip="2.ª cámara · fuente y discos"><span class="segmento-nombre">2.ª cámara</span></button>
+      <button type="button" class="segmento" data-vista="rear" aria-pressed="false" aria-label="Parte trasera" data-tip="Trasera · puertos y salidas"><span class="segmento-nombre">Trasera</span></button>
+      <button type="button" class="segmento" data-vista="gpu" aria-pressed="false" aria-label="Radeon RX 9070 GRE" data-tip="Radeon · RX 9070 GRE"><span class="segmento-nombre">Radeon</span></button>
+      <button type="button" class="segmento" data-vista="cooler" aria-pressed="false" aria-label="GameMax Gamma 500" data-tip="Disipador · Gamma 500"><span class="segmento-nombre">Disipador</span></button>
+      <button type="button" class="segmento" data-vista="placa" aria-pressed="false" aria-label="Placa, RAM y M.2" data-tip="Placa · RAM y M.2"><span class="segmento-nombre">Placa</span></button>
+      <button type="button" class="segmento" data-vista="cableado" aria-pressed="false" aria-label="Cableado y ventiladores" data-tip="Cableado · y ventiladores"><span class="segmento-nombre">Cableado</span></button>
     </div>
+    <span class="vistas-cuenta" aria-label="Vistas recorridas"><b>1</b>/8</span>
   </div>
 </div>
 
@@ -4378,8 +4362,8 @@ function mountUI(viewer) {
   for (const b of rielBtns) b.addEventListener('click', () => alternarModulo(b.dataset.modulo));
   q('[data-herr=cerrar-panel]').addEventListener('click', () => setPanel(false));
 
-  // ── Ventanas emergentes: menú de opciones y «Más vistas» (solo una abierta a la vez) ───────────
-  const emergentes = {menu: [q('[data-herr=menu]'), q('.menu')], vistas: [q('[data-herr=mas-vistas]'), q('.mas-vistas')]};
+  // ── Ventana emergente: menú de opciones ────────────────────────────────────────────────────────
+  const emergentes = {menu: [q('[data-herr=menu]'), q('.menu')]};
   function cerrarEmergentes(salvo) {
     for (const [n, [b, el]] of Object.entries(emergentes)) if (n !== salvo && !el.hidden) { el.hidden = true; b.setAttribute('aria-expanded', 'false'); }
   }
@@ -4389,9 +4373,8 @@ function mountUI(viewer) {
     if (abrir && n === 'menu') q('.menu-item:not([hidden])', el)?.focus({preventScroll: true});
   }
   emergentes.menu[0].addEventListener('click', () => alternarEmergente('menu'));
-  emergentes.vistas[0].addEventListener('click', () => alternarEmergente('vistas'));
   document.addEventListener('pointerdown', e => {
-    if (!e.target.closest('.menu,.mas-vistas,[data-herr=menu],[data-herr=mas-vistas]')) cerrarEmergentes();
+    if (!e.target.closest('.menu,[data-herr=menu]')) cerrarEmergentes();
   });
   q('.menu').addEventListener('click', e => { if (e.target.closest('.menu-item')) cerrarEmergentes(); });
   q('.menu').addEventListener('keydown', e => {
@@ -4535,25 +4518,26 @@ function mountUI(viewer) {
   });
 
   // ── Vistas ─────────────────────────────────────────────────────────────────────────────────────
-  // Orden fijo de las vistas (atajos 1–8), aunque los botones vivan en lugares distintos.
-  const ORDEN = ['closed', 'open', 'service', 'rear', 'gpu', 'cooler', 'placa', 'cableado'];
-  const posicion = b => { const i = ORDEN.indexOf(b.dataset.vista); return i < 0 ? 99 : i; };
-  const chips = qa('[data-vista]').sort((a, b) => posicion(a) - posicion(b)), botonMas = q('[data-herr=mas-vistas]');
+  // La cinta del dock trae las ocho en orden (atajos 1–8).
+  const chips = qa('.vistas [data-vista]');
   for (const b of chips) b.addEventListener('click', () => { viewer.irA(b.dataset.vista); ocultarAyuda(); cerrarEmergentes(); });
   const nombreVista = id => chips.find(b => b.dataset.vista === id)?.getAttribute('aria-label') || id;
-  // Si la vista actual está dentro de «Más vistas», el botón toma su nombre corto.
-  function sincronizarMas(vista) {
-    const tile = chips.find(b => b.dataset.vista === vista && b.classList.contains('tile'));
-    q('.segmento-mas-texto', botonMas).textContent = tile ? q('.tile-nombre', tile).textContent : 'Más vistas';
-    botonMas.setAttribute('aria-pressed', !!tile);
-    botonMas.setAttribute('aria-label', tile ? 'Más vistas · ahora: ' + tile.getAttribute('aria-label') : 'Más vistas');
+  // Vistas ya recorridas en esta visita: pierden su punto y suben el contador.
+  const recorridas = new Set(), cuenta = q('.vistas-cuenta');
+  function marcarRecorrida(vista) {
+    if (recorridas.has(vista)) return;
+    recorridas.add(vista);
+    for (const b of chips) b.classList.toggle('ya-vista', recorridas.has(b.dataset.vista));
+    q('b', cuenta).textContent = recorridas.size;
+    cuenta.classList.toggle('completa', recorridas.size === chips.length);
+    cuenta.setAttribute('aria-label', 'Vistas recorridas: ' + recorridas.size + ' de ' + chips.length);
   }
 
   // ── Estado del visor → interfaz ────────────────────────────────────────────────────────────────
   const aislado = q('.aislado');
   viewer.on('estado', s => {
     for (const b of chips) b.setAttribute('aria-pressed', b.dataset.vista === s.vista);
-    sincronizarMas(s.vista);
+    marcarRecorrida(s.vista);
     canvas.setAttribute('aria-label', 'Modelo tridimensional del EBOX270-D1. Vista: ' + nombreVista(s.vista) + '.');
     let visibles = 0;
     for (const [k, li] of filas) {
@@ -4899,12 +4883,12 @@ function mountUI(viewer) {
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); buscador.open ? buscador.close() : abrirBuscador(); return; }
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || dialogo.open || buscador.open) return;
-    if (e.key === 'Escape' && (!q('.menu').hidden || !q('.mas-vistas').hidden)) {
-      const enMenu = !q('.menu').hidden; cerrarEmergentes(); e.preventDefault();
-      (enMenu ? q('[data-herr=menu]') : botonMas).focus({preventScroll: true}); return;
+    if (e.key === 'Escape' && !q('.menu').hidden) {
+      cerrarEmergentes(); e.preventDefault();
+      q('[data-herr=menu]').focus({preventScroll: true}); return;
     }
     if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
-    const k = e.key, enLista = e.target.closest && e.target.closest('.lista-piezas,.menu,.mas-vistas');
+    const k = e.key, enLista = e.target.closest && e.target.closest('.lista-piezas,.menu');
     if (/^[1-9]$/.test(k)) { const b = chips[+k - 1]; if (b) { e.preventDefault(); b.click(); } return; }
     const acciones = {
       a: alternarAuto, l: alternarRgb, w: alternarAire, v: () => pelicula && pelicula.iniciar(), r: restablecer, p: capturar, f: alternarCompleta,
@@ -4973,7 +4957,7 @@ function mountUI(viewer) {
   window.addEventListener('openai:set_globals', e => restaurar(e.detail?.globals?.widgetState));
 
   // ── Arranque ───────────────────────────────────────────────────────────────────────────────────
-  setPanel(false, 'piezas'); sincronizarMas('closed');
+  setPanel(false, 'piezas');
   viewer.irA('closed', 0);
   if (!restaurar(window.openai?.widgetState)) viewer.intro();
   viewer.on('listo', () => requestAnimationFrame(() => { app.dataset.estado = 'listo'; }));

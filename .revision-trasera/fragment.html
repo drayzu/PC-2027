@@ -203,21 +203,21 @@
       <button type="button" class="icono-btn" data-sel="cerrar" aria-label="Quitar la selección" data-tip="Quitar · Esc"><svg class="ic"><use href="#i-cerrar"/></svg></button>
     </div>
   </div>
-  <div class="mas-vistas vidrio" id="mas-vistas" role="group" aria-label="Más vistas" hidden>
-    <button type="button" class="tile" data-vista="service" aria-pressed="false" aria-label="Segunda cámara"><svg class="ic"><use href="#v-service"/></svg><span class="tile-nombre">2.ª cámara</span><span class="tile-sub">Fuente y discos</span><kbd>3</kbd></button>
-    <button type="button" class="tile" data-vista="rear" aria-pressed="false" aria-label="Parte trasera"><svg class="ic"><use href="#v-rear"/></svg><span class="tile-nombre">Trasera</span><span class="tile-sub">Puertos y salidas</span><kbd>4</kbd></button>
-    <button type="button" class="tile" data-vista="gpu" aria-pressed="false" aria-label="Radeon RX 9070 GRE"><svg class="ic"><use href="#v-gpu"/></svg><span class="tile-nombre">Radeon</span><span class="tile-sub">RX 9070 GRE</span><kbd>5</kbd></button>
-    <button type="button" class="tile" data-vista="cooler" aria-pressed="false" aria-label="GameMax Gamma 500"><svg class="ic"><use href="#v-cooler"/></svg><span class="tile-nombre">Disipador</span><span class="tile-sub">Gamma 500</span><kbd>6</kbd></button>
-    <button type="button" class="tile" data-vista="placa" aria-pressed="false" aria-label="Placa, RAM y M.2"><svg class="ic"><use href="#i-capas"/></svg><span class="tile-nombre">Placa</span><span class="tile-sub">RAM y M.2</span><kbd>7</kbd></button>
-    <button type="button" class="tile" data-vista="cableado" aria-pressed="false" aria-label="Cableado y ventiladores"><svg class="ic"><use href="#v-cableado"/></svg><span class="tile-nombre">Cableado</span><span class="tile-sub">y ventiladores</span><kbd>8</kbd></button>
-  </div>
   <p class="ayuda-ebox"></p>
+  <!-- Cinta de vistas: las ocho siempre a la vista como números (los atajos 1–8); solo la activa
+       despliega su nombre. Un punto marca las que aún no se han visto y el contador lleva la cuenta. -->
   <div class="dock vidrio">
     <div class="vistas" role="group" aria-label="Vistas de cámara">
-      <button type="button" class="segmento" data-vista="closed" aria-pressed="true" aria-label="Exterior" data-tip="Gabinete cerrado · 1">Exterior</button>
-      <button type="button" class="segmento" data-vista="open" aria-pressed="false" aria-label="Interior" data-tip="Sin cristales · 2">Interior</button>
-      <button type="button" class="segmento segmento-mas" data-herr="mas-vistas" aria-pressed="false" aria-expanded="false" aria-controls="mas-vistas"><span class="segmento-mas-texto">Más vistas</span><svg class="ic"><use href="#i-arriba"/></svg></button>
+      <button type="button" class="segmento" data-vista="closed" aria-pressed="true" aria-label="Exterior" data-tip="Exterior · gabinete cerrado"><span class="segmento-nombre">Exterior</span></button>
+      <button type="button" class="segmento" data-vista="open" aria-pressed="false" aria-label="Interior" data-tip="Interior · sin cristales"><span class="segmento-nombre">Interior</span></button>
+      <button type="button" class="segmento" data-vista="service" aria-pressed="false" aria-label="Segunda cámara" data-tip="2.ª cámara · fuente y discos"><span class="segmento-nombre">2.ª cámara</span></button>
+      <button type="button" class="segmento" data-vista="rear" aria-pressed="false" aria-label="Parte trasera" data-tip="Trasera · puertos y salidas"><span class="segmento-nombre">Trasera</span></button>
+      <button type="button" class="segmento" data-vista="gpu" aria-pressed="false" aria-label="Radeon RX 9070 GRE" data-tip="Radeon · RX 9070 GRE"><span class="segmento-nombre">Radeon</span></button>
+      <button type="button" class="segmento" data-vista="cooler" aria-pressed="false" aria-label="GameMax Gamma 500" data-tip="Disipador · Gamma 500"><span class="segmento-nombre">Disipador</span></button>
+      <button type="button" class="segmento" data-vista="placa" aria-pressed="false" aria-label="Placa, RAM y M.2" data-tip="Placa · RAM y M.2"><span class="segmento-nombre">Placa</span></button>
+      <button type="button" class="segmento" data-vista="cableado" aria-pressed="false" aria-label="Cableado y ventiladores" data-tip="Cableado · y ventiladores"><span class="segmento-nombre">Cableado</span></button>
     </div>
+    <span class="vistas-cuenta" aria-label="Vistas recorridas"><b>1</b>/8</span>
   </div>
 </div>
 

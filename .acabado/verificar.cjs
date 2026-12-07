@@ -8,11 +8,12 @@ const path=require('path'),{pathToFileURL}=require('url'),assert=require('assert
  const file=path.resolve(__dirname,'../EBOX270-D1 - Visor 3D.html');
  await p.goto(pathToFileURL(file).href);
  await p.waitForFunction(()=>document.querySelector('#horizontes-ebox').dataset.estado==='listo');
- await p.locator('[data-herr="mas-vistas"]').click();await p.locator('[data-vista="placa"]').click();assert.equal(await p.locator('[data-vista="placa"]').getAttribute('aria-pressed'),'true');
+ await p.locator('[data-vista="placa"]').click();assert.equal(await p.locator('[data-vista="placa"]').getAttribute('aria-pressed'),'true');
  assert((await p.locator('.piezas-estado').textContent()).includes('6 de 25'));
  await p.keyboard.press('8');
  assert.equal(await p.locator('[data-vista="cableado"]').getAttribute('aria-pressed'),'true');
  assert((await p.locator('.piezas-estado').textContent()).includes('10 de 25'));
+ assert.equal(await p.locator('.vistas-cuenta b').textContent(),'3');assert.equal(await p.locator('.segmento:not(.ya-vista)').count(),5);
  await p.locator('.riel-btn[data-modulo="piezas"]').click();
  assert.equal(await p.locator('#horizontes-ebox').getAttribute('data-panel'),'abierto');
  await p.locator('.riel-btn[data-modulo="ficha"]').click();await p.locator('#sec-ficha').waitFor({state:'visible',timeout:4000});
@@ -28,7 +29,7 @@ const path=require('path'),{pathToFileURL}=require('url'),assert=require('assert
  await p.keyboard.press('Escape');
  await p.waitForFunction(()=>!document.querySelector('#horizontes-ebox').classList.contains('en-pelicula'));
  await p.setViewportSize({width:375,height:800});
- await p.locator('[data-herr="mas-vistas"]').click();await p.locator('[data-vista="placa"]').click();
+ await p.locator('[data-vista="placa"]').click();
  assert.equal(await p.locator('[data-vista="placa"]').getAttribute('aria-pressed'),'true');
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await p.goto(pathToFileURL(path.join(__dirname,'inline.html')).href);

@@ -37,8 +37,8 @@ function mountUI(viewer) {
   for (const b of rielBtns) b.addEventListener('click', () => alternarModulo(b.dataset.modulo));
   q('[data-herr=cerrar-panel]').addEventListener('click', () => setPanel(false));
 
-  // ── Ventanas emergentes: menú de opciones y «Más vistas» (solo una abierta a la vez) ───────────
-  const emergentes = {menu: [q('[data-herr=menu]'), q('.menu')], vistas: [q('[data-herr=mas-vistas]'), q('.mas-vistas')]};
+  // ── Ventana emergente: menú de opciones ────────────────────────────────────────────────────────
+  const emergentes = {menu: [q('[data-herr=menu]'), q('.menu')]};
   function cerrarEmergentes(salvo) {
     for (const [n, [b, el]] of Object.entries(emergentes)) if (n !== salvo && !el.hidden) { el.hidden = true; b.setAttribute('aria-expanded', 'false'); }
   }
@@ -48,9 +48,8 @@ function mountUI(viewer) {
     if (abrir && n === 'menu') q('.menu-item:not([hidden])', el)?.focus({preventScroll: true});
   }
   emergentes.menu[0].addEventListener('click', () => alternarEmergente('menu'));
-  emergentes.vistas[0].addEventListener('click', () => alternarEmergente('vistas'));
   document.addEventListener('pointerdown', e => {
-    if (!e.target.closest('.menu,.mas-vistas,[data-herr=menu],[data-herr=mas-vistas]')) cerrarEmergentes();
+    if (!e.target.closest('.menu,[data-herr=menu]')) cerrarEmergentes();
   });
   q('.menu').addEventListener('click', e => { if (e.target.closest('.menu-item')) cerrarEmergentes(); });
   q('.menu').addEventListener('keydown', e => {
@@ -194,25 +193,26 @@ function mountUI(viewer) {
   });
 
   // ── Vistas ─────────────────────────────────────────────────────────────────────────────────────
-  // Orden fijo de las vistas (atajos 1–8), aunque los botones vivan en lugares distintos.
-  const ORDEN = ['closed', 'open', 'service', 'rear', 'gpu', 'cooler', 'placa', 'cableado'];
-  const posicion = b => { const i = ORDEN.indexOf(b.dataset.vista); return i < 0 ? 99 : i; };
-  const chips = qa('[data-vista]').sort((a, b) => posicion(a) - posicion(b)), botonMas = q('[data-herr=mas-vistas]');
+  // La cinta del dock trae las ocho en orden (atajos 1–8).
+  const chips = qa('.vistas [data-vista]');
   for (const b of chips) b.addEventListener('click', () => { viewer.irA(b.dataset.vista); ocultarAyuda(); cerrarEmergentes(); });
   const nombreVista = id => chips.find(b => b.dataset.vista === id)?.getAttribute('aria-label') || id;
-  // Si la vista actual está dentro de «Más vistas», el botón toma su nombre corto.
-  function sincronizarMas(vista) {
-    const tile = chips.find(b => b.dataset.vista === vista && b.classList.contains('tile'));
-    q('.segmento-mas-texto', botonMas).textContent = tile ? q('.tile-nombre', tile).textContent : 'Más vistas';
-    botonMas.setAttribute('aria-pressed', !!tile);
-    botonMas.setAttribute('aria-label', tile ? 'Más vistas · ahora: ' + tile.getAttribute('aria-label') : 'Más vistas');
+  // Vistas ya recorridas en esta visita: pierden su punto y suben el contador.
+  const recorridas = new Set(), cuenta = q('.vistas-cuenta');
+  function marcarRecorrida(vista) {
+    if (recorridas.has(vista)) return;
+    recorridas.add(vista);
+    for (const b of chips) b.classList.toggle('ya-vista', recorridas.has(b.dataset.vista));
+    q('b', cuenta).textContent = recorridas.size;
+    cuenta.classList.toggle('completa', recorridas.size === chips.length);
+    cuenta.setAttribute('aria-label', 'Vistas recorridas: ' + recorridas.size + ' de ' + chips.length);
   }
 
   // ── Estado del visor → interfaz ────────────────────────────────────────────────────────────────
   const aislado = q('.aislado');
   viewer.on('estado', s => {
     for (const b of chips) b.setAttribute('aria-pressed', b.dataset.vista === s.vista);
-    sincronizarMas(s.vista);
+    marcarRecorrida(s.vista);
     canvas.setAttribute('aria-label', 'Modelo tridimensional del EBOX270-D1. Vista: ' + nombreVista(s.vista) + '.');
     let visibles = 0;
     for (const [k, li] of filas) {
@@ -558,12 +558,12 @@ function mountUI(viewer) {
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); buscador.open ? buscador.close() : abrirBuscador(); return; }
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || dialogo.open || buscador.open) return;
-    if (e.key === 'Escape' && (!q('.menu').hidden || !q('.mas-vistas').hidden)) {
-      const enMenu = !q('.menu').hidden; cerrarEmergentes(); e.preventDefault();
-      (enMenu ? q('[data-herr=menu]') : botonMas).focus({preventScroll: true}); return;
+    if (e.key === 'Escape' && !q('.menu').hidden) {
+      cerrarEmergentes(); e.preventDefault();
+      q('[data-herr=menu]').focus({preventScroll: true}); return;
     }
     if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
-    const k = e.key, enLista = e.target.closest && e.target.closest('.lista-piezas,.menu,.mas-vistas');
+    const k = e.key, enLista = e.target.closest && e.target.closest('.lista-piezas,.menu');
     if (/^[1-9]$/.test(k)) { const b = chips[+k - 1]; if (b) { e.preventDefault(); b.click(); } return; }
     const acciones = {
       a: alternarAuto, l: alternarRgb, w: alternarAire, v: () => pelicula && pelicula.iniciar(), r: restablecer, p: capturar, f: alternarCompleta,
@@ -632,7 +632,7 @@ function mountUI(viewer) {
   window.addEventListener('openai:set_globals', e => restaurar(e.detail?.globals?.widgetState));
 
   // ── Arranque ───────────────────────────────────────────────────────────────────────────────────
-  setPanel(false, 'piezas'); sincronizarMas('closed');
+  setPanel(false, 'piezas');
   viewer.irA('closed', 0);
   if (!restaurar(window.openai?.widgetState)) viewer.intro();
   viewer.on('listo', () => requestAnimationFrame(() => { app.dataset.estado = 'listo'; }));
