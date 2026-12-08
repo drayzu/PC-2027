@@ -105,7 +105,7 @@ function mountViewer(T, app) {
   // t: punto al que mira la cámara · a: giro (yaw) · b: elevación · f/w: alto y ancho que deben caber.
   const ventiladores = ['techo0','techo1','techo2','lado0','lado1','trasero','rojoSup','rojoInf'];
   const vistas = {
-    closed: {t: [0, 245, 0], a: .74, b: .237, f: 640, w: 640},
+    closed: {t: [0, 245, 0], a: .70, b: .102, f: 600, w: 595},
     open: {t: [-8, 250, 8], a: .59, b: .12, f: 545, w: 600, ocultar: ['glassSide', 'glassFront']},
     service: {t: [-9, 245, -60], a: -2.96, b: .13, f: 550, w: 590, ocultar: ['service']},
     rear: {t: [-212, 245, 0], a: -Math.PI / 2, b: .045, f: 600, w: 300},

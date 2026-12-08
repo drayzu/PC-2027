@@ -14,7 +14,8 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
   const fans = rgb.ventiladores.map((v, i) => {
     const clones = v.mats.map(m => copias.get(m) || []);
     const parte = clones[0][0] && parteDe(clones[0][0]);
-    const aspas = v.tipo === 'argb' && parte ? (copias.get(rgb.aspas) || []).filter(c => parte.mats.includes(c)) : [];
+    const aspasOriginales = v.aspas || (v.tipo === 'argb' ? rgb.aspas : null);
+    const aspas = aspasOriginales && parte ? (copias.get(aspasOriginales) || []).filter(c => parte.mats.includes(c)) : [];
     const luz = new T.PointLight(v.tipo === 'argb' ? 0xffffff : v.tipo === 'gamma' ? 0x62ff2e : 0xff2a1c, 0, 0, 2);
     luz.position.copy(v.centro).addScaledVector(v.normal, v.tipo === 'gamma' ? 32 : 72);
     return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: aspas.map(registro), luz, retardo: 0};
@@ -57,10 +58,12 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
         f.segmentos.forEach((lista, j) => {
           const ola = .55 + .45 * Math.sin(t * 2.4 - j * Math.PI / 2 + f.desfase * 6);
           suma += ola / 4;
-          col.setRGB(1, .07, .04).multiplyScalar(K_ARGB * brillo * ola);
+          col.setRGB(1, .023, .036).multiplyScalar(K_ARGB * brillo * ola);
           for (const r of lista) r.base.emissive.copy(r.orig).lerp(col, k);
         });
-        f.luz.color.setRGB(1, .14, .09);
+        col.setRGB(.74,.021,.034).multiplyScalar((.55+.34*suma)*brillo);
+        for (const r of f.aspas) r.base.emissive.copy(r.orig).lerp(col, k);
+        f.luz.color.setRGB(1, .048, .049);
         f.luz.intensity = I_ARGB * .8 * k * brillo * (.6 + .4 * suma);
       } else if (f.tipo === 'argb') {
         // Los cuatro tramos del aro van en un degradado corto que avanza; las aspas toman el tono del centro.

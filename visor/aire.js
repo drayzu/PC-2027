@@ -138,9 +138,11 @@ function crearModoAire(T, {scene, parts, alCambio}) {
     // Entre la bandeja de la placa (z −78) y el cristal. Junto al frente, delante del soporte de los
     // laterales, no hay bandeja: ahí los laterales toman el aire de la rejilla del panel derecho.
     for (let c = 0; c < N; c++) if (cz(c) < -72 && cx(c) < 68) solido[c] = 1;
-    // Cubierta de la fuente, con sus tres puestos de ventilador (con malla) y los pasos de cables.
-    bloque(X0, 111.5, Z0, X1, 115, Z1, (x, y, z) => ![140, 15, -110].some(f => Math.hypot(x - f, z - 9.5) < 54) &&
-      !(z < -56 && ((x > -30 && x < 30) || (x > 50 && x < 92))));
+    // La rejilla de la cubierta es continua. Las perforaciones son menores que una celda.
+    const {perforado, pasacables, ventilador: [pisoX, pisoZ], filtro: {lado, esquina}} = ALPHARD_BASE;
+    const aberturas = [perforado, ...pasacables];
+    bloque(X0, 111.5, Z0, X1, 115, Z1, (x, y, z) =>
+      !aberturas.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1));
     // Fuente, acostada en el sótano contra la trasera.
     bloque(-204, 27, -75, -48, 110.6, 75);
     for (const p of parts) if (!EXCLUIR.has(p.key)) voxelizar(p.group);
@@ -187,9 +189,11 @@ function crearModoAire(T, {scene, parts, alCambio}) {
       if (solido[c]) continue;
       const i = c % NX, j = Math.floor(c / NX) % NY, k = Math.floor(c / SZ);
       const x = cx(c), y = cy(c), z = cz(c);
+      const dx = Math.abs(x - pisoX), dz = Math.abs(z - pisoZ);
+      const tomaPiso = j === 0 && dx < lado / 2 && dz < lado / 2 && dx + dz < lado - esquina;
       const abierta = j === NY - 1 && x > -192 && x < 187 ||
         i === 0 && (y > 428 && y < 452 || y > 120 && y < 265 && z > -66 && z < 36) ||
-        (i === NX - 1 || k === NZ - 1) && y < 106 || j === 0 && x > 45 || k === 0 && x > 76;
+        (i === NX - 1 || k === NZ - 1) && y < 106 || tomaPiso || k === 0 && x > 76;
       if (abierta && libre(c)) rendijas.push(c);
     }
     construido = true;

@@ -1,6 +1,13 @@
 // Dimensions in millimetres. X runs rear to front, Y up, Z towards the side glass.
 // Desplazamiento del hardware desde su sitio en el EBOX270-D1 (donde se modeló) a su sitio en el Alphard.
 const PC_OFFSET = [-50.8, 131, -32];
+// Coordenadas X/Z de las aberturas que comparten el chasis y el visor de flujo de aire.
+const ALPHARD_BASE = {
+  ventilador: [140, 9.5],
+  filtro: {lado: 119, esquina: 20},
+  perforado: [-180, -38.8, 200, 58],
+  pasacables: [[-32, -76, 30, -53], [50, -76, 92, -53]]
+};
 function buildEbox(T) {
   const root = new T.Group();
   root.name = 'PC-2027 · Xigmatek Alphard E-ATX';
@@ -29,14 +36,20 @@ function buildEbox(T) {
   const chip = material('Encapsulado de silicio',0x292b30,.04,.64);
   const green = material('GameMax · LED verde',0x77e843,.05,.28,{emissive:0x56e721,emissiveIntensity:1.0});
   const frost = material('Aspas opalinas ARGB',0xf6f8ff,.08,.42,{vertexColors:true, emissive:0x342d43,emissiveIntensity:.19, side:T.DoubleSide});
+  const g20aFrost = material('G20A · aspas opalinas iluminadas',0xff9f95,.025,.45,
+    {vertexColors:true,emissive:0x9c110e,emissiveIntensity:.59,side:T.DoubleSide,envMapIntensity:.46});
   const blackBlade = material('Rotor · polímero negro',0x373c41,.22,.31,{side:T.DoubleSide});
   const gammaBlade = material('GameMax · aspas ahumadas',0x303333,.055,.43,{side:T.DoubleSide});
-  const glass = material('Cristal templado · ahumado',0x778c95,.25,.09,{transparent:true,opacity:.105,depthWrite:false,side:T.FrontSide});
-  const glassEdge = material('Canto de vidrio pulido',0x466867,.48,.16);
+  const glass = new T.MeshPhysicalMaterial({color:0x617783,roughness:.16,clearcoat:.62,
+    clearcoatRoughness:.19,transparent:true,opacity:.123,depthWrite:false,envMapIntensity:.46});
+  glass.name = 'Vidrio templado ahumado · 4 mm';
+  const glassEdge = material('Canto pulido · gris humo',0x273134,.13,.25,{envMapIntensity:.39});
   const cavity = material('Hueco · negro profundo',0x07080a,0,.92);
   const knurl = material('Tornillo moleteado · negro',0x2a2e33,.72,.4);
-  const redAcrylic = material('Acrílico rojo translúcido',0xc0141c,.05,.14,{transparent:true,opacity:.62,emissive:0x6a060a,emissiveIntensity:.32});
-  const redBlade = material('Aspas de acrílico rojo',0xd01a22,.04,.2,{transparent:true,opacity:.7,emissive:0x5a0408,emissiveIntensity:.3,side:T.DoubleSide});
+  const redAcrylic = material('Acrílico rojo translúcido',0x9d2019,.03,.23,
+    {transparent:true,opacity:.47,depthWrite:false,emissive:0x700a05,emissiveIntensity:.31,envMapIntensity:.54});
+  const redBlade = material('Aspas de acrílico rojo',0xc33225,.025,.31,
+    {transparent:true,opacity:.74,depthWrite:false,emissive:0x81200b,emissiveIntensity:.46,side:T.DoubleSide,envMapIntensity:.44});
   function mesh(g,geometry,m,x=0,y=0,z=0) {
     const ob = new T.Mesh(geometry,m); ob.position.set(x,y,z); g.add(ob); return ob;
   }
@@ -124,14 +137,14 @@ function buildEbox(T) {
   const meshMat=material('Filtro perforado de acero',0x34383c,.58,.44,{map:perforatedTex,alphaTest:.48,side:T.DoubleSide});
   // Staggered punched sheet. Each cell shares its outer boundary with the next.
   // The rolled edge and the bore have independent normals, so the edge catches light at grazing angles.
-  function punchedPanel(g,x,y,z,w,h,nominalPitch,hexagonal,m) {
+  function punchedPanel(g,x,y,z,w,h,nominalPitch,hexagonal,m,roundSegments=16,opening=.397) {
     const positions=[], normals=[], indices=[];
     const cols=Math.round(w/nominalPitch),px=w/cols,rows=Math.round(h/(px*.866)),py=h/rows;
-    const steps=hexagonal?6:16, halfX=px/2,halfY=py/2;
+    const steps=hexagonal?6:roundSegments, halfX=px/2,halfY=py/2;
     const angles=Array.from({length:steps},(_,i)=>i*tau/steps+(hexagonal?Math.PI/6:0));
     for(const sx of [-1,1])for(const sy of [-1,1])angles.push((Math.atan2(sy*halfY,sx*halfX)+tau)%tau);
     angles.sort((a,b)=>a-b);
-    const innerR=Math.min(px*(hexagonal?.487:.397),py*(hexagonal?.49:.463));
+    const innerR=Math.min(px*(hexagonal?.487:opening),py*(hexagonal?.49:opening*1.165));
     const sides=angles.map(a=>{
       const co=Math.cos(a),si=Math.sin(a);
       const t=Math.min(halfX/Math.max(1e-9,Math.abs(co)),halfY/Math.max(1e-9,Math.abs(si)));
@@ -172,10 +185,14 @@ function buildEbox(T) {
   brushedTex.colorSpace=T.NoColorSpace;brushedTex.wrapS=brushedTex.wrapT=T.RepeatWrapping;brushedTex.repeat.set(1/40,1/90);
   const brushed=material('Aluminio cepillado · tapa del disipador',0xb1b5b5,.92,.48,{roughnessMap:brushedTex});
   const finMetal=material('Aletas de aluminio estampado',0x959b9c,.88,.40);
-  function grille(g,x,y,z,w,h,pitch,orientation='z',m=meshMat) {
-    const frame=group(g,x,y,z,orientation);const o=plane(frame,0,0,0,w,h,m);
-    const uv=o.geometry.attributes.uv;
-    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/pitch,uv.getY(i)*h/(pitch*Math.sqrt(3)));
+  function grille(g,x,y,z,w,h,pitch,orientation='z',m=meshMat,radius=0) {
+    const frame=group(g,x,y,z,orientation);
+    const geometry=radius
+      ? new T.ShapeGeometry(new T.Shape(rrect(-w/2,-h/2,w/2,h/2,radius).map(([u,v])=>new T.Vector2(u,v))))
+      : new T.PlaneGeometry(w,h);
+    const position=geometry.attributes.position,uv=geometry.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,(position.getX(i)+w/2)/pitch,(position.getY(i)+h/2)/(pitch*Math.sqrt(3)));
+    mesh(frame,geometry,m);
   }
   function trim(g,x,y,z,w,h,band,depth,m=steel) {
     box(g,x,y+h/2-band/2,z,w,band,depth,m,.6);
@@ -206,25 +223,38 @@ function buildEbox(T) {
   }
   function octagon(w,h,c) {return [[-w/2+c,-h/2],[w/2-c,-h/2],[w/2,-h/2+c],[w/2,h/2-c],[w/2-c,h/2],[-w/2+c,h/2],[-w/2,h/2-c],[-w/2,-h/2+c]];}
   // The vane surface twists progressively towards the tip. The trailing edge curls down.
-  function blades(g,R,count,style,phase=0) {
+  function blades(g,R,count,style,phase=0,reverse=false) {
     const positions=[],colors=[],indices=[];
     const palette= [0x77e9ed,0x719bff,0xb57df0,0xef9adc,0x9c9cf8,0x77e9ed].map(c=>new T.Color(c));
+    const g20a=style==='g20a', warmHub=new T.Color(0xffa575), warmEdge=new T.Color(0xdd2627);
+    const sweep=reverse?-1:1;
     for(let k=0;k<count;k++){
       const start=positions.length/3;
       for(let j=0;j<=8;j++)for(let i=0;i<=5;i++){
         const t=j/8,u=i/5;
         const chord=style==='gamma'?.79-.13*t:.68-.18*t;
-        const ang=k*tau/count+t*(.55+.16*t)+(u-.45)*chord+.065*Math.sin(u*Math.PI)*t*t+phase;
+        const ang=k*tau/count+sweep*(t*(.55+.16*t)+(u-.45)*chord+.065*Math.sin(u*Math.PI)*t*t)+phase;
         const r=R*(.27+.721*t+.012*Math.sin(Math.PI*u)*t-.048*t*t*Math.pow(Math.abs(2*u-1),3));
         positions.push(Math.cos(ang)*r,Math.sin(ang)*r,R*(.045*Math.sin(t*Math.PI)+(.5-u)*(.17-.055*t)+.025*Math.sin(Math.PI*u)));
-        const q=((ang/tau+1.12)%1)*5;const shade=palette[Math.floor(q)].clone().lerp(palette[Math.floor(q)+1],q%1).multiplyScalar(.56+.43*t);
-        colors.push(shade.r,shade.g,shade.b);
-        if(j<8&&i<5){let a=start+j*6+i;indices.push(a,a+6,a+1,a+1,a+6,a+7);}
+        if(g20a){
+          const shade=warmHub.clone().lerp(warmEdge,Math.pow(t,.75)).multiplyScalar(.71+.29*Math.sin(Math.PI*u));
+          colors.push(shade.r,shade.g,shade.b);
+        }else if(style==='argb'){
+          const q=((ang/tau+1.12)%1)*5;
+          const shade=palette[Math.floor(q)].clone().lerp(palette[Math.floor(q)+1],q%1).multiplyScalar(.56+.43*t);
+          colors.push(shade.r,shade.g,shade.b);
+        }
+        if(j<8&&i<5){
+          const a=start+j*6+i;
+          if(reverse)indices.push(a,a+1,a+6,a+1,a+7,a+6);
+          else indices.push(a,a+6,a+1,a+1,a+6,a+7);
+        }
       }
     }
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-    if(style==='argb')geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-    geo.setIndex(indices);geo.computeVertexNormals();return mesh(g,geo,style==='argb'?frost:style==='gamma'?gammaBlade:style==='acrilico'?redBlade:blackBlade);
+    if(colors.length)geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    geo.setIndex(indices);geo.computeVertexNormals();
+    return mesh(g,geo,g20a?g20aFrost:style==='argb'?frost:style==='gamma'?gammaBlade:style==='acrilico'?redBlade:blackBlade);
   }
   // Lit fans, for the viewer's RGB mode: the four diffuser segments of each ARGB ring and the GameMax crown.
   const litFans=[];
@@ -270,7 +300,7 @@ function buildEbox(T) {
         [39,1.6+dy,-d+3.7],[53,5.1+dy,-d+3.7],[r+.2,5.3+dy,-d+3.7]],.42,rubber,17,6);
     }
   }
-  function fan(g,x,y,z,size,thickness,face,style,phase=0) {
+  function fan(g,x,y,z,size,thickness,face,style,phase=0,reverse=false) {
     const f=group(g,x,y,z,face),r=size*.465,d=thickness/2;
     if(style==='gamma'){
       // Round intake lip and four independent clip ears, as seen on the reference fan.
@@ -296,7 +326,10 @@ function buildEbox(T) {
     }else fanHousing(f,size,r,d,style,style==='acrilico'?redAcrylic:abs);
     // CYCOM ARGB keeps its seven-blade rotor and badge but gets the opal blades and the diffuser ring.
     const lit=style==='argb'||style==='cycomArgb';
-    const rot=group(f,0,0,1.3);rot.name='Rotor';rot.userData.giro=style==='gamma'?1.25:style==='argb'?1:style==='g20a'?.95:.9;blades(rot,r-1.75,style==='gamma'||style==='argb'||style==='g20a'?9:7,lit?'argb':style,phase);
+    const rot=group(f,0,0,1.3);rot.name='Rotor';
+    const speed=style==='gamma'?1.25:style==='argb'?1:style==='g20a'?.95:.9;
+    rot.userData.giro=reverse?-speed:speed;
+    blades(rot,r-1.75,style==='gamma'||style==='argb'||style==='g20a'?9:7,lit?'argb':style,phase,reverse);
     cyl(rot,0,0,.1,r*.318,d*.95,abs,'z',48,r*.342);
     if(style==='gamma'){
       const face=[[17.7,5.9],[17.7,7.6],[17.3,8.35],[15.7,8.7],[0,8.82]];
@@ -304,7 +337,11 @@ function buildEbox(T) {
       litFans.push({f,mats:[green],tipo:'gamma'});
     }else if(style==='acrilico'){
       cyl(rot,0,0,d*.49+.25,r*.3,.8,redAcrylic,'z',48);ring(rot,0,0,d*.49+.7,r*.24,.35,tin);
-    }else badge(rot,0,0,d*.49+.4,r*.289,style==='argb'?'ESGAMING':style==='g20a'?'XIGMATEK':'CYCOM');
+    }else if(style==='g20a'){
+      cyl(rot,0,0,d*.49+.38,r*.302,.76,abs,'z',48);
+      for(const step of [.57,.71,.84])ring(rot,0,0,d*.49+.79,r*.298*step,.14,dark);
+      label(rot,0,0,d*.49+.96,19,3.5,'XIGMATEK','#606365',650);
+    }else badge(rot,0,0,d*.49+.4,r*.289,style==='argb'?'ESGAMING':'CYCOM');
     if(lit){
       const cols=[0x79d7e0,0x8ab7ff,0xc89af2,0xd49ada],segments=[];litFans.push({f,mats:segments,tipo:'argb'});
       for(let k=0;k<4;k++){
@@ -315,25 +352,46 @@ function buildEbox(T) {
         tube(stem,[[size*.49,-size*.31,d-.16],[size*.49,-size*.21,d-.16],[size*.48,-size*.18,d-.16],[size*.48,size*.17,d-.16],[size*.49,size*.21,d-.16],[size*.49,size*.31,d-.16]],.69,m,14,6);
       }
     }
-    // Xigmatek G20A: el LED corre por todo el contorno ochavado del marco y asoma en el frente entre los
-    // tornillos. Cuatro tramos (un lado y su ochava cada uno), como los del ARGB, para el modo RGB.
+    // Tiras estrechas del G20A, interrumpidas donde están los soportes de los tornillos.
     if(style==='g20a'){
-      const segments=[];litFans.push({f,mats:segments,tipo:'g20a'});
-      const rim=octagon(size-2,size-2,7),half=size/2-2.1;
+      const segments=[];litFans.push({f,mats:segments,tipo:'g20a',aspas:g20aFrost});
+      // Bisel recto entre tramos. El contorno del difusor conserva las esquinas del molde.
+      function diffuser(parent,line,width,z,m){
+        const normals=line.slice(1).map(([x,y],i)=>{
+          const [px,py]=line[i];
+          return new T.Vector2(py-y,x-px).normalize();
+        });
+        const edge=line.map(([x,y],i)=>{
+          const previous=normals[Math.max(0,i-1)], next=normals[Math.min(i,normals.length-1)];
+          const normal=previous.clone().add(next).normalize();
+          const offset=normal.multiplyScalar(width/2/normal.dot(next));
+          return [[x+offset.x,y+offset.y],[x-offset.x,y-offset.y]];
+        });
+        return polygon(parent,[...edge.map(p=>p[0]),...edge.reverse().map(p=>p[1])],z,.65,m);
+      }
       for(let k=0;k<4;k++){
-        const m=material('G20A · LED '+k,0x8a1410,.05,.3,{emissive:0xe0100a,emissiveIntensity:.42});segments.push(m);
-        for(const e of [2*k,2*k+1]){
-          const [ax,ay]=rim[e],[bx,by]=rim[(e+1)%8],len=Math.hypot(bx-ax,by-ay);
-          box(f,(ax+bx)/2,(ay+by)/2,0,len+.6,.9,2*d-4.4,m,.2).rotation.z=Math.atan2(by-ay,bx-ax);
-        }
+        const m=material('G20A · difusor del marco '+k,0x9a2216,.02,.27,
+          {emissive:0xff2716,emissiveIntensity:.91,envMapIntensity:.38});
+        segments.push(m);
         const side=group(f,0,0,0);side.rotation.z=k*Math.PI/2;
-        box(side,0,-half,d+.18,82,1.7,.7,m,.3);
+        const half=size*.487;
+        diffuser(side,[[-46,-40],[-32,-54],[-15,-54],[-11,-56.8],
+          [11,-56.8],[15,-54],[32,-54],[46,-40]],1.16,d-.03,m);
+        const rail=diffuser(side,[[-43,6.2],[-22,6.2],[-18,8.1],
+          [18,8.1],[22,6.2],[43,6.2]],.97,0,m);
+        rail.rotation.x=Math.PI/2;rail.position.y=-half+.38;
+        const inner=mesh(f,new T.TorusGeometry(r*.353,.67,9,31,Math.PI/2-.023),m,0,0,d*.44+.54);
+        inner.rotation.z=k*Math.PI/2+.012;
       }
     }
-    // Ventilador de acrílico rojo: marco y aspas translúcidos con un aro de LED en cada cara.
+    // Los dos ventiladores añadidos tienen LED puntuales visibles en sus esquinas.
     if(style==='acrilico'){
-      const m=material('Acrílico · LED rojo',0xff3030,.05,.3,{emissive:0xff1010,emissiveIntensity:.5});
-      for(const z of [d+.1,-d-.1])ring(f,0,0,z,r+1.6,.75,m);
+      const m=material('Acrílico · LED rojo',0xf95129,.035,.25,{emissive:0xff3b12,emissiveIntensity:2.2});
+      for(const sx of [-1,1])for(const sy of [-1,1]){
+        const lamp=group(f,sx*49.5,sy*49.5,d-3.5);lamp.rotation.z=-sx*sy*Math.PI/4;
+        box(lamp,0,0,0,5.25,2.2,2.3,m,.6);
+        box(lamp,-sx*2.15,0,.35,1.4,1.8,1.1,tin,.18);
+      }
       litFans.push({f,mats:[m,redAcrylic,redBlade],tipo:'rojo'});
     }
     return f;
@@ -349,91 +407,198 @@ function buildEbox(T) {
   const sideGlass=part('glassSide','02 · Cristal lateral');
   const frontGlass=part('glassFront','03 · Cristal frontal');
   const service=part('service','04 · Panel derecho de acero');
-  const maskMat=material('Serigrafía negra del cristal',0x0a0b0d,.08,.62);
+  const [intakeX,intakeZ]=ALPHARD_BASE.ventilador;
+  const fanCorner=52.5;
+  const wdMount=[24,75.6,0];
+  const maskMat=material('Frita negra del cristal',0x08090b,.025,.32,{envMapIntensity:.42});
   const powderNoise=texture(128,128,(ctx,w,h)=>{
     const p=ctx.createImageData(w,h);
     let state=47;
     for(let i=0;i<p.data.length;i+=4){
       state=(1664525*state+1013904223)>>>0;
-      const grey=210+(state>>>27);p.data.set([grey,grey,grey,255],i);
+      const grey=169+(state>>>26);p.data.set([grey,grey,grey,255],i);
     }
     ctx.putImageData(p,0,0);
   });
   powderNoise.colorSpace=T.NoColorSpace;powderNoise.wrapS=powderNoise.wrapT=T.RepeatWrapping;powderNoise.repeat.set(.065,.065);
-  const deckFinish=material('Cubierta · pintura en polvo negra',0x1c2022,.06,.87,{roughnessMap:powderNoise});
-  const ventFinish=material('Chapa perforada · extractor',0x292c32,.34,.38,{side:T.DoubleSide});
-  const coverMat=material('Tapas de ranura · acero negro',0x15181c,.35,.5);
+  const coat=material('Alphard · acero negro microtexturado',0x17191d,.08,.68,
+    {roughnessMap:powderNoise,bumpMap:powderNoise,bumpScale:.032,envMapIntensity:.53});
+  const fold=material('Alphard · pliegues y rebordes',0x1c1e22,.11,.54,{envMapIntensity:.56});
+  const deckFinish=material('Cubierta · pintura en polvo negra',0x17191c,.055,.84,
+    {roughnessMap:powderNoise,bumpMap:powderNoise,bumpScale:.026,envMapIntensity:.46});
+  const ventFinish=material('Alphard · chapa punzonada negra',0x1d1f22,.12,.64,
+    {side:T.DoubleSide,envMapIntensity:.56});
+  const filterFinish=material('Alphard · filtro magnético negro',0x1b1d20,.12,.64,
+    {map:perforatedTex,alphaTest:.42,alphaToCoverage:true,side:T.DoubleSide,envMapIntensity:.43});
+  const coverMat=material('Tapas de ranura · acero negro',0x15181c,.16,.60,{envMapIntensity:.52});
+  const logoMetal=material('Xigmatek · emblema satinado',0x989da0,.73,.30,{envMapIntensity:.66});
   const circle=(x,y,r,n=96)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*tau/n),y+r*Math.sin(i*tau/n)]);
-  // Patas trapezoidales con su goma.
-  const pataGeo=new T.CylinderGeometry(Math.SQRT1_2,Math.SQRT1_2*.667,1,4);pataGeo.rotateY(Math.PI/4);
+  // Patas con esquinas cortadas, falda inclinada y almohadilla bajo el talón.
+  const footVertices=[],footFaces=[];
+  for(const [w,d,y] of [[27,31,2],[31,34,4.2],[44.6,49.6,21.4],[44.6,49.6,23]]){
+    for(const [x,z] of octagon(w,d,3.4))footVertices.push(x,y,-z);
+  }
+  for(let k=0;k<3;k++)for(let i=0;i<8;i++){
+    const a=k*8+i,b=k*8+(i+1)%8,c=b+8,d=a+8;
+    footFaces.push(a,b,c,a,c,d);
+  }
+  for(let i=1;i<7;i++)footFaces.push(0,i+1,i,24,24+i,25+i);
+  const pataGeo=new T.BufferGeometry();
+  pataGeo.setAttribute('position',new T.Float32BufferAttribute(footVertices,3));
+  pataGeo.setIndex(footFaces);pataGeo.computeVertexNormals();
   for(const x of [-176,176])for(const z of [-75,75]){
-    mesh(chassis,pataGeo,abs,x,12.5,z).scale.set(45,21,51);
+    mesh(chassis,pataGeo,abs,x,0,z);
+    box(chassis,x,22.2,z,43.6,1.55,48,fold,.55);
     box(chassis,x,1,z,28,2,32,rubber,.5);
   }
   // Piso con dos filtros: bajo la fuente y bajo el ventilador del sótano.
   const floor=group(chassis,0,22,0,'up');
-  sheet(floor,rrect(-210,-104,210,104,2),[rrect(47,-75,178,75,3),rrect(-179,-75,-54,75,3)],0,2,steel);
-  for(const [x,w] of [[112.5,131],[-116.5,125]]){grille(floor,x,0,1,w+4,154,3.4);trim(floor,x,0,1.4,w+9,159,4.5,1.6,steel);}
+  const {lado:filterSize,esquina:filterCorner}=ALPHARD_BASE.filtro;
+  const floorCuts=[octagon(filterSize,filterSize,filterCorner).map(([u,v])=>[intakeX+u,v-intakeZ]),rrect(-192,-67,-64,67,3)];
+  for(const u of [-fanCorner,fanCorner])for(const v of [-fanCorner,fanCorner]){
+    const x=intakeX+u,y=v-intakeZ;
+    floorCuts.push(rrect(x-2.1,y-2.1,x+2.1,y+2.1,1.9));
+  }
+  sheet(floor,rrect(-210,-104,210,104,2),floorCuts,0,2,coat);
+  for(const [x,y,w,h] of [[intakeX,-intakeZ,filterSize+2,filterSize+2],[-128,0,130,136]]){
+    grille(floor,x,y,-.08,w,h,2.7,'z',filterFinish,2.2);
+    trim(floor,x,y,-.66,w+6,h+6,3.25,1.35,fold);
+    for(const s of [-1,1])box(floor,x,y+s*(h/2+3.6),-.45,w+9,1.5,1.65,fold,.24);
+  }
+  box(floor,204.4,-intakeZ,-1.1,8.8,21,1.1,fold,.4);
   // Bastidor: largueros, travesaños y los tres montantes (la esquina del frente y el cristal no lleva).
-  for(const z of [-101,101]){box(chassis,0,26,z,411,12,8,steel,.9);box(chassis,0,477,z,403,12,8,steel,.7);}
-  for(const x of [-205,205]){box(chassis,x,109,0,9,11,204,steel,.9);box(chassis,x,481.3,0,10,11.4,204,steel,.9);}
-  for(const [x,z] of [[199,-99],[-202,-99],[-202,99]])box(chassis,x,260,z,13,428,9,steel,1.2);
-  box(chassis,0,112,99.2,412,9,9,steel,.7);
-  // Sótano: franjas de malla al frente y en el costado del cristal, con la X en el frente.
-  grille(chassis,211.85,64,0,204,82,4.2,'front');
-  trim(group(chassis,211.2,64,0,'front'),0,0,0,211.5,89,4,2.2);
-  grille(chassis,0,64,105.6,417,82,4.2);
-  trim(group(chassis,0,64,105),0,0,0,424,89,4,2.2);
-  const emblema=group(chassis,212.4,62,-62,'front');
-  for(const s of [-1,1])poly(emblema,[[-9*s,-6.9],[-5.3*s,-6.9],[9*s,6.9],[5.1*s,6.9]],0,0,0,.7,silver);
+  for(const z of [-101,101]){
+    box(chassis,0,26,z,411,12,8,coat,.9);box(chassis,0,477,z,403,12,8,coat,.7);
+    box(chassis,0,475.5,z*.958,398,2.2,2,fold,.34);
+  }
+  for(const x of [-205,205]){
+    box(chassis,x,109,0,9,11,204,coat,.9);box(chassis,x,481.3,0,10,11.4,204,coat,.9);
+  }
+  for(const [x,z] of [[203,-98.5],[-203,-99],[-203,99]]){
+    box(chassis,x,260,z,9,428,9,coat,1.1);
+    box(chassis,x*.988,261,z*.926,4,403,2.2,fold,.45);
+  }
+  box(chassis,-1,112,98.2,407,8.9,8,coat,.7);
+  // Franja envolvente con orificios pasantes, pared de punzonado y juntas en los extremos.
+  const frontMesh=group(chassis,211.5,64,0,'front');
+  punchedPanel(frontMesh,0,0,0,205.4,80.6,3.76,false,ventFinish,8,.324);
+  trim(frontMesh,0,0,-.28,211.5,87.1,3.1,1.72,coat);
+  punchedPanel(chassis,-.78,64,105.34,416.5,80.6,3.76,false,ventFinish,8,.324);
+  trim(group(chassis,-.78,64,104.95),0,0,0,422.65,87.1,3.08,1.85,coat);
+  for(const y of [21.21,106.86]){
+    box(chassis,-.4,y,105.38,422.6,.66,.86,fold,.20);
+    box(chassis,211.68,y,0,1.22,.66,210.82,fold,.20);
+  }
+  const emblema=group(chassis,211.99,62.8,0,'front');
+  for(const s of [-1,1]){
+    const branch=[[-10.4*s,-7.4],[-6.2*s,-7.4],[10.4*s,7.4],[6.1*s,7.4]];
+    poly(emblema,branch,0,0,0,.45,logoMetal);
+    poly(emblema,[[-8.9*s,-7.4],[-7.85*s,-7.4],[8.9*s,7.4],[7.85*s,7.4]],0,0,.46,.06,dark);
+  }
   // Cristal frontal: de canto a canto, con una franja serigrafiada abajo, arriba y junto al panel de acero.
-  const front=group(frontGlass,210.35,298.6,0,'front');
-  plane(front,0,0,2,211.6,377.2,glass);
-  for(const [x,y,w,h] of [[0,-181.6,211.2,14],[0,184.4,211.2,9],[93,.4,25,366]])plane(front,x,y,1.9,w,h,maskMat);
-  for(const s of [-1,1]){box(front,s*105.6,0,0,1.1,377.2,4,glassEdge,.25);box(front,0,s*188.4,0,211.6,1.1,4,glassEdge,.25);}
+  const front=group(frontGlass,210.41,298.45,0,'front');
+  box(front,0,0,0,211.62,376.5,4,glass,.32);
+  const frontBound=rrect(-105.47,-187.94,105.47,187.94,.52);
+  const frontSight=rrect(-102.4,-163.5,75,174.4,1.85);
+  sheet(front,frontBound,[frontSight],-1.96,.12,maskMat);
+  for(const s of [-1,1])box(front,s*105.57,0,0,.35,375.6,3.72,glassEdge,.15);
   // Cristal lateral: se encaja abajo y se levanta para sacarlo.
-  const flank=group(sideGlass,.3,298.6,104);
-  plane(flank,0,0,2,419.6,377.2,glass);
-  for(const [x,y,w,h] of [[0,-181.1,418,15],[0,183.4,418,10],[-204.3,0,12,372]])plane(flank,x,y,1.9,w,h,maskMat);
-  for(const s of [-1,1]){box(flank,s*209.6,0,0,1.1,377.2,4,glassEdge,.25);box(flank,0,s*188.4,0,419.6,1.1,4,glassEdge,.25);}
-  for(const x of [-169,155])box(flank,x,-186.2,-3,12,8,4,steel,.5);
+  const flank=group(sideGlass,-1.15,298.45,104);
+  box(flank,0,0,0,418.91,376.5,4,glass,.30);
+  sheet(flank,rrect(-209.24,-187.92,209.24,187.92,.44),
+    [rrect(-198.1,-163.5,208.1,173.7,1.4)],-1.96,.12,maskMat);
+  for(const s of [-1,1])box(flank,s*209.27,0,0,.33,375.6,3.65,glassEdge,.13);
+  for(const x of [-169,155]){
+    box(flank,x,-185.8,-3.25,15,7.6,3.2,coat,.5);
+    box(flank,x,-182.3,-4.8,10.4,1.8,2.5,rubber,.38);
+  }
   // Panel derecho de acero, con la rejilla por donde respiran los dos ventiladores laterales.
-  const right=group(service,0,253.5,-104.6,'back');
-  sheet(right,rrect(-210.9,-230.5,210.9,230.5,1.2),[rrect(-186,-167.5,-93,162.5,2)],0,1.4,steel);
-  grille(right,-139.5,-2.5,.7,95,332,4.2);
-  for(const x of [-209.9,209.9])box(right,x,0,-1.2,2,461,4,steel,.55);
-  for(const y of [-215.5,211.5]){
-    cyl(right,207,y,2.4,5.2,1.2,satin,'z',28);cyl(right,207,y,5.3,3.96,4.6,knurl,'z',36);cyl(right,207,y,7.65,3.8,.3,satin,'z',32);
-    for(let i=0;i<24;i++){const a=tau*i/24;cyl(right,207+Math.cos(a)*3.96,y+Math.sin(a)*3.96,5.3,.34,3.85,knurl,'z',6);}
+  const right=group(service,0,253.5,-104.4,'back');
+  sheet(right,rrect(-210.8,-230.5,210.8,230.5,1.6),
+    [rrect(-186.8,-168.2,-93.1,162.1,2.4)],0,1.55,coat);
+  punchedPanel(right,-139.95,-3.05,.86,95.0,331.5,3.85,false,ventFinish,8,.32);
+  for(const x of [-209.15,209.15])box(right,x,0,-1.11,2.25,458.8,3.18,fold,.47);
+  for(const [x,y] of [[-176,-225],[167,-225],[-176,225],[167,225]]){
+    box(right,x,y,-2.1,19.5,3.5,1.65,coat,.38);
+  }
+  const rearLatch=group(service,-211.75,0,-96.15,'rear');
+  for(const y of [38,465]){
+    cyl(rearLatch,0,y,.36,5.0,1.08,fold,'z',28);
+    cyl(rearLatch,0,y,2.13,3.72,3.35,knurl,'z',32);
+    for(let i=0;i<20;i++){
+      const a=tau*i/20;
+      cyl(rearLatch,Math.cos(a)*3.71,y+Math.sin(a)*3.71,2.12,.27,2.9,knurl,'z',6);
+    }
   }
   // Techo: la tapa con su abertura, el filtro magnético encima y la botonera junto al panel derecho.
-  const roofHoles=[rrect(-192,-91,187,63,2)];
-  for(const x of [136,56,23])roofHoles.push(rrect(x-8.4,78.7,x+8.4,87.3,.8));
-  for(const x of [115,95])roofHoles.push(rrect(x-3.7,79.3,x+3.7,86.7,3.6));
+  const usbPorts=[[133,0x171a1d],[61,0x171a1d],[27,0x176c99]];
+  const audioPorts=[114,97];
+  const roofHoles=[rrect(-192,-91,187,63,7)];
+  for(const [x] of usbPorts)roofHoles.push(rrect(x-8.45,78.65,x+8.45,87.35,.88));
+  for(const x of audioPorts)roofHoles.push(rrect(x-3.7,79.3,x+3.7,86.7,3.6));
   const roof=group(chassis,0,487.4,0,'up');
-  sheet(roof,rrect(-211.7,-106,211.7,106,1.5),roofHoles,0,2.3,steel);
-  grille(roof,-2.5,-14,2.45,379,154,3.4);
-  trim(group(roof,-2.5,-14,2.55),0,0,0,381,156,1.6,.8,steel);
+  sheet(roof,rrect(-211.7,-106,211.7,106,1.6),roofHoles,0,2.3,coat);
+  grille(roof,-2.5,-14,2.39,377.8,152.8,2.58,'z',filterFinish,6.2);
+  sheet(roof,rrect(-193.4,-92.4,188.4,64.4,7.65),[rrect(-190.7,-89.7,185.7,61.7,6)],2.35,.24,fold);
+  box(roof,-184.7,-14,2.62,7.4,19.8,.36,rubber,.17);
   const io=group(chassis,0,489.7,-83,'up');
-  for(const [x,c] of [[136,0x202327],[56,0x202327],[23,0x2084ca]]){
-    box(io,x,0,-1.1,16.8,8.6,2.2,tin,.4);box(io,x,0,-.25,15.4,7.4,.5,cavity);
-    box(io,x,1.2,-.9,12.2,2.5,1,material('Lengüeta USB',c,.15,.4),.2);
+  const usb2=material('Lengüeta USB 2.0',0x171a1d,.05,.52);
+  const usb3=material('Lengüeta USB 3.0 · azul',0x176c99,.06,.44);
+  for(const [x,c] of usbPorts){
+    const port=group(io,x,0,0);
+    sheet(port,rrect(-8.35,-4.25,8.35,4.25,.83),[rrect(-7.65,-3.47,7.65,3.47,.63)],-.42,.40,satin);
+    box(port,0,0,-2.2,15.93,7.98,.5,cavity,.32);
+    box(port,0,-.82,-1.6,12.63,2.56,.74,c===0x176c99?usb3:usb2,.2);
+    for(const u of [-4.04,-1.36,1.36,4.04])box(port,u,-.25,-1.19,.65,1.35,.085,gold,.025);
   }
-  for(const x of [115,95]){cyl(io,x,0,-.1,3.6,.6,satin,'z',32);cyl(io,x,0,-.3,2.1,.4,cavity,'z',24);}
-  for(const [x,r] of [[183,8.3],[157,4.2],[1,4.4]]){cyl(io,x,0,.15,r+.85,.36,dark,'z',48);cyl(io,x,0,.25,r-.28,.4,abs,'z',48);}
-  ring(io,183,0,.5,2.9,.22,satin);box(io,183,1.6,.5,.45,3.4,.12,satin);
-  for(const x of [169,174])cyl(io,x,0,.2,1.05,.3,material('LED de estado',0xd8f0ff,0,.3,{emissive:0x9fd8ff,emissiveIntensity:.6}),'z',20);
-  for(const z of [-57,76])box(chassis,0,481,z,390,1.8,13,steel,.8);
+  for(const x of audioPorts){
+    const jack=group(io,x,0,0);
+    sheet(jack,circle(0,0,3.66,48),[circle(0,0,2.15,40)],-.45,.36,fold);
+    cyl(jack,0,0,-2.04,2.08,.5,cavity,'z',36);
+  }
+  for(const [x,r] of [[183,8.35],[156,4.13],[2.8,4.3]]){
+    cyl(io,x,0,-.04,r+.56,.44,cavity,'z',48);
+    cyl(io,x,0,.16,r-.49,.49,coat,'z',48);
+    ring(io,x,0,.20,r-.70,.12,fold);
+  }
+  mesh(io,new T.TorusGeometry(2.62,.18,7,32,tau-.68),satin,183,0,.44).rotation.z=Math.PI/2+.34;
+  box(io,183,1.42,.46,.34,2.44,.14,satin);
+  const statusLight=material('Guía de luz del indicador',0xbbd8ed,0,.28,{emissive:0x89becd,emissiveIntensity:.47});
+  for(const x of [168.3,173.4]){
+    cyl(io,x,0,.02,1.06,.20,dark,'z',24);
+    cyl(io,x,0,.18,.72,.14,statusLight,'z',20);
+  }
+  for(const z of [-57,76]){
+    const rail=group(chassis,0,479.15,z,'up');
+    const railHoles=[];
+    for(let x=-167;x<=167;x+=28)railHoles.push(rrect(x-7.2,-1.85,x+7.2,1.85,1.65));
+    sheet(rail,rrect(-194.8,-6.65,194.8,6.65,1.6),railHoles,0,1.25,coat);
+    for(const s of [-1,1])box(rail,0,s*5.94,-.89,387,1.15,2.31,fold,.38);
+  }
   // Trasera, vista desde atrás: la E/S de la placa junto al panel de acero, el extractor al lado, la
   // franja de ventilación arriba, siete ranuras PCI y la boca de la fuente abajo.
   // Ejes locales de `back`: x = z del mundo, y = altura, +z hacia afuera.
   const back=group(chassis,-211.7,0,0,'rear');
   const slotY=[0,1,2,3,4,5,6].map(i=>255-i*20.32); // la ranura 1 queda bajo la E/S, a paso de 20,32 mm
-  const holes=[rrect(-72.5,266,-28.05,424.75,.4),rrect(-22,303,92,417,2.2),rrect(-82,430,85,450,2),rrect(-73,28,73,109.5,2.2)];
+  const psuOpening=octagon(146,81.5,9).map(([u,v])=>[u,68.75+v]);
+  const holes=[rrect(-72.5,266,-28.05,424.75,.7),rrect(-22,303,92,417,3.1),rrect(-82,430,85,450,2.4),psuOpening];
+  for(const x of [-24.6,94.6])for(const y of [307.4,413.3]){
+    holes.push(rrect(x-2.1,y-8.8,x+2.1,y+8.8,1.9));
+  }
   for(const y of slotY)holes.push(rrect(-65,y-6.6,35,y+6.6,1.2));
-  sheet(back,rrect(-104,24,104,486,1),holes,-.6,1.2,steel);
-  grille(back,1.5,440,0,169,22,3.5);
-  punchedPanel(back,35,360,.27,115.6,115.6,4.7,true,ventFinish);
+  sheet(back,rrect(-104,24,104,486,1.65),holes,-.6,1.2,coat);
+  sheet(back,rrect(-85.4,427.2,88.1,452.8,4.5),[holes[2]],.34,.48,fold);
+  punchedPanel(back,1.5,440,.52,167,19.7,4.0,false,ventFinish,8,.331);
+  sheet(back,rrect(-28.2,296.0,98.3,424.18,4.4),[holes[1],...holes.slice(4,8)],.39,.61,fold);
+  punchedPanel(back,35,360,.31,114.1,114.12,5.1,true,ventFinish);
+  sheet(back,rrect(-76,262.7,-24.7,427.75,1.65),[holes[0]],.11,.42,fold);
+  const psuEdge=octagon(153,89.0,11).map(([u,v])=>[u,68.75+v]);
+  sheet(back,psuEdge,[psuOpening],.39,.72,fold);
+  for(const y of [303,364,415])box(back,-97.6,y,.87,2.5,24,1.06,fold,.40);
+  for(const [x,y,w,h] of [[74,215,24,70],[74,149,24,50],[15,274,45,13]]){
+    sheet(back,rrect(x-w/2,y-h/2,x+w/2,y+h/2,3),
+      [rrect(x-w/2+1.4,y-h/2+1.4,x+w/2-1.4,y+h/2-1.4,2.2)],.69,.55,fold);
+  }
   for(const sx of [-1,1])for(const sy of [-1,1])screw(back,35+sx*52.5,360+sy*52.5,.75,2.3);
   for(const x of [-70,69])for(const y of [33,103])screw(back,x,y,.75,2.2);
   for(const x of [-93,92])for(const y of [36,110,268,407,468])screw(back,x,y,.75,2.1);
@@ -441,58 +606,131 @@ function buildEbox(T) {
   for(const y of [slotY[0],slotY[3],slotY[4],slotY[5],slotY[6]]){
     const vents=[];
     for(let k=0;k<12;k++){const x=-59+k*7.45;vents.push(rrect(x-1.85,y-4.1,x+1.85,y+4.1,1.65));}
-    sheet(back,rrect(-67,y-8.7,39,y+8.7,.85),vents,-1.45,.8,coverMat);
-    box(back,-14,y-7.8,-2.25,103,.85,2.6,coverMat,.24);
+    sheet(back,rrect(-67,y-8.7,39,y+8.7,1.05),vents,-1.18,.80,coverMat);
+    box(back,-14,y-7.8,-2.05,103,.85,2.45,fold,.24);
   }
-  box(back,45.2,194,1.15,11.2,141,1.0,steel,.45);
-  box(back,50.5,194,2.1,.95,140,2.7,steel,.3);
+  box(back,45.2,194,1.05,11.2,141,1.0,coat,.45);
+  box(back,50.5,194,1.86,.95,140,2.25,fold,.3);
   for(const y of slotY){cyl(back,45,y,2.0,3.2,.64,satin,'z',24);screw(back,45,y,2.68,2.28);}
-  // Bandeja de la placa: recorte para el soporte del disipador y pasacables de goma.
-  function cablePanel(parent,outline,ports,structural=[]){
-    const openings=ports.map(([x,y,w,h,r])=>rrect(x-w/2,y-h/2,x+w/2,y+h/2,r));
-    sheet(parent,outline,openings.concat(structural),-1.2,1.2,steel);
-    ports.forEach(([x,y,w,h,r])=>{
-      const outer=rrect(x-w/2-1.5,y-h/2-1.5,x+w/2+1.5,y+h/2+1.5,r+1.5);
-      const bore=rrect(x-w/2+1.3,y-h/2+1.3,x+w/2-1.3,y+h/2-1.3,r-1.3);
-      sheet(parent,outer,[bore],-1.65,2.5,rubber);
-    });
+  // Pestaña inclinada entre dos niveles de chapa estampada, con la misma pared por ambos lados.
+  function stampedEdge(parent,outer,inner,top,bottom,finish){
+    const positions=[],indices=[];
+    for(const [edge,z] of [[outer,top],[inner,bottom]]){
+      for(const [x,y] of edge)positions.push(x,y,z);
+    }
+    const n=outer.length;
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      indices.push(i,j,i+n,j,j+n,i+n);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    geo.setIndex(indices);geo.computeVertexNormals();
+    mesh(parent,geo,finish);
   }
   const tray=group(chassis,0,0,-78);
-  cablePanel(tray,rrect(-205,116,66,452,2),
-    [[50,247.5,20,85,5],[50,349,20,98,5],[-153,437,50,20,5.4],[-125,144,50,32,6],[-8,163,56,20,5]],
-    [rrect(-125,262,-28,382,6)]);
-  for(const [x,y] of [[-60,452],[30,452],[-196,300],[-196,200]])box(tray,x,y-3,1,9,2.4,2.4,steel,.5);
-  // Soporte de los dos ventiladores laterales, delante de la bandeja.
-  for(const x of [76,201.5])box(chassis,x,293,-77,12,272,3,steel,.85);
-  for(const y of [160,292,425])box(chassis,139,y,-77.2,140,9,3.4,steel,.85);
-  for(const y of [178,410])for(const x of [88.5,193.5])screw(group(chassis,0,0,-75.4),x,y,2.1);
-  // Cubierta de la fuente: tres puestos de 120 mm con malla, y dos pasos de cables junto a la bandeja.
+  const pressSteel=material('Alphard · interior estampado',0x1a1c20,.12,.56,{side:T.DoubleSide,envMapIntensity:.53});
+  const trayPocket=rrect(-173,176,21,398,5.8),pocketFloor=rrect(-170.4,178.6,18.4,395.4,4.2);
+  const accessHole=rrect(-163.5,274,13,388.3,4.7);
+  const ports=[[45,222.5,22,77,4],[45,328.5,22,76,4],[-141,434,53,19,4],[-30,434,54,19,4],[-125,144,50,30,5],[-8,163,56,20,4]];
+  const gates=ports.map(([x,y,w,h,r])=>rrect(x-w/2-1.5,y-h/2-1.5,x+w/2+1.5,y+h/2+1.5,r+1.5));
+  const trayTies=[[-189,240],[-186,335],[-79,419],[-32,416],[62,263],[62,276],[62,376],[62,390],
+    [-187,122],[-96,122],[-46,122],[31,125]];
+  const eyes=trayTies.map(([x,y])=>rrect(x-4,y-1.35,x+4,y+1.35,1.0));
+  const ssdTabs=[-130,-51];
+  const pads=ssdTabs.map(x=>octagon(53,86,5).map(([u,v])=>[x+u,223+v]));
+  sheet(tray,rrect(-204.8,116,67.8,452,2.1),[trayPocket,...gates,...eyes],-1.2,1.2,coat);
+  stampedEdge(tray,trayPocket,pocketFloor,0,-2.1,pressSteel);
+  sheet(tray,pocketFloor,[accessHole,...pads],-3.25,1.15,pressSteel);
+  for(let i=0;i<ports.length;i++){
+    const [x,y,w,h,r]=ports[i],bore=rrect(x-w/2,y-h/2,x+w/2,y+h/2,r);
+    stampedEdge(tray,gates[i],bore,0,-1.8,pressSteel);
+    sheet(tray,rrect(x-w/2-.42,y-h/2-.42,x+w/2+.42,y+h/2+.42,r+.42),[bore],-2.45,.72,pressSteel);
+  }
+  for(const [i,x] of ssdTabs.entries()){
+    const pad=octagon(48,81,4).map(([u,v])=>[x+u,223+v]);
+    const screwHoles=[[-14,8],[14,8],[-14,-18],[14,-18]].map(([u,v])=>circle(x+u,223+v,1.45,16));
+    stampedEdge(tray,pads[i],pad,-2.1,-3.98,pressSteel);
+    sheet(tray,pad,screwHoles,-5.15,1.17,pressSteel);
+    for(const y of [180,269])box(tray,x,y,-3.9,47,3.3,1.9,fold,.5);
+    for(const s of [-1,1])box(tray,x+s*29.5,223,-3.85,2.4,72,1.5,fold,.42);
+    cyl(tray,x-34.2,222,-4.05,3.5,1.5,fold,'z',24);
+  }
+  for(const [x,y] of trayTies){
+    const lip=rrect(x-4.2,y-2.15,x+4.2,y+.9,1.1);
+    stampedEdge(tray,lip,rrect(x-3.8,y-1.8,x+3.8,y+.55,.8),-.6,-3.15,pressSteel);
+  }
+  for(const [x,y] of [[-183,390],[-180,180],[-95,400],[-95,267],[4,397],[4,266],[-192,142],[23,147]]){
+    cyl(tray,x,y,.55,2.45,2.5,satin,'z',6);cyl(tray,x,y,1.83,.95,.07,cavity,'z',12);
+  }
+  // Soporte de los dos ventiladores laterales: ventanas ochavadas y ranuras alineadas con los marcos.
+  const lateral=group(chassis,0,0,-75),lateralCuts=[];
+  for(const y of [232,354]){
+    lateralCuts.push(octagon(108,108,10.5).map(([u,v])=>[141+u,y+v]));
+    for(const u of [-fanCorner,fanCorner])for(const v of [-fanCorner,fanCorner]){
+      lateralCuts.push(rrect(141+u-1.9,y+v-4.7,141+u+1.9,y+v+4.7,1.8));
+    }
+  }
+  sheet(lateral,rrect(69.8,157,204.8,429,2),lateralCuts,-1.35,1.35,coat);
+  const lateralRim=rrect(74,167,202,422,4.2),lateralLip=rrect(76,169,200,420,3);
+  stampedEdge(lateral,lateralRim,lateralLip,-1.36,-3.8,pressSteel);
+  for(const x of [71,203.8])box(lateral,x,293,-2.2,2.2,258,4.4,fold,.45);
+  for(const y of [162,424.5]){
+    box(lateral,137.5,y,-2.45,130,2.4,4.6,fold,.55);
+    for(const x of [85,192])cyl(lateral,x,y,-1.18,2.0,.42,knurl,'z',20);
+  }
+  for(const x of [72,165]){
+    sheet(chassis,rrect(x-6,443,x+6,448,1.5),[rrect(x-4,444.2,x+4,446.8,1.1)],-78.2,1.1,fold);
+  }
+  // Una sola chapa perforada bajo los tres puestos de ventilador, con ranuras en los dos carriles.
   const shroud=group(chassis,0,112.4,0,'up');
-  const fanHoles=[140,15,-110];
-  const deckCuts=[rrect(-30,56,30,76,4),rrect(50,56,92,76,4)];
-  for(const x of fanHoles){
-    deckCuts.push(circle(x,-9.5,56.8));
-    for(const sx of [-52.5,52.5])for(const sy of [-52.5,52.5]){const u=x+sx,v=-9.5+sy;deckCuts.push(rrect(u-2.1,v-3.1,u+2.1,v+3.1,1.9));}
+  const [x0,z0,x1,z1]=ALPHARD_BASE.perforado,y0=-z1,y1=-z0;
+  const deckField=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  const deckPorts=ALPHARD_BASE.pasacables.map(([a,b,c,d])=>rrect(a,-d,c,-b,5));
+  const deckCuts=[...deckPorts,deckField];
+  const mounts=[];
+  for(const x of [intakeX,15,-110])for(const u of [-fanCorner,fanCorner])for(const v of [-fanCorner,fanCorner]){
+    const px=x+u,py=v-intakeZ;
+    const bore=rrect(px-3.4,py-1.9,px+3.4,py+1.9,1.85);
+    deckCuts.push(bore);mounts.push([px,py,bore]);
   }
   sheet(shroud,rrect(-207,-101,207,78,2),deckCuts,0,1.6,deckFinish);
-  for(const x of fanHoles)grille(shroud,x,-9.5,.8,114,114,3.4);
-  // Jaula de discos en el centro del sótano: el WD Blue sobre su bandeja, el MX100 debajo y el BX500
-  // colgado de dos rieles bajo la cubierta.
-  for(const z of [-54.8,53.4]){
-    const lado=group(chassis,0,0,z);
-    sheet(lado,[[-24,26],[78,26],[78,56],[134,56],[134,111],[-24,111]],[rrect(-14,66,40,104,6),rrect(52,68,124,104,6),rrect(-14,32,66,50,5)],0,1.4,steel);
+  punchedPanel(shroud,(x0+x1)/2,(y0+y1)/2,1.57,x1-x0,y1-y0,6.3,true,ventFinish);
+  for(const [x,y,bore] of mounts){
+    sheet(shroud,rrect(x-4.55,y-2.8,x+4.55,y+2.8,2.5),[bore],1.56,.35,fold);
   }
-  box(chassis,27,33.3,0,104,1.4,107,steel,.5);
-  sheet(group(chassis,57,61.1,0,'up'),rrect(-76,-53.5,76,53.5,2),[rrect(-60,-38,60,38,6)],0,1.4,steel);
-  for(const z of [-27,27])box(chassis,30,111.8,z,104,1.2,8,steel,.4);
-  for(const x of [-12,68])for(const z of [-27,27])screw(group(chassis,x,111.2,z,'down'),0,0,0,1.6);
+  for(const y of [-77.8,47.3])box(shroud,0,y,1.43,403,1.05,1.05,fold,.24);
+  for(const [i,[a,b,c,d]] of ALPHARD_BASE.pasacables.entries()){
+    stampedEdge(shroud,rrect(a-2,-d-2,c+2,-b+1.4,6),deckPorts[i],1.9,.53,pressSteel);
+  }
+  // Bandeja transversal de los discos. Los carriles no invaden el espacio del ventilador delantero.
+  const wdShelf=group(chassis,wdMount[0],61.2,0,'up');
+  const wdSlots=[rrect(-40,-59,40,59,4)];
+  for(const x of [-47.4,47.4])for(const y of [-42,42])wdSlots.push(rrect(x-2.1,y-4.5,x+2.1,y+4.5,2.1));
+  sheet(wdShelf,rrect(-55,-77,55,77,3),wdSlots,0,1.2,pressSteel);
+  for(const s of [-1,1]){
+    const x=wdMount[0]+s*54;
+    const rail=group(chassis,x,61,0,s<0?'rear':'front');
+    const holes=[-43,43].map(z=>rrect(z-3.2,2.4,z+3.2,6.2,1.8));
+    sheet(rail,rrect(-76,-1,76,10.5,1.4),holes,-.68,1.38,fold);
+    for(const z of [-61,61]){
+      box(chassis,x,42.8,z,3.1,36.7,15.8,pressSteel,.65);
+      box(chassis,x-s*3.6,24.8,z,12.2,1.6,20.3,fold,.4);
+      screw(wdShelf,s*50,z,1.21,1.8);
+    }
+  }
+  const mxShelf=group(chassis,30,32.2,0,'up');
+  sheet(mxShelf,rrect(-54,-40,54,40,2.6),[rrect(-39,-25,39,25,4.4)],0,1.35,pressSteel);
+  for(const z of [-37.5,37.5])box(chassis,30,34.6,z,103,5.0,2.2,fold,.38);
+  for(const z of [-28.5,28.5])box(chassis,29,111.55,z,103,1.6,6.3,fold,.4);
+  for(const x of [-12,68])for(const z of [-28.5,28.5])screw(group(chassis,x,110.65,z,'down'),0,0,0,1.6);
   // Ventiladores: tres en el techo, dos laterales y el trasero (Xigmatek G20A ARGB, incluidos con el
   // gabinete), y dos rojos de acrílico que meten aire desde abajo: uno sobre la cubierta y otro en el sótano.
-  [128.5,8,-112.5].forEach((x,i)=>fan(part('techo'+i,'Ventilador Xigmatek G20A · techo '+(i+1)),x,465.8,9,120,25,'down','g20a',i*.37));
-  [232,354].forEach((y,i)=>fan(part('lado'+i,'Ventilador Xigmatek G20A · lateral '+(i?'superior':'inferior')),141,y,-62.5,120,25,'z','g20a',.2+i*.3));
+  [128.5,8,-112.5].forEach((x,i)=>fan(part('techo'+i,'Ventilador Xigmatek G20A · techo '+(i+1)),x,465.8,9,120,25,'down','g20a',i*.37,true));
+  [232,354].forEach((y,i)=>fan(part('lado'+i,'Ventilador Xigmatek G20A Reverse · lateral '+(i?'superior':'inferior')),141,y,-62.5,120,25,'z','g20a',.2+i*.3,true));
   fan(part('trasero','Ventilador Xigmatek G20A · trasero'),-197.7,360,35,120,25,'front','g20a',.5);
-  fan(part('rojoSup','Ventilador rojo · sobre la cubierta'),140,126.6,9.5,120,25,'up','acrilico',.1);
-  fan(part('rojoInf','Ventilador rojo · en el sótano'),140,36.6,9.5,120,25,'up','acrilico',.4);
+  fan(part('rojoSup','Ventilador rojo · sobre la cubierta'),intakeX,126.6,intakeZ,120,25,'up','acrilico',.1);
+  fan(part('rojoInf','Ventilador rojo · en el sótano'),intakeX,36.6,intakeZ,120,25,'up','acrilico',.4);
   const board=part('board','ASUS PRIME B550M-A AC · micro-ATX');
   board.position.y=9;
   box(board,-33,163,-38.8,244,244,1.6,pcb,.65);
@@ -1139,8 +1377,7 @@ function buildEbox(T) {
   const rocker=box(powerBack,0,-57,1.2,6.8,11.2,1.2,rubber,.6);rocker.rotation.x=.14;
   box(powerBack,0,-53.6,1.92,.7,2.4,.05,material('Serigrafía · blanco',0xe8e8e2,0,.5));
   // ── Discos ─────────────────────────────────────────────────────────────────────────────────────
-  // Etiquetas pintadas en canvas. Los SSD van de pie con el conector abajo y su etiqueta se lee de
-  // abajo hacia arriba; el WD Blue va de canto con los conectores hacia el frente del gabinete.
+  // Etiquetas pintadas en canvas para los tres discos montados en el compartimento inferior.
   function roundedPath(a,x,y,w,h,r){
     a.beginPath();a.moveTo(x+r,y);a.arcTo(x+w,y,x+w,y+h,r);a.arcTo(x+w,y+h,x,y+h,r);a.arcTo(x,y+h,x,y,r);a.arcTo(x,y,x+w,y,r);a.closePath();
   }
@@ -1172,9 +1409,9 @@ function buildEbox(T) {
 
   // Western Digital Blue WD10EZEX: base fundida negra con rieles laterales, tapa de acero inoxidable con
   // la etiqueta azul y, por debajo, la placa con sus chips. Medidas del formato de 3,5″: 147 × 101,6 × 26,1.
-  // Ejes locales: −x es el extremo de los conectores (hacia el frente), y a lo ancho, +z hacia la tapa.
+  // El eje largo cruza el sótano. La tapa queda arriba y el extremo SATA hacia el panel de servicio.
   const drive=part('wd','Western Digital Blue · HDD SATA 3,5″ · 1 TB');
-  const hdd=group(drive,55,75.6,0);hdd.rotation.x=-Math.PI/2;
+  const hdd=group(drive,...wdMount,'up');hdd.rotateZ(-Math.PI/2);
   const cast=material('WD Blue · base de aluminio fundido',0x2a2d31,.38,.56);
   const stainless=material('WD Blue · tapa de acero inoxidable',0xc3c8cb,.86,.27);
   box(hdd,0,0,-.225,146.4,100.4,23.95,cast,1.0);
@@ -1347,10 +1584,12 @@ function buildEbox(T) {
     sataData(i?[[-26.6,y,zd],[-31,y,zd],[-34,40,-25],[-33,42,-62],[-24,80,-86]]
       :[[-26.6,y,zd],[-29,106,zd],[-24,100,-15],[-10,100,-40],[5,100,-56],[5,104,-70],[-8,118,-86]],i);
   });
-  box(loom,-22.2,66.3,11.5,7.2,6.4,11.4,abs,.6);
-  box(loom,-22.2,66.3,32,7.2,6.4,23.4,abs,.5);
-  // El del WD Blue pasa sobre el disco y sale por la ventana de la jaula hacia la bandeja.
-  sataData([[-25.8,66.3,11.5],[-29,68,11.5],[-24,93,6],[-10,94,-38],[10,93,-56],[10,96,-70],[-4,112,-86]],2);
+  const wdPlugZ=wdMount[2]-77.1,wdPlugY=wdMount[1]-9.3;
+  const wdDataX=wdMount[0]-11.5,wdPowerX=wdMount[0]-32;
+  box(loom,wdDataX,wdPlugY,wdPlugZ,11.4,6.4,7.2,abs,.6);
+  box(loom,wdPowerX,wdPlugY,wdPlugZ,23.4,6.4,7.2,abs,.5);
+  // El cable cruza por detrás del disco y sube por el panel de servicio.
+  sataData([[wdDataX,wdPlugY,wdPlugZ-3.6],[13,68,-85],[17,79,-92],[18,103,-94],[15,125,-93],[7,137,-91]],2);
   // ── Flat SATA power leads ──────────────────────────────────────────────────────────────────────
   // A flat strip swept along a path. `normals` gives, per control point, which way the flat face looks;
   // the wires lie side by side across the strip, as they do in the IDC connectors.
@@ -1375,13 +1614,15 @@ function buildEbox(T) {
   }
   const X=[1,0,0],Y=[0,1,0],Z=[0,0,1];
   // Tira 1: el MX100 y, al final, el WD Blue. Sube junto a los enchufes, por detrás de ellos.
-  ribbon([ps([7.4,101,-104]),[-40,54.5,-2],[-33,47,8],[-27.6,37.6,17],[-27.6,46,24],[-27.6,58,30],[-27.6,66.3,32]],
-    [Z,Z,Y,X,X,X,X],8.6,2.1,sataFlat,60);
+  ribbon([ps([7.4,101,-104]),[-40,54.5,-2],[-33,47,8],[-27.6,37.6,17],[-36,40,12],[-37,43,-16],[-34,47,-62],
+    [-27,55,-88],[-13,62,-91],[wdPowerX,wdPlugY,wdPlugZ-5.5]],
+    [Z,Z,Y,X,X,X,X,Z,Z,Z],8.6,2.1,sataFlat,70);
   // Tira 2: el BX500, colgado bajo la cubierta.
   ribbon([ps([7.4,152.5,-58]),[-40,100.5,-53.5],[-33,104,-40],[-27.6,107.4,-22],[-27.6,107.4,-17]],
     [Z,Z,Y,X,X],8.6,2.1,sataFlat,40);
   // The insulation-displacement caps that clamp the strip onto each SSD plug.
-  for(const [y,z] of [[37.6,17],[66.3,32],[107.4,-17]])box(loom,-28.9,y,z,2.2,9.8,18,abs,.5);
+  for(const [y,z] of [[37.6,17],[107.4,-17]])box(loom,-28.9,y,z,2.2,9.8,18,abs,.5);
+  box(loom,wdPowerX,wdPlugY,wdPlugZ-4.05,19.5,9.5,2.2,abs,.5);
   // ── Fan hub ────────────────────────────────────────────────────────────────────────────────────
   // Hub PWM + ARGB alimentado por SATA, pegado detrás de la bandeja. Toma PWM de CHA_FAN2 y ARGB de
   // ADD_GEN2 y los reparte a los ocho ventiladores del gabinete.
@@ -1456,8 +1697,8 @@ function buildEbox(T) {
   // USB 3.0: grueso y rígido; baja por detrás de la bandeja y entra por el pasacables de abajo a la derecha.
   box(loom,...hw([81,onBoard(140),-26.4]),8.2,20.4,7.6,housing,.5);
   box(loom,...hw([81,onBoard(140)+11,-24.6]),5,1.6,3,housing,.3);
-  tube(loom,[[136,482,-86],[128,476,-90],[96,470,-93],[66,446,-95],[58,380,-95],[54,300,-94],[52,286,-90],[49,282,-82],
-    [44,279,-72],hw([93,148,-21]),hw([86,149,-18.5]),hw([81,149,-21])],2.3,sleeve,90,10);
+  tube(loom,[[136,482,-86],[128,476,-90],[96,470,-93],[66,446,-95],[58,380,-95],[54,296,-94],[52,268,-90],[49,254,-82],
+    [44,249,-72],hw([93,148,-21]),hw([86,149,-18.5]),hw([81,149,-21])],2.3,sleeve,90,10);
   // Audio HD, USB 2.0 y los pares del botón y los LED: bajan por detrás de la bandeja, entran por el
   // pasacables bajo la placa y siguen por su borde inferior.
   boardPlug(-142,48,5,2);boardPlug(-43,48,5,2);
@@ -1511,7 +1752,7 @@ function buildEbox(T) {
       for(let i=0;i<pos.count;i++){
         v.fromBufferAttribute(pos,i).applyMatrix4(xf);b.p.push(v.x,v.y,v.z);
         v.fromBufferAttribute(norm,i).applyMatrix3(normal).normalize();b.n.push(v.x,v.y,v.z);
-        if(mat.map||mat.roughnessMap||mat.normalMap)b.uv.push(uv.getX(i),uv.getY(i));
+        if(mat.map||mat.roughnessMap||mat.normalMap||mat.bumpMap)b.uv.push(uv.getX(i),uv.getY(i));
         if(col)b.color.push(col.getX(i),col.getY(i),col.getZ(i));
       }
       const idx=geo.index;
@@ -1524,14 +1765,14 @@ function buildEbox(T) {
       geo.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));
       if(b.uv.length)geo.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));
       if(b.color.length)geo.setAttribute('color',new T.Float32BufferAttribute(b.color,3));
-      geo.setIndex(b.indices);geo.computeBoundingSphere();const ob=mesh(node,geo,b.mat);
+      geo.setIndex(b.indices);geo.computeBoundingSphere();geo.computeBoundingBox();const ob=mesh(node,geo,b.mat);
       ob.name=b.mat.name;ob.renderOrder=b.mat===glass?3:0;
       ob.castShadow=!b.mat.transparent;ob.receiveShadow=!b.mat.transparent;
     }
     for(const [r,m] of rotors){m.decompose(r.position,r.quaternion,r.scale);node.add(r);spinners.push(r);}
   }
   root.updateMatrixWorld(true);
-  const glow=litFans.map(({f,mats,tipo})=>({tipo,mats,centro:f.getWorldPosition(V(0,0,0)),normal:f.getWorldDirection(V(0,0,0))}));
+  const glow=litFans.map(({f,mats,tipo,aspas})=>({tipo,mats,aspas,centro:f.getWorldPosition(V(0,0,0)),normal:f.getWorldDirection(V(0,0,0))}));
   Object.values(pieces).forEach(consolidate);
   root.userData={modelo:'Xigmatek Alphard E-ATX',unidadDeDiseno:'mm',dimensionesNominales:'425 × 212 × 490 mm',detalle:'Reconstrucción visual de referencia. Jaula de discos, ventiladores rojos y cableado aproximados.'};
   return {root,pieces,rgb:{ventiladores:glow,aspas:frost,rotores:spinners}};
