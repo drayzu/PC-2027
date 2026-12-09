@@ -3,7 +3,7 @@
 // suma un halo propio: una pasada a baja resolución con umbral, una cadena de mipmaps y una mezcla aditiva.
 // view.js lo crea con lo que devuelve buildEbox (rgb), le avisa en cada cuadro y le pide el halo al pintar.
 function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo}) {
-  const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 2.8;      // brillo del marco, las aspas opalinas y el aro GameMax
+  const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 2.35;     // brillo del marco, las aspas opalinas y el aro GameMax
   const I_ARGB = 2.2e4, I_GAMMA = 1.5e4;                 // candelas en mm: lo que alcanza a la GPU y la RAM
   const HALO = .6, GIRO = 8.5, GIRO_GABINETE = 50;       // halo y velocidades visuales de los rotores
   const fasesTiras = [0, .5, .09, .59];                // dos tiras frontales y dos laterales
@@ -26,7 +26,8 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     const distancia = {gamma: 46, acrilico: 30}[v.tipo] ?? 72;
     luz.position.copy(v.centro).addScaledVector(v.normal, distancia);
     const fichasAspas = aspas.map(c => ({...registro(c), color: c.color.clone()}));
-    return {tipo: v.tipo, desfase: i * .19, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
+    const desfase = v.tipo === 'gamma' ? .94 : i * .19;
+    return {tipo: v.tipo, desfase, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
   });
   // La película empieza por la corona del GameMax y enciende el logotipo con el último ventilador.
   const logoGpu = (copias.get(rgb.logotipoGpu) || []).map(registro);
@@ -111,7 +112,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
       } else if (f.tipo === 'gamma') {
         iluminar(f.segmentos[0], fase + .06, K_GAMMA, k);
         tono(f.luz.color, fase + .26);
-        f.luz.intensity = I_GAMMA * .52 * k * brillo;
+        f.luz.intensity = I_GAMMA * .24 * k * brillo;
       } else if (f.tipo === 'argb') {
         // Los cuatro tramos del aro van en un degradado corto que avanza; las aspas toman el tono del centro.
         const h0 = t * .06 + f.desfase;

@@ -983,6 +983,7 @@ function buildEbox(T) {
   const blackBlade = material('Rotor · polímero negro',0x373c41,.22,.31,{side:T.DoubleSide});
   const gammaBlade = material('GameMax · aspas negras moldeadas',0x242629,.035,.51,{envMapIntensity:.43});
   const gammaFrame = material('GameMax · marco negro moldeado',0x1c1e21,.025,.49,{envMapIntensity:.46});
+  const gammaEar = material('GameMax · orejas y apoyos antivibración',0x2b2c2e,.018,.68,{envMapIntensity:.43});
   const gammaHub = material('GameMax · tapa mate del buje',0x242427,.014,.68,{envMapIntensity:.33});
   const glass = new T.MeshPhysicalMaterial({color:0x65737e,roughness:.12,clearcoat:.83,
     clearcoatRoughness:.13,transparent:true,opacity:.112,depthWrite:false,envMapIntensity:.74});
@@ -1299,46 +1300,43 @@ function buildEbox(T) {
     return trail;
   }
   function gammaHousing(f,size,r,d){
-    const corner=size*.4375,half=size/2,cornerTip=(half-3.55)*Math.SQRT2;
-    const outline=rrect(-half,-half,half,half,4.15,8);
-    const holes=[circle(0,0,r+3.2),...[-1,1].flatMap(sx=>[-1,1].map(sy=>circle(sx*corner,sy*corner,2.31,28)))];
-    sheet(f,outline,holes,-d,2.15,gammaFrame);
-    sheet(f,outline,holes,d-2.15,2.15,gammaFrame);
-    const duct=[[r+3.05,-d+1.7],[r+3.32,-d+3.1],[r+2.31,-d+4.55],[r+2.31,d-4.55],
-      [r+3.30,d-2.7],[r+3.08,d],[r+2.34,d],[r+2.23,d-.86],[r+.44,d-.86],[r+.28,d+.07],
-      [r-.15,d-.35],[r-.22,d-1.58],[r-.22,-d+2.4],[r+.45,-d+.12],[r+.78,-d+.12],[r+.91,-d+.65],[r+3.05,-d+1.7]];
+    const corner=size*.4375,anchor=corner*Math.SQRT2;
+    const duct=[[r+3.18,-d],[r+3.75,-d+.75],[r+3.88,-d+3.3],[r+3.24,-d+6.1],
+      [r+3.24,d-6.9],[r+3.82,d-3.1],[r+3.82,d-.85],[r+3.52,d+.06],[r+3.19,d+.51],
+      [r+2.92,d+.13],[r+2.88,d-.46],[r+1.23,d-.46],[r+1.16,d+.16],[r+.55,d+.20],
+      [r+.09,d-.42],[r-.17,d-2.32],[r-.17,-d+2.47],[r+.48,-d+.68],[r+1.14,-d],[r+3.18,-d]];
     const profile=points=>points.map(([radius,z])=>new T.Vector2(radius,z));
-    mesh(f,new T.LatheGeometry(profile(duct),112),gammaFrame).rotation.x=Math.PI/2;
+    mesh(f,new T.LatheGeometry(profile(duct),144),gammaFrame).rotation.x=Math.PI/2;
+    const pad=rrect(-7.22,-7.22,7.22,7.22,2.3,7),outerSeat=rrect(-6.47,-6.47,6.47,6.47,1.54,7);
+    const bore=circle(0,0,2.36,32),recess=circle(0,0,3.53,32);
+    const web=[[r+2.4,-10.8],[anchor-5.7,-9.85],[anchor-3.1,-6.6],[anchor-3.1,6.6],
+      [anchor-5.7,9.85],[r+2.4,10.8]];
     for(const sx of [-1,1])for(const sy of [-1,1]){
       const seat=group(f,sx*corner,sy*corner,0);
-      const bore=circle(0,0,2.31,28);
-      sheet(seat,circle(0,0,4.46,32),[bore],-d+1.72,2*d-3.44,gammaFrame);
-      for(const z of [-d-.38,d-.14]){
-        sheet(seat,rrect(-6.05,-6.05,6.05,6.05,1.52,5),[circle(0,0,2.76,28)],z,.52,rubber);
+      sheet(seat,pad,[bore],-d,3.56,gammaFrame);
+      sheet(seat,pad,[bore],d-4.02,3.52,gammaFrame);
+      sheet(seat,circle(0,0,4.02,32),[bore],-d+2.86,2*d-6.24,gammaFrame);
+      sheet(seat,outerSeat,[recess],d-.50,1.08,gammaEar);
+      stampedEdge(seat,recess,bore,d+.58,d-.50,gammaEar);
+      // The flanges meet the round duct only at the four mounting ears.
+      const ear=group(f,0,0,0);ear.rotation.z=Math.atan2(sy,sx);
+      polygon(ear,web,d-3.72,3.18,gammaFrame);
+      polygon(ear,web,-d+.28,3.06,gammaFrame);
+      for(const y of [-4.24,4.24]){
+        const brace=group(ear,r+2.45,y,0,'up');
+        const shoulder=anchor-r-2.45;
+        const outline=[[0,-d+1.35],[shoulder+1.9,-d+1.7],[shoulder+1.9,-d+5.13],
+          [shoulder+.75,-d+8.1],[11,-1.4],[8.4,1.2],[11.3,4.1],[shoulder+1.6,d-4.4],[shoulder+1.6,d-1.6],[0,d-1.6]];
+        const opening=[[3.3,-6.9],[5.4,-7.8],[11.1,-7.65],[12.1,-6.45],[8.35,-3.8],[5.9,-.8],[4.85,2.8],[3.3,4.4]];
+        sheet(brace,outline,[opening],-.78,1.56,gammaFrame);
       }
-      // The two gussets leave a hollow on the outside of each corner.
-      for(const side of [-1,1]){
-        const rib=group(seat,-sx*7+side*1.55,-sy*7-side*sx*sy*1.55,0);
-        rib.rotation.z=sx*sy*Math.PI/4;
-        box(rib,0,0,0,17.4,1.56,2*d-4.1,gammaFrame,.49);
-      }
-      const cheek=group(f,0,0,0);cheek.rotation.z=Math.atan2(sy,sx);
-      polygon(cheek,[[r+2.5,-11],[r+13,-9.2],[cornerTip,-4.6],[cornerTip,4.6],
-        [r+13,9.2],[r+2.5,11]],-d+1.8,2.2,gammaFrame);
     }
-    const corona=material('GameMax Gamma · aro RGB',0x575a5e,.025,.53,{vertexColors:true,envMapIntensity:.37});
+    const corona=material('GameMax Gamma · aro RGB',0x4a4f53,.025,.34,{vertexColors:true,envMapIntensity:.4});
     corona.userData.espectroLed=true;
-    const front=[[r+2.3,d-.70],[r+2.22,d+.02],[r+1.99,d+.19],[r+.89,d+.19],[r+.67,d+.02],[r+.58,d-.70],[r+2.3,d-.70]];
-    const rear=[[r+.88,-d+.64],[r+.95,-d+.02],[r+1.19,-d-.16],[r+2.11,-d-.16],
-      [r+2.35,-d+.03],[r+2.35,-d+.64],[r+.88,-d+.64]];
-    for(let i=0;i<4;i++){
-      const a=i*Math.PI/2-Math.PI/4+.041,sweep=Math.PI/2-.082;
-      for(const section of [front,rear]){
-        const band=new T.LatheGeometry(profile(section),36,a+Math.PI/2,sweep);
-        const uv=band.attributes.uv;
-        mesh(f,fasesRgb(band,j=>(a+uv.getX(j)*sweep)/tau),corona).rotation.x=Math.PI/2;
-      }
-    }
+    const lens=[[r+3.02,d-.47],[r+3.02,d+.29],[r+2.82,d+.82],[r+2.48,d+1.04],
+      [r+1.76,d+1.04],[r+1.38,d+.80],[r+1.31,d+.37],[r+1.24,d-.47],[r+3.02,d-.47]];
+    const band=new T.LatheGeometry(profile(lens),144,Math.PI/2,tau),uv=band.attributes.uv;
+    mesh(f,fasesRgb(band,i=>1-uv.getX(i)),corona).rotation.x=Math.PI/2;
     // Straight supports are set back from the blades and hold the stationary bearing cover.
     for(let i=0;i<4;i++){
       const support=group(f,0,0,0);support.rotation.z=(i+.5)*Math.PI/2;
@@ -1348,6 +1346,36 @@ function buildEbox(T) {
     }
     cyl(f,0,0,-d+3.45,17.8,3.4,gammaFrame,'z',48);
     litFans.push({f,mats:[corona],tipo:'gamma'});
+  }
+  function gammaBadge(rot){
+    const sticker=texture(320,320,(ctx,w,h)=>{
+      ctx.translate(w/2,h/2);ctx.scale(w/240,h/240);
+      const ink=ctx.createRadialGradient(-33,-43,8,0,0,117);
+      ink.addColorStop(0,'#151719');ink.addColorStop(1,'#08090a');
+      ctx.beginPath();ctx.arc(0,0,116.5,0,tau);ctx.fillStyle=ink;ctx.fill();
+      ctx.strokeStyle='#8b8e8d';ctx.lineWidth=2.4;ctx.stroke();
+      // The green spiral and the black dragon silhouette are printed on the hub cap.
+      ctx.scale(.442,.442);ctx.translate(-404,-380);
+      const blade=new Path2D('M 432 201 C 378 201 342 213 325 241 C 310 265 310 298 325 324 C 336 346 359 366 389 375 C 353 333 369 252 432 201 Z');
+      ctx.fillStyle='#83bd37';
+      for(let i=0;i<10;i++){
+        ctx.save();ctx.translate(404,380);ctx.rotate(i*tau/10);ctx.translate(-404,-380);ctx.fill(blade);ctx.restore();
+      }
+      ctx.fillStyle='#08090a';
+      ctx.fill(new Path2D(`M 275 365 C 299 345 324 323 345 309 L 368 292
+        C 371 274 378 268 398 266 C 420 265 438 266 463 253 C 452 266 439 276 419 283
+        C 455 276 499 290 537 298 C 520 308 494 315 468 316 C 507 327 529 364 562 383
+        C 531 392 498 383 472 375 C 498 390 504 418 527 445 C 487 449 476 420 435 400
+        C 459 424 466 463 476 489 C 450 487 436 460 415 436 L 426 456
+        C 413 470 392 474 377 481 C 359 495 346 506 332 500 C 318 496 316 481 324 460
+        C 327 468 328 475 336 471 C 356 466 363 450 360 429 C 359 413 351 406 341 404
+        C 324 402 316 411 306 416 L 310 435 L 297 419 C 288 420 280 416 275 406 C 269 394 271 377 275 365 Z`));
+      ctx.fillStyle='#83bd37';
+      ctx.fill(new Path2D('M 324 328 C 334 331 346 330 362 324 C 349 341 336 346 322 347 Z M 282 382 L 290 370 L 300 386 Z'));
+    });
+    const badge=material('GameMax · emblema verde del buje',0xffffff,.015,.46,
+      {map:sticker,alphaTest:.48,envMapIntensity:.32});
+    plane(rot,0,0,9.31,38.2,38.2,badge);
   }
   // The mounting flanges are square. Between them the moulding follows the round air duct.
   function fanHousing(f,size,r,d,style,frame=abs){
@@ -1421,6 +1449,7 @@ function buildEbox(T) {
       const face=[[19.65,5.9],[19.65,8.26],[19.38,8.89],[18.55,9.26],[0,9.26]];
       mesh(rot,new T.LatheGeometry(face.map(([rad,z])=>new T.Vector2(rad,z)),80),gammaHub).rotation.x=Math.PI/2;
       ring(rot,0,0,8.98,19.25,.17,gammaFrame);
+      gammaBadge(rot);
     }else if(style==='acrilico'){
       const cap=[[r*.31,5.5],[r*.305,6.2],[r*.28,6.72],[0,6.76]];
       mesh(rot,new T.LatheGeometry(cap.map(p=>new T.Vector2(...p)),64),floorAcrylic).rotation.x=Math.PI/2;
@@ -2325,11 +2354,12 @@ function buildEbox(T) {
   screw(board,ssdX-39.8,ssdY-9,-32.0,2.36);
   const cooler=part('cooler','GameMax Gamma 500 RGB · torre y cinco heatpipes');
   cooler.position.set(33.5,-10.5,0);
+  const heatpipeFinish=material('GameMax · acabado plateado de los heatpipes',0xa6aaac,.78,.27,{envMapIntensity:.56});
   const shoe=group(cooler,-62,211,-27.6);
   const channels=[];
   for(let i=0;i<5;i++){
     const xx=-81+i*9.4,yy=211+(i%2?3:-3);
-    tube(cooler,[[xx,yy-35,116.0],[xx,yy-35,5],[xx,yy-31,-10],[xx,yy-17,-22.4],[xx,yy,-23.1],[xx,yy+17,-22.4],[xx,yy+31,-10],[xx,yy+35,5],[xx,yy+35,116.0]],2.78,copper,74,12);
+    tube(cooler,[[xx,yy-35,116.0],[xx,yy-35,5],[xx,yy-31,-10],[xx,yy-17,-22.4],[xx,yy,-23.1],[xx,yy+17,-22.4],[xx,yy+31,-10],[xx,yy+35,5],[xx,yy+35,116.0]],2.78,heatpipeFinish,88,16);
     const contact=rrect(xx+62-2.79,yy-211-14.8,xx+62+2.79,yy-211+14.8,1.9,6);
     channels.push(contact);
     polygon(shoe,contact,-.018,.46,copper);
@@ -3136,7 +3166,7 @@ function buildEbox(T) {
 // suma un halo propio: una pasada a baja resolución con umbral, una cadena de mipmaps y una mezcla aditiva.
 // view.js lo crea con lo que devuelve buildEbox (rgb), le avisa en cada cuadro y le pide el halo al pintar.
 function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo}) {
-  const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 2.8;      // brillo del marco, las aspas opalinas y el aro GameMax
+  const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 2.35;     // brillo del marco, las aspas opalinas y el aro GameMax
   const I_ARGB = 2.2e4, I_GAMMA = 1.5e4;                 // candelas en mm: lo que alcanza a la GPU y la RAM
   const HALO = .6, GIRO = 8.5, GIRO_GABINETE = 50;       // halo y velocidades visuales de los rotores
   const fasesTiras = [0, .5, .09, .59];                // dos tiras frontales y dos laterales
@@ -3159,7 +3189,8 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     const distancia = {gamma: 46, acrilico: 30}[v.tipo] ?? 72;
     luz.position.copy(v.centro).addScaledVector(v.normal, distancia);
     const fichasAspas = aspas.map(c => ({...registro(c), color: c.color.clone()}));
-    return {tipo: v.tipo, desfase: i * .19, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
+    const desfase = v.tipo === 'gamma' ? .94 : i * .19;
+    return {tipo: v.tipo, desfase, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
   });
   // La película empieza por la corona del GameMax y enciende el logotipo con el último ventilador.
   const logoGpu = (copias.get(rgb.logotipoGpu) || []).map(registro);
@@ -3244,7 +3275,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
       } else if (f.tipo === 'gamma') {
         iluminar(f.segmentos[0], fase + .06, K_GAMMA, k);
         tono(f.luz.color, fase + .26);
-        f.luz.intensity = I_GAMMA * .52 * k * brillo;
+        f.luz.intensity = I_GAMMA * .24 * k * brillo;
       } else if (f.tipo === 'argb') {
         // Los cuatro tramos del aro van en un degradado corto que avanza; las aspas toman el tono del centro.
         const h0 = t * .06 + f.desfase;
