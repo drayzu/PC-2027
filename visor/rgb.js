@@ -23,7 +23,8 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
       parte.group.traverse(o => { if (o.isMesh && o.material === mat) barrido = {objeto: o, mat}; });
     }
     const luz = new T.PointLight(0xffffff, 0, 0, 2);
-    luz.position.copy(v.centro).addScaledVector(v.normal, v.tipo === 'gamma' ? 32 : 72);
+    const distancia = {gamma: 32, acrilico: 30}[v.tipo] ?? 72;
+    luz.position.copy(v.centro).addScaledVector(v.normal, distancia);
     const fichasAspas = aspas.map(c => ({...registro(c), color: c.color.clone()}));
     return {tipo: v.tipo, desfase: i * .19, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
   });
