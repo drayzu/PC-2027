@@ -45,7 +45,9 @@ function buildEbox(T) {
   fanGlass.name='G20A · espejo ahumado';
   const fanFrame = material('G20A · polímero negro mate',0x202125,.035,.55,{envMapIntensity:.51});
   const blackBlade = material('Rotor · polímero negro',0x373c41,.22,.31,{side:T.DoubleSide});
-  const gammaBlade = material('GameMax · aspas ahumadas',0x303333,.055,.43,{side:T.DoubleSide});
+  const gammaBlade = material('GameMax · aspas negras moldeadas',0x242629,.035,.51,{envMapIntensity:.43});
+  const gammaFrame = material('GameMax · marco negro moldeado',0x1c1e21,.025,.49,{envMapIntensity:.46});
+  const gammaHub = material('GameMax · tapa mate del buje',0x242427,.014,.68,{envMapIntensity:.33});
   const glass = new T.MeshPhysicalMaterial({color:0x65737e,roughness:.12,clearcoat:.83,
     clearcoatRoughness:.13,transparent:true,opacity:.112,depthWrite:false,envMapIntensity:.74});
   glass.name = 'Vidrio templado ahumado · 4 mm';
@@ -270,20 +272,23 @@ function buildEbox(T) {
   function blades(g,R,count,style,phase=0,reverse=false) {
     const positions=[],colors=[],indices=[];
     const palette= [0x77e9ed,0x719bff,0xb57df0,0xef9adc,0x9c9cf8,0x77e9ed].map(c=>new T.Color(c));
-    const g20a=style==='g20a', acrylic=style==='acrilico';
-    const molded=g20a||acrylic;
-    const reach=molded?.729:.721, tipRound=molded?.052:.048;
+    const g20a=style==='g20a', acrylic=style==='acrilico', gamma=style==='gamma';
+    const molded=g20a||acrylic||gamma;
+    const reach=molded?.729:.721, tipRound=gamma?.086:molded?.052:.048;
+    const radialSteps=gamma?20:8,chordSteps=gamma?14:5,stride=chordSteps+1;
+    const verticesPerBlade=(radialSteps+1)*stride;
     const paleHub=new T.Color(0xf0f1f2), paleEdge=new T.Color(0xc7cdd1);
     const sweep=reverse?-1:1;
     for(let k=0;k<count;k++){
       const start=positions.length/3;
-      for(let j=0;j<=8;j++)for(let i=0;i<=5;i++){
-        const t=j/8,u=i/5;
-        const chord=g20a?.69-.17*t+.055*Math.sin(Math.PI*t):acrylic?.84-.2*t:style==='gamma'?.79-.13*t:.68-.18*t;
-        const curve=g20a?t*(.39+.29*t):acrylic?t*(.30+.16*t):t*(.55+.16*t);
+      for(let j=0;j<=radialSteps;j++)for(let i=0;i<=chordSteps;i++){
+        const t=j/radialSteps,u=i/chordSteps;
+        const chord=g20a?.69-.17*t+.055*Math.sin(Math.PI*t):acrylic?.84-.2*t:gamma?.70+.14*Math.sin(Math.PI*t)-.19*t:.68-.18*t;
+        const curve=g20a?t*(.39+.29*t):acrylic?t*(.30+.16*t):gamma?t*(.28+.53*t):t*(.55+.16*t);
         const ang=k*tau/count+sweep*(curve+(u-.45)*chord+.065*Math.sin(u*Math.PI)*t*t)+phase;
         const r=R*(.27+reach*t+.012*Math.sin(Math.PI*u)*t-tipRound*t*t*Math.pow(Math.abs(2*u-1),3));
-        positions.push(Math.cos(ang)*r,Math.sin(ang)*r,R*(.045*Math.sin(t*Math.PI)+(.5-u)*(.17-.055*t)+.025*Math.sin(Math.PI*u)));
+        const twist=(.5-u)*(gamma?.208-.091*t:.17-.055*t);
+        positions.push(Math.cos(ang)*r,Math.sin(ang)*r,R*(.045*Math.sin(t*Math.PI)+twist+.025*Math.sin(Math.PI*u)));
         if(g20a){
           const shade=paleHub.clone().lerp(paleEdge,Math.pow(t,.75)).multiplyScalar(.88+.12*Math.sin(Math.PI*u));
           colors.push(shade.r,shade.g,shade.b);
@@ -292,10 +297,10 @@ function buildEbox(T) {
           const shade=palette[Math.floor(q)].clone().lerp(palette[Math.floor(q)+1],q%1).multiplyScalar(.56+.43*t);
           colors.push(shade.r,shade.g,shade.b);
         }
-        if(j<8&&i<5){
-          const a=start+j*6+i;
-          if(reverse)indices.push(a,a+1,a+6,a+1,a+7,a+6);
-          else indices.push(a,a+6,a+1,a+1,a+6,a+7);
+        if(j<radialSteps&&i<chordSteps){
+          const a=start+j*stride+i;
+          if(reverse)indices.push(a,a+1,a+stride,a+1,a+stride+1,a+stride);
+          else indices.push(a,a+stride,a+1,a+1,a+stride,a+stride+1);
         }
       }
     }
@@ -303,15 +308,19 @@ function buildEbox(T) {
       // Las aspas moldeadas tienen dos caras y un borde fino, visible al mirar de canto.
       const half=positions.length/3,top=indices.length;
       for(let i=0;i<half;i++){
-        const edge=i%6;
-        positions.push(positions[i*3],positions[i*3+1],positions[i*3+2]-.24-.65*Math.sin(Math.PI*edge/5));
+        const u=(i%stride)/chordSteps;
+        positions.push(positions[i*3],positions[i*3+1],positions[i*3+2]-.24-.65*Math.sin(Math.PI*u));
       }
       if(colors.length)colors.push(...colors);
       for(let i=0;i<top;i+=3)indices.push(indices[i]+half,indices[i+2]+half,indices[i+1]+half);
-      const edge=[0,6,12,18,24,30,36,42,48,49,50,51,52,53,47,41,35,29,23,17,11,5,4,3,2,1];
+      const edge=[];
+      for(let j=0;j<=radialSteps;j++)edge.push(j*stride);
+      for(let i=1;i<=chordSteps;i++)edge.push(radialSteps*stride+i);
+      for(let j=radialSteps-1;j>=0;j--)edge.push(j*stride+chordSteps);
+      for(let i=chordSteps-1;i>0;i--)edge.push(i);
       if(reverse)edge.reverse();
       for(let k=0;k<count;k++)for(let i=0;i<edge.length;i++){
-        const a=k*54+edge[i],b=k*54+edge[(i+1)%edge.length];
+        const a=k*verticesPerBlade+edge[i],b=k*verticesPerBlade+edge[(i+1)%edge.length];
         indices.push(b,a,a+half,b,a+half,b+half);
       }
     }
@@ -352,6 +361,57 @@ function buildEbox(T) {
     const segmentos=72,anillo=new T.RingGeometry(.31*radius,radius,segmentos,3);
     mesh(rot,fasesRgb(anillo,i=>(i%(segmentos+1))/segmentos),trail,0,0,-.15);
     return trail;
+  }
+  function gammaHousing(f,size,r,d){
+    const corner=size*.4375,half=size/2,cornerTip=(half-3.55)*Math.SQRT2;
+    const outline=rrect(-half,-half,half,half,4.15,8);
+    const holes=[circle(0,0,r+3.2),...[-1,1].flatMap(sx=>[-1,1].map(sy=>circle(sx*corner,sy*corner,2.31,28)))];
+    sheet(f,outline,holes,-d,2.15,gammaFrame);
+    sheet(f,outline,holes,d-2.15,2.15,gammaFrame);
+    const duct=[[r+3.05,-d+1.7],[r+3.32,-d+3.1],[r+2.31,-d+4.55],[r+2.31,d-4.55],
+      [r+3.30,d-2.7],[r+3.08,d],[r+2.34,d],[r+2.23,d-.86],[r+.44,d-.86],[r+.28,d+.07],
+      [r-.15,d-.35],[r-.22,d-1.58],[r-.22,-d+2.4],[r+.45,-d+.12],[r+.78,-d+.12],[r+.91,-d+.65],[r+3.05,-d+1.7]];
+    const profile=points=>points.map(([radius,z])=>new T.Vector2(radius,z));
+    mesh(f,new T.LatheGeometry(profile(duct),112),gammaFrame).rotation.x=Math.PI/2;
+    for(const sx of [-1,1])for(const sy of [-1,1]){
+      const seat=group(f,sx*corner,sy*corner,0);
+      const bore=circle(0,0,2.31,28);
+      sheet(seat,circle(0,0,4.46,32),[bore],-d+1.72,2*d-3.44,gammaFrame);
+      for(const z of [-d-.38,d-.14]){
+        sheet(seat,rrect(-6.05,-6.05,6.05,6.05,1.52,5),[circle(0,0,2.76,28)],z,.52,rubber);
+      }
+      // The two gussets leave a hollow on the outside of each corner.
+      for(const side of [-1,1]){
+        const rib=group(seat,-sx*7+side*1.55,-sy*7-side*sx*sy*1.55,0);
+        rib.rotation.z=sx*sy*Math.PI/4;
+        box(rib,0,0,0,17.4,1.56,2*d-4.1,gammaFrame,.49);
+      }
+      const cheek=group(f,0,0,0);cheek.rotation.z=Math.atan2(sy,sx);
+      polygon(cheek,[[r+2.5,-11],[r+13,-9.2],[cornerTip,-4.6],[cornerTip,4.6],
+        [r+13,9.2],[r+2.5,11]],-d+1.8,2.2,gammaFrame);
+    }
+    const corona=material('GameMax Gamma · aro RGB',0x575a5e,.025,.53,{vertexColors:true,envMapIntensity:.37});
+    corona.userData.espectroLed=true;
+    const front=[[r+2.3,d-.70],[r+2.22,d+.02],[r+1.99,d+.19],[r+.89,d+.19],[r+.67,d+.02],[r+.58,d-.70],[r+2.3,d-.70]];
+    const rear=[[r+.88,-d+.64],[r+.95,-d+.02],[r+1.19,-d-.16],[r+2.11,-d-.16],
+      [r+2.35,-d+.03],[r+2.35,-d+.64],[r+.88,-d+.64]];
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2-Math.PI/4+.041,sweep=Math.PI/2-.082;
+      for(const section of [front,rear]){
+        const band=new T.LatheGeometry(profile(section),36,a+Math.PI/2,sweep);
+        const uv=band.attributes.uv;
+        mesh(f,fasesRgb(band,j=>(a+uv.getX(j)*sweep)/tau),corona).rotation.x=Math.PI/2;
+      }
+    }
+    // Straight supports are set back from the blades and hold the stationary bearing cover.
+    for(let i=0;i<4;i++){
+      const support=group(f,0,0,0);support.rotation.z=(i+.5)*Math.PI/2;
+      polygon(support,[[15,-2.3],[44,-2.7],[r+3.1,-4.8],[r+3.1,4.1],[40,3.2],[15,2.25]],-d+1.7,2.0,gammaFrame);
+      if(i===3)for(const offset of [-.63,.63])tube(support,[[16,offset,-d+3.48],[36,offset,-d+3.57],
+        [53,offset,-d+3.62],[r+1.8,offset,-d+4.1]],.38,rubber,18,6);
+    }
+    cyl(f,0,0,-d+3.45,17.8,3.4,gammaFrame,'z',48);
+    litFans.push({f,mats:[corona],tipo:'gamma'});
   }
   // The mounting flanges are square. Between them the moulding follows the round air duct.
   function fanHousing(f,size,r,d,style,frame=abs){
@@ -410,30 +470,8 @@ function buildEbox(T) {
   function fan(g,x,y,z,size,thickness,face,style,phase=0,reverse=false) {
     const f=group(g,x,y,z,face),r=size*.465,d=thickness/2;
     if(style==='g20a'&&face==='down')f.rotateZ(Math.PI/2);
-    if(style==='gamma'){
-      const corona=material('GameMax Gamma · aro RGB',0x9a9fa5,.045,.34,{vertexColors:true,envMapIntensity:.45});
-      corona.userData.espectroLed=true;
-      litFans.push({f,mats:[corona],tipo:'gamma'});
-      // Round intake lip and four independent clip ears, as seen on the reference fan.
-      const profile=[[r+2.6,-d],[r+3.15,-d+.8],[r+3.15,d-1.15],[r+2.6,d],
-        [r+.85,d],[r-.12,d-1.4],[r-.12,-d+1.3],[r+.5,-d],[r+2.6,-d]];
-      const duct=mesh(f,new T.LatheGeometry(profile.map(([radius,z])=>new T.Vector2(radius,z)),96),abs);
-      duct.rotation.x=Math.PI/2;
-      for(let k=0;k<4;k++){
-        const ear=group(f,0,0,0);ear.rotation.z=(k+.5)*Math.PI/2;
-        const anchor=size*.4375*Math.SQRT2;
-        const bore=rrect(anchor-2.1,-2.1,anchor+2.1,2.1,2.02,6);
-        const lug=[[r+1,-10],[r+7,-8.4],[anchor+3,-6.7],[anchor+6,-3.4],
-          [anchor+6,3.4],[anchor+3,6.7],[r+7,8.4],[r+1,10]];
-        for(const z of [-d,d-3.5])sheet(ear,lug,[bore],z,3.5,abs);
-        for(const side of [-1,1])polygon(ear,[[r+2,side*7],[anchor+1,side*5.7],
-          [anchor+1,side*4.0],[r+2,side*5.2]],-d+3.5,thickness-7,abs);
-        polygon(ear,[[13,-4.5],[28,-3.3],[43,.2],[r+1,3.1],[r+1,6.5],
-          [42,3.5],[28,.8],[13,1.2]],-d+2,1.65,dark);
-        ledCircular(f,r+1.5,1.06,Math.PI/2-.074,ear.rotation.z+.037,d-.43,corona);
-      }
-      cyl(f,0,0,-d+3,16.8,4.4,dark,'z',48);
-    }else fanHousing(f,size,r,d,style,style==='g20a'?fanFrame:style==='acrilico'?floorAcrylic:abs);
+    if(style==='gamma')gammaHousing(f,size,r,d);
+    else fanHousing(f,size,r,d,style,style==='g20a'?fanFrame:style==='acrilico'?floorAcrylic:abs);
     // CYCOM ARGB keeps its seven-blade rotor and badge but gets the opal blades and the diffuser ring.
     const lit=style==='argb'||style==='cycomArgb';
     const rot=group(f,0,0,1.3);rot.name='Rotor';
@@ -442,10 +480,11 @@ function buildEbox(T) {
     blades(rot,r-1.75,style==='gamma'||style==='argb'||style==='g20a'?9:7,lit?'argb':style,phase,reverse);
     const barrido=style==='g20a'||style==='acrilico'?rotorTrail(rot,r-1.75):null;
     if(barrido)rot.userData.sopladorGabinete=true;
-    cyl(rot,0,0,.1,r*.318,d*.95,abs,'z',48,r*.342);
+    cyl(rot,0,0,.1,r*(style==='gamma'?.343:.318),d*.95,abs,'z',48,r*.342);
     if(style==='gamma'){
-      const face=[[17.7,5.9],[17.7,7.6],[17.3,8.35],[15.7,8.7],[0,8.82]];
-      mesh(rot,new T.LatheGeometry(face.map(([rad,z])=>new T.Vector2(rad,z)),72),abs).rotation.x=Math.PI/2;
+      const face=[[19.65,5.9],[19.65,8.26],[19.38,8.89],[18.55,9.26],[0,9.26]];
+      mesh(rot,new T.LatheGeometry(face.map(([rad,z])=>new T.Vector2(rad,z)),80),gammaHub).rotation.x=Math.PI/2;
+      ring(rot,0,0,8.98,19.25,.17,gammaFrame);
     }else if(style==='acrilico'){
       const cap=[[r*.31,5.5],[r*.305,6.2],[r*.28,6.72],[0,6.76]];
       mesh(rot,new T.LatheGeometry(cap.map(p=>new T.Vector2(...p)),64),floorAcrylic).rotation.x=Math.PI/2;
@@ -1350,14 +1389,20 @@ function buildEbox(T) {
   screw(board,ssdX-39.8,ssdY-9,-32.0,2.36);
   const cooler=part('cooler','GameMax Gamma 500 RGB · torre y cinco heatpipes');
   cooler.position.set(33.5,-10.5,0);
-  box(cooler,-62,211,-24.1,39,41,7,copper,1.8);
+  const shoe=group(cooler,-62,211,-27.6);
+  const channels=[];
   for(let i=0;i<5;i++){
     const xx=-81+i*9.4,yy=211+(i%2?3:-3);
     tube(cooler,[[xx,yy-35,116.0],[xx,yy-35,5],[xx,yy-31,-10],[xx,yy-17,-22.4],[xx,yy,-23.1],[xx,yy+17,-22.4],[xx,yy+31,-10],[xx,yy+35,5],[xx,yy+35,116.0]],2.78,copper,74,12);
+    const contact=rrect(xx+62-2.79,yy-211-14.8,xx+62+2.79,yy-211+14.8,1.9,6);
+    channels.push(contact);
+    polygon(shoe,contact,-.018,.46,copper);
   }
+  sheet(shoe,rrect(-22.7,-20.5,22.7,20.5,1.4),channels,0,1.14,finMetal);
+  box(shoe,0,0,3.46,45.4,41,5.16,finMetal,1.25);
   const finShape=[[-29,-52],[-22,-62],[16,-62],[27,-55],[29,-36],[25,-31],[29,-26],[29,26],[25,31],[29,36],[27,55],[16,62],[-22,62],[-29,52],[-29,24],[-26,19],[-29,14],[-29,-14],[-26,-19],[-29,-24]];
   const finGroup=group(cooler,-62,211,0);
-  for(let i=0;i<45;i++)polygon(finGroup,finShape,1+i*2.5,.46,finMetal);
+  for(let i=0;i<45;i++)polygon(finGroup,finShape,1+i*2.5,.56,finMetal);
   polygon(finGroup,finShape,113.1,1.2,brushed);
   // Narrow folded tabs maintain the fin pitch while leaving the air channels open.
   for(const x of [-22,16])for(const y of [-1,1]){
@@ -1378,7 +1423,7 @@ function buildEbox(T) {
     cyl(finGroup,xx,yy,118,1.75,1.5,copper,'z',14,2.7);
   }
   // A hollow two-level cap encloses the pressed ends of all five heatpipes.
-  const capFinish=material('GameMax · cubierta superior negra mate',0x242527,.04,.57);
+  const capFinish=material('GameMax · cubierta superior negra mate',0x222325,.04,.65,{envMapIntensity:.41});
   const capRim=rrect(-30,-63,30,63,3.2);
   sheet(finGroup,capRim,[rrect(-29.1,-62.1,29.1,62.1,2.5)],112.6,6.75,capFinish);
   polygon(finGroup,capRim,119.35,.36,rubber);
@@ -1389,13 +1434,15 @@ function buildEbox(T) {
   }
   sheet(finGroup,rrect(-29.4,-62.3,29.4,62.3,2.7),engravings,119.71,.69,capFinish);
   fan(cooler,-19.7,211,55.5,120,25,'front','gamma',.22);
+  box(cooler,-29.5,261.5,5,4.3,3.5,5.3,rubber,.82);
+  const clipSteel=material('GameMax · clips de acero elástico',0x777b7c,.66,.42,{envMapIntensity:.41});
   for(const sign of [-1,1]){
-    const arm=[[-11,52.5,52.5],[-6.3,52.5,52.5],[-5.7,54.4,52.5],
-      [-9.4,58.3,51.6],[-22,61.6,49],[-39,63,43],[-50.5,63,37],
-      [-52,62.7,33],[-52,62.7,18],[-54,61.6,15.4],[-56,61.5,14.8]];
+    const arm=[[-10.8,52.5,52.5],[-7.15,52.5,52.5],[-6.62,53.15,52.5],
+      [-6.62,59.3,52.5],[-8.05,60.75,52.5],[-14.8,60.92,50.2],[-35,62.6,38.4],
+      [-47.7,62.6,32],[-51.05,61.35,29],[-51.05,60.7,15]];
     const wire=arm.map(([x,y,z])=>[x,211+sign*y,55.5+z]);
     for(const [x,y,z] of arm.slice().reverse())wire.push([x,211+sign*y,55.5-z]);
-    tube(cooler,wire,.66,nickel,100,10);
+    tube(cooler,wire,.56,clipSteel,120,10);
   }
   const gpu=part('gpu','Gigabyte Radeon RX 9070 GRE GAMING OC 12G');
   gpu.position.y=-20.32;
@@ -2049,9 +2096,10 @@ function buildEbox(T) {
   bundle([[-1.5,200,-91],[-10,190,-95],[-40,190,-97],[-100,186,-97],[-122,172,-96],[-126,158,-92],[-125,146,-84],[-124,146,-74],[-116,160,-73],[-110,168,-75]],[
     {off:[0,1],r:.62,m:fanWire,tail:[[-108.8,178,-70],[-108.8,183,-59],[-108.8,186.5,-57.5],[-108.8,188,-60]]},
     {off:[0,-1],r:.58,m:argbWire,tail:[[-116,176,-72],[-121.8,178,-70],[-121.8,183,-59],[-121.8,186.5,-57.5],[-121.8,188,-60]]}],X);
-  // CPU fan lead, from the Gamma 500 fan to CPU_FAN.
+  // Cuatro hilos desde el manguito del GameMax al conector CPU_FAN.
   boardPlug(19.5,263,4,1);
-  tube(loom,[[4,251,5],[3,255,1],[6,262,-8],[14,268.5,-20],[19.5,271.5,-25],[19.5,272,-29]].map(hw),.62,fanWire,24,6);
+  bundle([[4,251,5],[3,255,1],[6,262,-8],[14,268.5,-20],[19.5,271.5,-25],[19.5,272,-29]].map(hw),
+    [-.96,-.32,.32,.96].map(offset=>({off:[offset,0],r:.30,m:fanWire})),X);
   // Cables de la botonera y los puertos superiores.
   // USB 3.0: grueso y rígido; baja por detrás de la bandeja y entra por el pasacables de abajo a la derecha.
   box(loom,...hw([81,onBoard(140),-26.4]),8.2,20.4,7.6,housing,.5);

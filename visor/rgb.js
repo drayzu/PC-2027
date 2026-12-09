@@ -23,7 +23,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
       parte.group.traverse(o => { if (o.isMesh && o.material === mat) barrido = {objeto: o, mat}; });
     }
     const luz = new T.PointLight(0xffffff, 0, 0, 2);
-    const distancia = {gamma: 32, acrilico: 30}[v.tipo] ?? 72;
+    const distancia = {gamma: 46, acrilico: 30}[v.tipo] ?? 72;
     luz.position.copy(v.centro).addScaledVector(v.normal, distancia);
     const fichasAspas = aspas.map(c => ({...registro(c), color: c.color.clone()}));
     return {tipo: v.tipo, desfase: i * .19, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
@@ -111,7 +111,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
       } else if (f.tipo === 'gamma') {
         iluminar(f.segmentos[0], fase + .06, K_GAMMA, k);
         tono(f.luz.color, fase + .26);
-        f.luz.intensity = I_GAMMA * .76 * k * brillo;
+        f.luz.intensity = I_GAMMA * .52 * k * brillo;
       } else if (f.tipo === 'argb') {
         // Los cuatro tramos del aro van en un degradado corto que avanza; las aspas toman el tono del centro.
         const h0 = t * .06 + f.desfase;
