@@ -94,7 +94,7 @@ function mountUI(viewer) {
   ];
   const grupoDe = p => {
     const s = p.name + ' ' + p.key;
-    if (/chasis|chassis|cristal|glass|tapa|gabinete|panel/i.test(s)) return 'gabinete';
+    if (/chasis|chassis|cristal|glass|tapa|gabinete|panel|antipolvo/i.test(s)) return 'gabinete';
     if (/ventilador|\bfan|xigmatek|g20a/i.test(s)) return 'aire';
     return 'hardware';
   };

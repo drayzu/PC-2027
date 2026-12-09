@@ -95,7 +95,7 @@ function crearModoAire(T, {scene, parts, alCambio}) {
     }
   }
   // Las piezas sólidas se pasan a la rejilla muestreando sus triángulos.
-  const EXCLUIR = new Set(['chassis', 'glassSide', 'glassFront', 'service', 'cooler', 'gpu', 'cablesTraseros', 'psu', ...VENT.map(v => v.id)]);
+  const EXCLUIR = new Set(['chassis', 'glassSide', 'glassFront', 'service', 'roofIO', 'dustTop', 'cooler', 'gpu', 'cablesTraseros', 'psu', ...VENT.map(v => v.id)]);
   function voxelizar(objeto) {
     const a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3();
     objeto.traverse(o => {

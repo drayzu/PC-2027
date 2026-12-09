@@ -43,7 +43,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     lineal: k => k
   };
   const VENT = ['lado0', 'lado1', 'trasero', 'rojoInf', 'techo0', 'techo1', 'techo2'];
-  const VIDRIOS = ['glassSide', 'glassFront', 'service'];
+  const CIERRE = ['glassSide', 'glassFront', 'service', 'dustTop'];
 
   // Lo que se descifra en pantalla cuando aparece cada pieza. `grupo`: qué encierra la mira.
   const DATOS = {
@@ -57,20 +57,20 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     psu: {lineas: ['ENERGÍA', 'XILENCE PERFORMANCE X+', '750 W']},
     wd: {lineas: ['DISCOS', 'WD BLUE 1 TB · CRUCIAL BX500 960 GB', 'CRUCIAL MX100 256 GB'], grupo: ['wd', 'bx', 'mx']},
     lado0: {lineas: ['FLUJO DE AIRE', '7 VENTILADORES', '6 XIGMATEK G20A ARGB · 1 ROJO INFERIOR'], grupo: VENT},
-    glassSide: {lineas: ['CIERRE', 'CRISTAL TEMPLADO', 'LATERAL Y FRENTE · PANEL DE ACERO'], grupo: VIDRIOS}
+    glassSide: {lineas: ['CIERRE', 'CRISTAL TEMPLADO', 'PANEL DE ACERO · FILTRO ANTIPOLVO'], grupo: CIERRE}
   };
 
   // ── Acto I · Radiografía ─────────────────────────────────────────────────────────────────────────
   // Cinco escenas de dos compases. La cámara viaja de `de` a `a` ([giro, elevación, acercamiento];
   // giro 0 = lado del cristal, π/2 = frente). `llega`: en qué tiempo (negra) se materializa cada pieza.
   const RAYOS = [
-    {keys: ['chassis'], ver: ['chassis'], de: [1.0, .62, .74], a: [.64, .34, .88], llega: [0], desde: ARRIBA},
+    {keys: ['chassis', 'roofIO'], ver: ['chassis'], de: [1.0, .62, .74], a: [.64, .34, .88], llega: [0, .5], desde: ARRIBA},
     {keys: ['board', 'cpu'], ver: ['board'], de: [.04, .1, .86], a: [.36, .22, 1.02], llega: [0, 4], desde: LADO},
     {keys: ['hyper1', 'hyper2', 'patriot', 'nvme', 'cooler'], ver: ['board', 'cooler'], de: [1.05, .32, .86], a: [.72, .18, .98], llega: [0, .5, 1, 3, 5], desde: LADO},
     {keys: ['gpu', 'psu', 'wd', 'bx', 'mx'], ver: ['chassis'], de: [-.2, -.1, .98], a: [.3, .02, 1.06], llega: [0, 2, 4, 4.5, 5],
       desde: {gpu: LADO, psu: ATRAS, wd: ATRAS, bx: ATRAS, mx: ATRAS}},
-    {keys: [...VENT, 'loom', 'cablesTraseros', ...VIDRIOS], ver: ['chassis'], de: [.78, .2, .88], a: [1.12, .3, .98],
-      llega: [0, .5, 1, 1.5, 2.5, 3, 3.5, 4, 4, 6, 6.5, 7], desde: ARRIBA}
+    {keys: [...VENT, 'loom', 'cablesTraseros', ...CIERRE], ver: ['chassis'], de: [.78, .2, .88], a: [1.12, .3, .98],
+      llega: [0, .5, 1, 1.5, 2.5, 3, 3.5, 4, 4, 6, 6.5, 7, 7.5], desde: ARRIBA}
   ];
   // ── Acto II · Fragmentos ─────────────────────────────────────────────────────────────────────────
   // Planos cercanos a oscuras; una franja de luz (foco estrecho) se desliza por `barrido` sobre el punto `t`.

@@ -119,7 +119,7 @@ function mountViewer(T, app) {
     gpu: {t: [-66, 228, 1], a: .28, b: -.88, f: 214, w: 372, solo: ['gpu']},
     cooler: {t: [-66, 331.5, 17], a: 1.06, b: .33, f: 196, w: 210, solo: ['cooler']},
     placa: {t: [-84, 303, -57], a: .40, b: .14, f: 307, w: 310, solo: ['board','cpu','patriot','hyper1','hyper2','nvme']},
-    cableado: {t: [0, 240, -10], a: .73, b: .16, f: 560, w: 610, solo: ['chassis','loom','psu',...ventiladores]},
+    cableado: {t: [0, 240, -10], a: .73, b: .16, f: 560, w: 610, solo: ['chassis','roofIO','dustTop','loom','psu',...ventiladores]},
     // Explosión: cada pieza se aparta de su sitio por donde saldría al desarmar el equipo.
     explosion: {t: [0, 240, 0], a: .82, b: .3, f: 880, w: 1000, explotar: true},
     // Rayos X: el material de bordes de la película, quieto y en menta.
@@ -128,6 +128,7 @@ function mountViewer(T, app) {
   // Hacia dónde (mm) se aparta cada pieza en la vista explosionada.
   const EXPLOSION = {
     glassSide: [0, 0, 170], glassFront: [170, 0, 0], service: [0, 0, -170],
+    dustTop: [0, 172, 0], roofIO: [0, 69, -58],
     techo0: [0, 110, 0], techo1: [0, 110, 0], techo2: [0, 110, 0], lado0: [0, 0, 100], lado1: [0, 0, 100],
     trasero: [-90, 0, 0], rojoInf: [60, 0, 110], cablesTraseros: [-80, 0, 0],
     cooler: [0, 30, 100], cpu: [0, 0, 52], hyper1: [0, 48, 28], hyper2: [0, 48, 28], patriot: [0, 48, 28],
@@ -192,6 +193,12 @@ function mountViewer(T, app) {
       ancho = Math.max(ancho, Math.abs(q.dot(der))); alto = Math.max(alto, Math.abs(q.dot(arr)));
     }
     return {t: c, a, b, f: Math.max(36, alto * 2.36), w: Math.max(36, ancho * 2.36), z: 1};
+  }
+  function encuadreDePieza(keys) {
+    const {a, b}=destinoActual();
+    if(keys.length===1&&keys[0]==='roofIO')return encuadre(keys,.29,1.10);
+    if(keys.length===1&&keys[0]==='dustTop')return encuadre(keys,.59,1.12);
+    return encuadre(keys,a,b);
   }
 
   // ── Visibilidad ────────────────────────────────────────────────────────────────────────────────
@@ -455,9 +462,9 @@ function mountViewer(T, app) {
       if (camPrevia === null) camPrevia = destinoActual();
       aislado = set; for (const k of set) { ocultas.delete(k); ocultasVista.delete(k); }
       refrescar();
-      const d = encuadre([...set], destinoActual().a, destinoActual().b); if (d) volar(d, duracion(d));
+      const d = encuadreDePieza([...set]); if (d) volar(d, duracion(d));
     },
-    enfocar(keys) { const d = encuadre(keys, destinoActual().a, destinoActual().b); if (d) volar(d, duracion(d)); },
+    enfocar(keys) { const d = encuadreDePieza(keys); if (d) volar(d, duracion(d)); },
     resaltar(keys) { sobre = new Set((keys || []).filter(k => byKey.has(k))); refrescarBrillo(); },
     elegir(k) { elegida = k && byKey.has(k) ? k : null; refrescarBrillo(); emitirEstado(); },
     setAuto(v) { auto = !!v; if (auto) inercia = {a: 0, b: 0}; despertar(); emitirEstado(); },
