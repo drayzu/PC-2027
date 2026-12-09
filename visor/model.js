@@ -525,6 +525,9 @@ function buildEbox(T) {
   const [intakeX,intakeZ]=ALPHARD_BASE.ventilador;
   const fanCorner=52.5;
   const wdMount=[24,61.6,0];
+  const mxMount=[30,37.5,0],bxMount=[30,107.5,0];
+  const wdBolts=[-47.625,47.625].flatMap(x=>[-32.22,43.98].map(z=>[x,z]));
+  const ssdBolts=[-36,40.6].flatMap(x=>[-30.86,30.86].map(z=>[x,z]));
   const maskMat=material('Frita negra del cristal',0x08090b,.025,.32,{envMapIntensity:.42});
   const powderNoise=texture(128,128,(ctx,w,h)=>{
     const p=ctx.createImageData(w,h);
@@ -889,29 +892,57 @@ function buildEbox(T) {
   for(const [i,[a,b,c,d]] of passThroughs.entries()){
     stampedEdge(shroud,rrect(a-2,-d-2,c+2,-b+1.4,6),deckPorts[i],1.9,.53,pressSteel);
   }
-  // Bandeja transversal de los discos. Los carriles no invaden el espacio del ventilador delantero.
-  const wdShelfY=wdMount[1]-14.4;
+  // Portadiscos transversal: el WD se apoya en los resaltes de la chapa y se fija desde abajo.
+  const cageSteel=material('Alphard · bandeja plegada de los discos',0x202125,.18,.58,{envMapIntensity:.43});
+  const cageBottom=24,wdShelfY=wdMount[1]-15.5;
   const wdShelf=group(chassis,wdMount[0],wdShelfY,wdMount[2],'up');
-  const wdFootY=24.45,wdLegHeight=wdShelfY-.05-wdFootY;
-  const wdSlots=[rrect(-40,-59,40,59,4)];
-  for(const x of [-47.4,47.4])for(const y of [-42,42])wdSlots.push(rrect(x-2.1,y-4.5,x+2.1,y+4.5,2.1));
-  sheet(wdShelf,rrect(-55,-77,55,77,3),wdSlots,0,1.2,pressSteel);
+  const boltHoles=(bolts,r)=>bolts.map(([x,z])=>circle(x,-z,r,20));
+  function mountScrew(parent,x,y,z,direction,length,shaft,head){
+    const g=group(parent,x,y,z,direction);
+    cyl(g,0,0,-length/2,shaft,length,blackFastener,'z',16);
+    screw(g,0,0,.02,head,blackFastener);
+  }
+  sheet(wdShelf,rrect(-53,-76,53,76,1.8),[
+    rrect(-37,-57,37,-10,4.2),rrect(-37,-3,37,57,4.2),...boltHoles(wdBolts,1.78)
+  ],0,1.05,cageSteel);
+  for(const [x,z] of wdBolts){
+    sheet(wdShelf,circle(x,-z,3.85,24),[circle(x,-z,1.78,20)],1.05,1.42,cageSteel);
+    mountScrew(chassis,wdMount[0]+x,wdShelfY,wdMount[2]+z,'down',3.5,1.55,2.65);
+  }
   for(const s of [-1,1]){
-    const x=wdMount[0]+s*54;
-    const rail=group(chassis,x,wdShelfY-.2,wdMount[2],s<0?'rear':'front');
-    const holes=[-43,43].map(z=>rrect(z-3.2,2.4,z+3.2,6.2,1.8));
-    sheet(rail,rrect(-76,-1,76,10.5,1.4),holes,-.68,1.38,fold);
-    for(const z of [-61,61]){
-      box(chassis,x,wdFootY+wdLegHeight/2,wdMount[2]+z,3.1,wdLegHeight,15.8,pressSteel,.65);
-      box(chassis,x-s*3.6,24.8,wdMount[2]+z,12.2,1.6,20.3,fold,.4);
-      screw(wdShelf,s*50,z,1.21,1.8,blackFastener);
+    const x=wdMount[0]+s*53,base=cageBottom-wdShelfY;
+    const wall=group(chassis,x,wdShelfY,wdMount[2],s<0?'rear':'front');
+    const relief=rrect(-48,base+3.4,48,-5,3.1);
+    const outline=rrect(-75.5,base,75.5,.42,1.2);
+    sheet(wall,outline,[relief],-1.05,1.05,cageSteel);
+    box(chassis,x-s*.64,wdShelfY+.52,wdMount[2],1.5,1.25,149,fold,.44);
+    for(const dz of [-61,61]){
+      const foot=group(chassis,x-s*5.3,cageBottom,wdMount[2]+dz,'up');
+      const slot=rrect(-2.0,-4.2,2.0,4.2,1.95);
+      sheet(foot,rrect(-5.4,-10.6,5.4,10.6,1.5),[slot],0,1.05,cageSteel);
+      mountScrew(chassis,x-s*5.3,cageBottom+1.05,wdMount[2]+dz,'up',2.65,1.55,2.85);
     }
   }
-  const mxShelf=group(chassis,30,32.2,0,'up');
-  sheet(mxShelf,rrect(-54,-40,54,40,2.6),[rrect(-39,-25,39,25,4.4)],0,1.35,pressSteel);
-  for(const z of [-37.5,37.5])box(chassis,30,34.6,z,103,5.0,2.2,fold,.38);
-  for(const z of [-28.5,28.5])box(chassis,29,111.55,z,103,1.6,6.3,fold,.4);
-  for(const x of [-12,68])for(const z of [-28.5,28.5])screw(group(chassis,x,110.65,z,'down'),0,0,0,1.6,blackFastener);
+  // La cuna del MX100 queda por debajo, con sus cabezas M3 en la cara inferior.
+  const mxShelfY=mxMount[1]-5.2;
+  const mxShelf=group(chassis,mxMount[0],mxShelfY,mxMount[2],'up');
+  sheet(mxShelf,rrect(-52,-36.8,45.5,36.8,1.55),[
+    rrect(-39,-23.5,39,23.5,3.2),...boltHoles(ssdBolts,1.68)
+  ],0,1.1,cageSteel);
+  const mxLeg=mxShelfY-cageBottom;
+  for(const z of [-36.2,36.2])box(chassis,mxMount[0]-3.25,cageBottom+mxLeg/2,mxMount[2]+z,97,mxLeg,1.2,cageSteel,.35);
+  for(const [x,z] of ssdBolts){
+    sheet(mxShelf,circle(x,-z,3.4,24),[circle(x,-z,1.68,20)],1.1,.6,cageSteel);
+    mountScrew(chassis,mxMount[0]+x,mxShelfY,mxMount[2]+z,'down',2.7,1.42,2.35);
+  }
+  // El BX500 cuelga bajo la cubierta. Las dos pletinas dejan libre el centro del SSD.
+  const bxRailY=bxMount[1]+3.5;
+  for(const x of [-36,40.6]){
+    const rail=group(chassis,bxMount[0]+x,bxRailY,bxMount[2],'up');
+    sheet(rail,rrect(-4.9,-62,4.9,46,1.5),boltHoles([[0,-30.86],[0,30.86]],1.68),0,1.25,cageSteel);
+    for(const z of [-30.86,30.86])mountScrew(chassis,bxMount[0]+x,bxRailY+1.25,bxMount[2]+z,'up',2.6,1.42,2.15);
+    for(const z of [-43,59])mountScrew(chassis,bxMount[0]+x,bxRailY,bxMount[2]+z,'down',2.6,1.42,2.35);
+  }
   // Tres ventiladores de techo, dos laterales y uno trasero de fábrica. El adicional toma aire
   // por el piso del sótano y lo empuja hacia la rejilla de la cubierta.
   roofFanCenters.forEach((x,i)=>fan(part('techo'+i,'Ventilador Xigmatek G20A Reverse · techo '+(i+1)),x,465.8,roofFanZ,120,25,'down','g20a',i*.37,true));
@@ -1717,7 +1748,10 @@ function buildEbox(T) {
     cyl(hdd,x,s*50.81,-6.7,2.25,.06,tin,'y',24);
     cyl(hdd,x,s*50.84,-6.7,1.75,.08,cavity,'y',20);
   }
-  for(const x of [32.2,-12.2])for(const s of [-1,1])cyl(hdd,x,s*47.6,-13.09,1.75,.08,cavity,'z',20);
+  for(const [x,z] of wdBolts){
+    sheet(hdd,circle(z,x,3.45,24),[circle(z,x,1.64,20)],-13.1,.38,cast);
+    cyl(hdd,z,x,-13.085,1.65,.02,cavity,'z',20);
+  }
   cyl(hdd,23.5,0,-12.45,16,.5,cast,'z',48);
   cyl(hdd,23.5,0,-12.75,5.5,.4,tin,'z',32);
   box(hdd,-33,0,-12.6,78,86,.8,pcb,.3);
@@ -1737,7 +1771,7 @@ function buildEbox(T) {
   }
   // Crucial MX100: carcasa de aluminio microgranallado con reborde y cuatro tornillos, etiqueta azul con
   // vetas claras y franja blanca. Crucial BX500: plástico negro mate, "BX" en relieve y etiqueta cian.
-  const mxAlu=material('Crucial MX100 · aluminio microgranallado',0xbcc2c6,.78,.44);
+  const mxAlu=material('Crucial MX100 · aluminio microgranallado',0xb7bdc1,.76,.56,{envMapIntensity:.52});
   const bxShell=material('Crucial BX500 · plástico negro mate',0x1d1f22,.02,.62);
   // Se modelan de pie, como iban en el EBOX, y se llevan a la jaula del sótano: el MX100 acostado bajo el
   // WD Blue con la etiqueta arriba y el BX500 colgado bajo la cubierta, con la etiqueta hacia abajo.
@@ -1745,11 +1779,16 @@ function buildEbox(T) {
     const outer=group(parent,x,y,z);outer.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(...ex),V(...ey),V(...ez)));
     return group(outer,-ox,-oy,-oz);
   }
-  for(const [id,name,y,partNo,at,basis] of [['bx','BX500 · 960 GB',238,'CT960BX500SSD1',[30,107.5,0],[[0,0,1],[1,0,0],[0,1,0]]],
-    ['mx','MX100 · 256 GB',237,'CT256MX100SSD1',[30,37.5,0],[[0,0,-1],[1,0,0],[0,-1,0]]]]){
+  for(const [id,name,y,partNo,at,basis] of [['bx','BX500 · 960 GB',238,'CT960BX500SSD1',bxMount,[[0,0,1],[1,0,0],[0,1,0]]],
+    ['mx','MX100 · 256 GB',237,'CT256MX100SSD1',mxMount,[[0,0,-1],[1,0,0],[0,-1,0]]]]){
     const bx=id==='bx',dx=bx?-109:-35,zz=-110,b=bx?2.4:1.0;
     const g=placed(part(id,'Crucial '+name),at,basis,[dx,y,zz]);
     box(g,dx,y,zz,69.85,100,7,bx?bxShell:mxAlu,b);
+    for(const [u,v] of ssdBolts){
+      const x=dx+(bx?v:-v);
+      sheet(g,circle(x,y+u,2.65,22),[circle(x,y+u,1.54,18)],zz+3.49,.10,bx?bxShell:mxAlu);
+      cyl(g,x,y+u,zz+3.55,1.54,.03,cavity,'z',18);
+    }
     // Junta entre las dos mitades de la carcasa y toma SATA del extremo inferior (la tapan los enchufes).
     sheet(g,rrect(dx-35,y-50.075,dx+35,y+50.075,b+.075),[rrect(dx-34.5,y-49.6,dx+34.5,y+49.6,Math.max(.4,b-.4))],zz+.35,.22,cavity);
     box(g,dx-9.5,y-50.05,zz+.3,34,.3,3.2,abs,.1);
@@ -2038,7 +2077,7 @@ function buildEbox(T) {
   root.updateMatrixWorld(true);
   const glow=litFans.map(({f,mats,tipo,aspas,barrido})=>({tipo,mats,aspas,barrido,centro:f.getWorldPosition(V(0,0,0)),normal:f.getWorldDirection(V(0,0,0))}));
   Object.values(pieces).forEach(consolidate);
-  root.userData={modelo:'Xigmatek Alphard E-ATX',unidadDeDiseno:'mm',dimensionesNominales:'425 × 212 × 490 mm',detalle:'Reconstrucción visual de referencia. Jaula de discos, ventilador del piso y cableado aproximados.'};
+  root.userData={modelo:'Xigmatek Alphard E-ATX',unidadDeDiseno:'mm',dimensionesNominales:'425 × 212 × 490 mm',detalle:'Reconstrucción visual de referencia. Portadiscos basado en el manual del Alphard; pletinas del BX500, ventilador del piso y cableado aproximados.'};
   return {root,pieces,rgb:{ventiladores:glow,aspas:frost,rotores:spinners}};
 }
 
