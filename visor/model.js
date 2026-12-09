@@ -1137,8 +1137,8 @@ function buildEbox(T) {
   const usbBlue=material('USB 5 Gb/s · azul',0x2c63b8,.05,.42), usbTeal=material('USB 10 Gb/s · turquesa',0x1d9c9c,.05,.42);
   const hdmi=[[-7.25,2.75],[7.25,2.75],[7.25,.4],[5.1,-2.75],[-5.1,-2.75],[-7.25,.4]];
   const dp=[[-8,-2.55],[8,-2.55],[8,1.05],[6.5,2.55],[-8,2.55]];
-  function videoSocket(parent,x,y,shape,rotation=0){
-    const port=group(parent,x,y,0);port.rotation.z=rotation;
+  function videoSocket(parent,x,y,shape,rotation=0,z=0){
+    const port=group(parent,x,y,z);port.rotation.z=rotation;
     const mouth=shifted(shape,0,0,.90,.84);
     sheet(port,shape,[mouth],-5.9,5.95,ioWall);
     sheet(port,shifted(shape,0,0,1.047,1.088),[mouth],.05,.26,ioRim);
@@ -1400,15 +1400,22 @@ function buildEbox(T) {
   const gpu=part('gpu','Gigabyte Radeon RX 9070 GRE GAMING OC 12G');
   gpu.position.y=-20.32;
   const gpuPowerX=[14,33],gpuPowerY=128.9,gpuPowerZ=95;
+  const gpuPowerPins=[-1,1].flatMap((row,j)=>Array.from({length:4},(_,i)=>{
+    const shape=(i+j)%2===0?octagon(3.55,3.55,.70):rrect(-1.78,-1.78,1.78,1.78,.15);
+    return {x:(i-1.5)*4.2,y:row*2.1,shape};
+  }));
+  const powerNylon=material('Conectores de la Radeon · nylon negro',0x1c1d1f,.025,.65,{envMapIntensity:.43});
+  const powerLatch=material('Conectores de la Radeon · pestañas de cierre',0x292b2e,.035,.56,{envMapIntensity:.41});
   const gpuBackFinish=material('Radeon · placa trasera de aluminio negro',0x1b1c1f,.18,.79,
     {bumpMap:brushedTex,bumpScale:.004,envMapIntensity:.33});
   const gpuSideShell=material('Radeon · carenado lateral moldeado',0x191a1d,.055,.62,{envMapIntensity:.42});
   const gpuSideBevel=material('Radeon · biseles antracita',0x34363b,.18,.49,{envMapIntensity:.48});
-  const gpuFins=material('Radeon · aletas de aluminio satinado',0x84888b,.49,.56,{envMapIntensity:.52});
+  const gpuFins=material('Radeon · aletas de aluminio satinado',0x777b7e,.58,.60,{envMapIntensity:.45});
+  const gpuPcb=material('Radeon · máscara de soldadura negra',0x151719,.025,.81,{envMapIntensity:.24});
   const gpuTop=group(gpu,-15,138,34,'up');
   // The PCB stops before the opening in the backplate. Air can pass out through its fins.
   const edgeBoard=group(gpu,0,132.52,0,'up');
-  polygon(edgeBoard,[[-152,-95],[53,-95],[58,-90],[58,26],[-22,26],[-24,28],[-24,33.7],[-26,35],[-100.9,35],[-100.9,29],[-103.1,29],[-103.1,35],[-111.4,35],[-113,33.6],[-113,26],[-152,26]],-.8,1.6,pcb);
+  polygon(edgeBoard,[[-152,-95],[53,-95],[58,-90],[58,26],[-22,26],[-24,28],[-24,33.7],[-26,35],[-100.9,35],[-100.9,29],[-103.1,29],[-103.1,35],[-111.4,35],[-113,33.6],[-113,26],[-152,26]],-.8,1.6,gpuPcb);
   // The two keyed contact banks are visible on both sides when the card is isolated.
   for(const [start,count] of [[-111.7,9],[-100.1,73]]){
     for(let i=0;i<count;i++)for(const face of [-1,1]){
@@ -1432,6 +1439,12 @@ function buildEbox(T) {
   const backShape=new T.Shape();plateOutline.forEach(([u,v],i)=>i?backShape.lineTo(u,v):backShape.moveTo(u,v));backShape.closePath();
   const opening=new T.Path();[[76,-40],[76,44],[110,44],[132,28],[132,-45],[87,-45]].forEach(([u,v],i)=>i?opening.lineTo(u,v):opening.moveTo(u,v));opening.closePath();backShape.holes.push(opening);
   mesh(gpuTop,new T.ExtrudeGeometry(backShape,{depth:1.45,bevelEnabled:true,bevelSize:.5,bevelThickness:.5,bevelSegments:1}),gpuBackFinish);
+  // Retorno plegado de la placa trasera, interrumpido donde quedan accesibles las dos tomas PCIe.
+  const hem=group(gpu,0,0,98.86);
+  polygon(hem,[[-152,138.0],[-149,134.9],[-143,133.75],[1.9,133.75],[1.9,138.0]],-1.17,1.12,gpuBackFinish);
+  polygon(hem,[[45.2,138.0],[45.2,133.75],[115,133.75],[126,134.55],[126,138.0]],-1.17,1.12,gpuBackFinish);
+  const powerPocket=group(gpu,23.5,134.2,87.4,'up');
+  polygon(powerPocket,[[-20.6,-1.7],[-17.9,-4.05],[17.9,-4.05],[20.6,-1.7],[20.6,4.8],[-20.6,4.8]],0,.74,gpuBackFinish);
   const backPrint=label(gpuTop,-55,18,2.02,46,9,'GIGABYTE','#a4adb1',800);
   backPrint.rotation.z=0;
   label(gpuTop,-67,33,2.04,70,10,'GAMING','#2a3034',800);
@@ -1498,13 +1511,18 @@ function buildEbox(T) {
   polygon(edge,[[-157,120],[-148,134],[4,134],[4,122],[-47,122],[-61,118],[-148,118]],-1.9,2.02,gpuSideShell);
   polygon(edge,[[43,124],[43,134],[116,134],[129,123],[129,109],[112,109],[108,118],[75,118],[66,124]],-1.8,2.14,gpuSideShell);
   polygon(edge,[[-150,107],[-144,116],[-91,116],[-81,110],[-88,104],[-145,103]],-1.4,1.78,gpuSideBevel);
-  polygon(edge,[[54,104],[64,114],[109,114],[121,109],[115,101],[60,101]],-.4,.94,gpuSideBevel);
-  polygon(edge,[[62,104],[69,111],[106,111],[114,108],[109,103]],.54,.23,fanGlass);
+  const placaExterior=[[53,104],[63,115],[107,115],[120,111],[121,106],[114,100],[60,100]];
+  const placaInterior=[[59,104.6],[66,112.4],[106,112.4],[116,109.6],[116.8,106.1],[112.1,102.4],[63.2,102.4]];
+  polygon(edge,placaExterior,-.4,.67,gpuSideShell);
+  stampedEdge(edge,placaInterior,placaExterior,.91,.26,gpuSideBevel);
+  polygon(edge,placaInterior,.27,.64,fanGlass);
+  for(const [x,y,w] of [[62,102,9],[101.5,113.5,5]])box(edge,x,y,.23,w,.56,.54,gpuSideBevel,.19);
   for(let i=0;i<4;i++)poly(edge,[[0,0],[1,0],[4,3.7],[3,3.7]],110+i*2.5,118,.37,.18,gpuSideBevel);
   polygon(edge,[[-148,96],[-122,96],[-109,94],[22,94],[27,96],[102,96],[112,99],[122,99],
     [121,97],[110,97],[101,94],[29,94],[23,92],[-110,92],[-123,94],[-149,94]],.02,.22,gpuSideBevel);
   label(edge,-118,109.45,.42,42,4.85,'RADEON','#bbbfc7',750);
-  label(edge,87,107.15,.82,37,5.8,'GIGABYTE','#bbd6ef',750);
+  const gpuLogo=label(edge,87.5,107.3,.95,37,5.8,'GIGABYTE','#9da6ac',750).material;
+  gpuLogo.name='Radeon · logotipo lateral RGB';
   const nose=group(gpu,129.7,117,34,'front');
   const noseSlots=[];
   for(const y of [-8,6])for(let k=0;k<11;k++){
@@ -1515,32 +1533,34 @@ function buildEbox(T) {
   for(const x of [-51,50])screw(nose,x,16,.33,1.7,blackFastener);
   box(gpu,23.5,gpuPowerY,88.55,39.7,10.45,2.2,gpuSideShell,.4);
   for(const x of gpuPowerX){
-    const jack=group(gpu,x,gpuPowerY,gpuPowerZ),holes=[];
-    for(let i=0;i<4;i++)for(const row of [-1,1]){
-      const pin=(i-1.5)*4.2,v=row*2.1;
-      const shape=((i+(row>0?1:0))%2===0)?octagon(3.55,3.55,.70):rrect(-1.78,-1.78,1.78,1.78,.15);
-      holes.push(shape.map(([u,w])=>[pin+u,v+w]));
-      box(jack,pin,v,-4.7,.79,.79,4.1,tin,.08);
-    }
-    sheet(jack,rrect(-9,-5.35,9,5.35,.62),holes,-6.7,6.7,abs);
-    box(jack,0,5.17,-1.65,6.6,1.45,3.3,gpuSideBevel,.25);
+    const jack=group(gpu,x,gpuPowerY,gpuPowerZ);
+    const holes=gpuPowerPins.map(p=>shifted(p.shape,p.x,p.y));
+    for(const pin of gpuPowerPins)box(jack,pin.x,pin.y,-4.7,.79,.79,4.1,tin,.08);
+    sheet(jack,rrect(-9,-5.35,9,5.35,.62),holes,-6.7,6.7,powerNylon);
+    const catchSide=group(jack,-3.03,5.12,0,'front');
+    polygon(catchSide,[[.9,0],[.9,1.0],[2.9,1.0],[3.7,0]],0,6.06,powerLatch);
   }
   // The upper row of the Radeon carries DisplayPort ×2 and HDMI ×2.
   const bracket=group(gpu,-160.9,0,0,'rear');
-  const outputs=[[-21,dp],[-1,dp],[19.5,hdmi],[39.5,hdmi]];
-  const bracketHoles=outputs.map(([x,s])=>shifted(s,x,125.5,1.12,1.19));
+  const outputs=[[-21,dp],[-1,dp],[19.5,hdmi],[39.5,hdmi]],gpuVideoY=125.5;
+  const bracketHoles=outputs.map(([x,s])=>shifted(s,x,gpuVideoY,1.12,1.19));
   const exhaustCut=rrect(-1.10,-4.75,1.10,4.75,.88);
   for(let k=0;k<13;k++){
     const x=-27+k*7.35;
     bracketHoles.push(exhaustCut.map(([u,v])=>[x+u+v*.46,103.7+v]));
   }
-  const bracketMetal=material('Gigabyte · soporte PCIe de acero zincado',0x6a6e71,.56,.58,
-    {roughnessMap:brushedTex,bumpMap:brushedTex,bumpScale:.016,envMapIntensity:.45});
-  const bracketEdge=rrect(-36,94.1,70,134.3,.9);
+  const bracketMetal=material('Gigabyte · soporte PCIe de acero zincado',0x62666a,.59,.61,
+    {bumpMap:brushedTex,bumpScale:.006,envMapIntensity:.41});
+  const bracketEdge=[[-36,94.1],[68,94.1],[70,96.1],[70,132.2],[68,134.3],[-35,134.3],[-36,133.1]];
   sheet(bracket,bracketEdge,bracketHoles,-1.47,.76,bracketMetal);
-  sheet(bracket,bracketEdge,[rrect(-34.8,95.3,68.8,133.1,.58)],-.71,.27,ioWall);
+  // Doblez longitudinal y orejas hacia el retén de las ranuras PCI.
+  for(const [y,w] of [[95.0,104],[133.3,104]])box(bracket,16.15,y,-2.32,w,.91,2.52,bracketMetal,.25);
+  const ear=[[-1,-5.25],[8.7,-5.25],[10,-4],[10,-2.05],[5.8,-2.05],[4.6,-1],[4.6,1],
+    [5.8,2.05],[10,2.05],[10,4],[8.7,5.25],[-1,5.25]];
+  for(const y of [103.7,124.0])poly(bracket,ear,68,y,-1.47,.76,bracketMetal);
+  for(const y of [103.7,124.0])box(bracket,-36.5,y,-2.28,2.45,5.64,2.9,bracketMetal,.36);
   for(const [x,shape] of outputs){
-    videoSocket(bracket,x,125.5,shape);
+    videoSocket(bracket,x,gpuVideoY,shape,0,-.56);
     label(bracket,x,120.8,-.67,shape===dp?4.9:8.6,1.7,shape===dp?'DP':'HDMI','#272a2c',650);
   }
   for(const k of ['board','cpu','hyper1','hyper2','patriot','nvme','cooler','gpu'])pieces[k].position.add(V(HX,HY,HZ));
@@ -1579,10 +1599,21 @@ function buildEbox(T) {
   const passX=(passLeft+passRight)/2,passZ=(passNear+passFar)/2;
   for(const x of gpuPowerX){
     const plug=group(loom,x+gpu.position.x,gpuPlugY,gpuPlugZ);
-    box(plug,-2.04,0,3.83,12.45,9.85,8.1,rubber,.62);
-    box(plug,6.25,0,3.83,4.08,9.85,8.1,rubber,.48);
-    box(plug,-1.24,5.3,3.54,5.2,1.58,7.2,abs,.31);
-    for(const side of [-1,1])for(let row=0;row<3;row++)box(plug,side*8.29,-3.0+row*3,5.1,.65,1,3.54,abs);
+    for(const pin of gpuPowerPins){
+      sheet(plug,shifted(pin.shape,pin.x,pin.y,.88),[rrect(pin.x-.55,pin.y-.55,pin.x+.55,pin.y+.55,.16)],-3.48,3.98,powerNylon);
+    }
+    box(plug,-2.08,0,4.43,12.65,9.85,8.62,powerNylon,.55);
+    box(plug,6.37,0,4.33,3.93,9.7,8.4,powerNylon,.5);
+    const catchSide=group(plug,-4.79,4.7,0,'front');
+    polygon(catchSide,[[-8.7,0],[-8.7,.92],[-5.3,1.7],[1.04,1.7],[1.04,.47],[1.87,.47],
+      [2.13,2.14],[.94,2.55],[-5.8,2.55],[-9.05,1.6],[-9.4,.09]],0,5.35,powerLatch);
+    const grip=group(plug,-2.1,6.39,6.55,'up');
+    for(const y of [-1.28,0,1.28])box(grip,0,y,0,4.42,.52,.36,powerLatch,.10);
+    for(const side of [-1,1])for(const row of [-2.8,0,2.8])box(plug,side*8.35,row,5.85,.42,.71,2.94,powerLatch,.10);
+    for(const y of [-1.67,1.67])for(let i=0;i<4;i++){
+      const u=(i-1.5)*3.05;
+      sheet(plug,circle(u,y,1.51,18),[circle(u,y,1.34,18)],8.3,.82,rubber);
+    }
   }
   for(const [bank,socketX] of gpuPowerX.entries())for(let i=0;i<8;i++){
     const rank=Math.floor(i/4),spread=(i%4-1.5)*3.05;
@@ -2057,7 +2088,14 @@ function buildEbox(T) {
   }
   // La toma de la fuente quedó girada con ella: el enchufe va de costado.
   plug(-212.05,68.3,34,35,18.8,27.7,13,[[-270,65,35.6],[-280,46,38],[-286,18,40],[-297,4,42],[-330,3.6,46],[-385,3.6,42],[-445,3.6,34]],3.6,iecPolymer,4.1);
-  plug(-212.6,236.18,-53,28,10,22,10,[[-261,231,-52],[-270,212,-49],[-277,150,-44],[-283,60,-38],[-290,14,-32],[-303,3,-24],[-350,2.8,-6],[-430,2.8,14]],2.8);
+  const dpX=gpu.position.x+bracket.position.x-.56,dpY=gpu.position.y+gpuVideoY,dpZ=gpu.position.z+outputs[0][0];
+  plug(dpX-.62,dpY,dpZ,26.5,9.7,20.2,10,[[-261,231,-52],[-270,212,-49],[-277,150,-44],[-283,60,-38],[-290,14,-32],[-303,3,-24],[-350,2.8,-6],[-430,2.8,14]],2.8,powerNylon);
+  const dpHead=group(cables,dpX,dpY,dpZ,'rear');
+  const dpNose=shifted(dp,0,0,.86,.78);
+  sheet(dpHead,dpNose,[shifted(dp,0,0,.77,.58)],-3.6,4.24,ioWall);
+  const release=box(cables,dpX-6.25,dpY+4.73,dpZ,8.7,1.05,10.75,powerLatch,.62);
+  release.rotation.z=-.05;
+  for(let i=0;i<3;i++)box(cables,dpX-8+i*1.6,dpY+5.23,dpZ,.58,.29,8.05,powerNylon,.11);
   for(const z of [-66.4,-59.2])box(cables,-214,291.15,z,4,12.6,5.4,ioRim,.3);
   plug(-216,291.15,-66.4,24,15.5,6.8,9,[[-259,281,-68],[-267,240,-72],[-273,150,-78],[-279,40,-84],[-285,10,-88],[-298,2,-90],[-349,1.9,-100],[-419,1.9,-104]],1.9);
   plug(-216,291.15,-59.2,24,15.5,6.8,9,[[-259,279,-58],[-268,236,-56],[-275,140,-52],[-281,40,-48],[-287,10,-44],[-301,1.8,-40],[-359,1.6,-36],[-429,1.6,-42]],1.6);
@@ -2106,6 +2144,6 @@ function buildEbox(T) {
   const glow=litFans.map(({f,mats,tipo,aspas,barrido})=>({tipo,mats,aspas,barrido,centro:f.getWorldPosition(V(0,0,0)),normal:f.getWorldDirection(V(0,0,0))}));
   Object.values(pieces).forEach(consolidate);
   root.userData={modelo:'Xigmatek Alphard E-ATX',unidadDeDiseno:'mm',dimensionesNominales:'425 × 212 × 490 mm',detalle:'Reconstrucción visual de referencia. Portadiscos basado en el manual del Alphard; pletinas del BX500, ventilador del piso y cableado aproximados.'};
-  return {root,pieces,rgb:{ventiladores:glow,aspas:frost,rotores:spinners}};
+  return {root,pieces,rgb:{ventiladores:glow,aspas:frost,rotores:spinners,logotipoGpu:gpuLogo}};
 }
 

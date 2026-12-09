@@ -28,8 +28,11 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     const fichasAspas = aspas.map(c => ({...registro(c), color: c.color.clone()}));
     return {tipo: v.tipo, desfase: i * .19, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
   });
-  // Encendido escalonado (lo usa el modo película): primero la corona del GameMax, luego un ventilador tras otro.
-  [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma')).forEach((f, i) => { f.orden = i; });
+  // La película empieza por la corona del GameMax y enciende el logotipo con el último ventilador.
+  const logoGpu = (copias.get(rgb.logotipoGpu) || []).map(registro);
+  const secuencia = [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma'));
+  secuencia.forEach((f, i) => { f.orden = i; });
+  const ultimoVentilador = secuencia[secuencia.length - 1];
   let escalon = null, ultimoRetardo = 0, rampa = .45, subida = .9; // escalon: segundos desde el encendido; null = todos a la vez
   // tiempos: lista explícita (segundos, en el mismo orden); si no, base + orden · paso.
   function escalonar({base = .35, paso = .38, rampa: r = .45, tiempos = null} = {}) {
@@ -123,6 +126,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
       }
       if (f.barrido) dibujarBarrido(f, k, fase);
     }
+    if (logoGpu.length) iluminar(logoGpu, t * .10 + .63, 1.27, kTodos * nivel(ultimoVentilador));
     for (const p of afectadas) aplicarBrillo(p);
   }
   function paso(dt, transcurrido) {
