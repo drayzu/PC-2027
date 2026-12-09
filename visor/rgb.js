@@ -1,5 +1,6 @@
 // Modo RGB: atenúa el estudio, enciende los aros ARGB (cada uno recorre el arcoíris), los G20A en rojo
-// (una ola de brillo recorre sus tramos), los dos ventiladores de acrílico rojo y la corona verde del GameMax, derrama su color sobre las piezas cercanas con luces puntuales, hace girar los rotores y
+// (una ola de brillo recorre sus tramos), el ventilador de acrílico rojo y la corona verde del GameMax.
+// Derrama su color sobre las piezas cercanas con luces puntuales, hace girar los rotores y
 // suma un halo propio: una pasada a baja resolución con umbral, una cadena de mipmaps y una mezcla aditiva.
 // view.js lo crea con lo que devuelve buildEbox (rgb), le avisa en cada cuadro y le pide el halo al pintar.
 function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo}) {

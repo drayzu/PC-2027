@@ -27,30 +27,27 @@ function crearModoAire(T, {scene, parts, alCambio}) {
 
   // ── Ventiladores ──────────────────────────────────────────────────────────────────────────────
   // c: centro sobre la pared · n: normal hacia adentro · cfm: caudal libre aproximado a toda marcha.
-  // El rojo de la cubierta va por dentro (del sótano a la cámara principal): no mete ni saca aire del
-  // gabinete, solo lo empuja; «entra» es hacia arriba y «sale», hacia abajo.
   const caja = k => { const p = parts.find(q => q.key === k); return p && p.box.getCenter(new T.Vector3()); };
   const VENT = [
     {id: 'lado0', nombre: 'Lateral inferior', pared: [2, Z0], n: [0, 0, 1], cfm: 48},
     {id: 'lado1', nombre: 'Lateral superior', pared: [2, Z0], n: [0, 0, 1], cfm: 48},
     {id: 'rojoInf', nombre: 'Rojo del sótano', pared: [1, Y0], n: [0, 1, 0], cfm: 42},
-    {id: 'rojoSup', nombre: 'Rojo de la cubierta', n: [0, 1, 0], cfm: 42, interno: true},
     {id: 'techo0', nombre: 'Techo delantero', pared: [1, Y1], n: [0, -1, 0], cfm: 48},
     {id: 'techo1', nombre: 'Techo central', pared: [1, Y1], n: [0, -1, 0], cfm: 48},
     {id: 'techo2', nombre: 'Techo trasero', pared: [1, Y1], n: [0, -1, 0], cfm: 48},
     {id: 'trasero', nombre: 'Trasero', pared: [0, X0], n: [1, 0, 0], cfm: 48}
   ].filter(v => caja(v.id)).map(v => {
-    const c = caja(v.id).toArray(); if (v.pared) c[v.pared[0]] = v.pared[1];
+    const c = caja(v.id).toArray(); c[v.pared[0]] = v.pared[1];
     return {...v, c, r: 57, cubo: 19, largo: 110};
   });
   const todos = modo => Object.fromEntries(VENT.map(v => [v.id, modo]));
-  const ACTUAL = {lado0: 'entra', lado1: 'entra', rojoInf: 'entra', rojoSup: 'entra', techo0: 'sale', techo1: 'sale', techo2: 'sale', trasero: 'sale'};
+  const ACTUAL = {lado0: 'entra', lado1: 'entra', rojoInf: 'entra', techo0: 'sale', techo1: 'sale', techo2: 'sale', trasero: 'sale'};
   const CONFIGS = [
-    {id: 'actual', nombre: 'Como está armado', detalle: 'Laterales y los dos rojos meten; techo y trasero sacan', modos: ACTUAL},
+    {id: 'actual', nombre: 'Como está armado', detalle: 'Los laterales y el ventilador del piso meten aire. El techo y el trasero extraen.', modos: ACTUAL},
     {id: 'todoEntra', nombre: 'Casi todo mete', detalle: 'Todos meten aire; solo el trasero saca', modos: {...todos('entra'), trasero: 'sale'}},
-    {id: 'lateralesSacan', nombre: 'Laterales sacan', detalle: 'Los rojos meten por abajo; laterales, techo y trasero sacan',
-      modos: {...todos('sale'), rojoInf: 'entra', rojoSup: 'entra'}},
-    {id: 'sinRojos', nombre: 'Sin los rojos', detalle: 'Como está, con los dos rojos apagados', modos: {...ACTUAL, rojoInf: 'apagado', rojoSup: 'apagado'}},
+    {id: 'lateralesSacan', nombre: 'Laterales sacan', detalle: 'El ventilador del piso mete aire. Los laterales, el techo y el trasero extraen.',
+      modos: {...todos('sale'), rojoInf: 'entra'}},
+    {id: 'sinRojos', nombre: 'Ventilador del piso apagado', detalle: 'Montaje actual con el ventilador rojo apagado', modos: {...ACTUAL, rojoInf: 'apagado'}},
     {id: 'techoDelantero', nombre: 'Techo delantero mete', detalle: 'Como está, pero el del techo junto al frente mete aire',
       modos: {...ACTUAL, techo0: 'entra'}},
     {id: 'soloTrasero', nombre: 'Solo el trasero', detalle: 'Todos apagados menos el trasero', modos: {...todos('apagado'), trasero: 'sale'}}
@@ -181,7 +178,11 @@ function crearModoAire(T, {scene, parts, alCambio}) {
     // La capa de aire pegada a cada ventilador del gabinete, y las rendijas: el filtro del techo, la
     // franja de ventilación y las tapas PCI de la trasera, las mallas del sótano (frente, costado y piso)
     // y la rejilla del panel derecho detrás de los laterales, fuera de los ventiladores.
-    celdasPared = VENT.map(v => { const l = []; if (!v.interno) cilindro(v, 0, H, c => { if (!solido[c]) l.push(c); }); return l; });
+    celdasPared = VENT.map(v => {
+      const l = [];
+      cilindro(v, 0, H, c => { if (!solido[c]) l.push(c); });
+      return l;
+    });
     const eje = v => v.n[0] ? 0 : v.n[1] ? 1 : 2;
     const libre = c => !VENT.some(v => Math.hypot(...[0, 1, 2].map(e => e === eje(v) ? 0 : [cx(c), cy(c), cz(c)][e] - v.c[e])) < v.r + 4);
     rendijas = [];
@@ -224,7 +225,6 @@ function crearModoAire(T, {scene, parts, alCambio}) {
     VENT.forEach((v, n) => {
       const modo = cp.modos[v.id], q = modo === 'apagado' ? 0 : v.cfm * CFM * FILTROS * cg.cajas;
       cp.caudales[v.id] = q;
-      if (v.interno) { if (q) chorro(J, modo === 'entra' ? v : {...v, n: v.n.map(e => -e)}, q); return; }
       const lista = celdasPared[n]; if (!q || !lista.length) return;
       const signo = modo === 'entra' ? 1 : -1, porCelda = signo * aCeldas(q) / lista.length;
       for (const c of lista) { S[c] += porCelda; dueno[c] = n; }
@@ -316,7 +316,7 @@ function crearModoAire(T, {scene, parts, alCambio}) {
     }
     const salen = VENT.map(() => ({q: 0, qt: 0})).concat([{q: 0, qt: 0}]);
     for (let c = 0; c < N; c++) if (S[c] < 0 && cp.dueno[c] >= 0) { const s = salen[cp.dueno[c]]; s.q -= S[c]; s.qt -= S[c] * T[c]; }
-    const sum = m => VENT.filter(v => !v.interno && cp.modos[v.id] === m).reduce((s, v) => s + cp.caudales[v.id], 0) / CFM;
+    const sum = m => VENT.filter(v => cp.modos[v.id] === m).reduce((s, v) => s + cp.caudales[v.id], 0) / CFM;
     cp.res = {piezas, entra: sum('entra'), sale: sum('sale'), rendijas: deCeldas(cp.neto) / CFM,
       salidas: salen.map(s => s.q ? s.qt / s.q : null)};
   }
@@ -496,7 +496,7 @@ function crearModoAire(T, {scene, parts, alCambio}) {
       entra: r ? r.entra : null, sale: r ? r.sale : null, rendijas: r ? r.rendijas : null,
       piezas: absoluta(r),
       ventiladores: VENT.map((v, i) => ({id: v.id, nombre: v.nombre, modo: vista.modos[v.id], cfm: vista.caudales ? vista.caudales[v.id] / CFM : 0,
-        dT: r && !v.interno && vista.modos[v.id] === 'sale' ? r.salidas[i] : null})),
+        dT: r && vista.modos[v.id] === 'sale' ? r.salidas[i] : null})),
       comparacion: {
         estado: comparacion.estado,
         progreso: comparacion.estado === 'calculando' ? (comparacion.i + progresoDe(otro)) / CONFIGS.length : 1,

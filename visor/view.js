@@ -103,7 +103,7 @@ function mountViewer(T, app) {
 
   // ── Vistas ─────────────────────────────────────────────────────────────────────────────────────
   // t: punto al que mira la cámara · a: giro (yaw) · b: elevación · f/w: alto y ancho que deben caber.
-  const ventiladores = ['techo0','techo1','techo2','lado0','lado1','trasero','rojoSup','rojoInf'];
+  const ventiladores = ['techo0','techo1','techo2','lado0','lado1','trasero','rojoInf'];
   const vistas = {
     closed: {t: [0, 245, 0], a: .70, b: .102, f: 600, w: 595},
     open: {t: [-8, 250, 8], a: .59, b: .12, f: 545, w: 600, ocultar: ['glassSide', 'glassFront']},
@@ -129,7 +129,7 @@ function mountViewer(T, app) {
   const EXPLOSION = {
     glassSide: [0, 0, 170], glassFront: [170, 0, 0], service: [0, 0, -170],
     techo0: [0, 110, 0], techo1: [0, 110, 0], techo2: [0, 110, 0], lado0: [0, 0, 100], lado1: [0, 0, 100],
-    trasero: [-90, 0, 0], rojoSup: [0, 70, 50], rojoInf: [60, 0, 110], cablesTraseros: [-80, 0, 0],
+    trasero: [-90, 0, 0], rojoInf: [60, 0, 110], cablesTraseros: [-80, 0, 0],
     cooler: [0, 30, 100], cpu: [0, 0, 52], hyper1: [0, 48, 28], hyper2: [0, 48, 28], patriot: [0, 48, 28],
     nvme: [0, -8, 46], gpu: [0, -16, 122], psu: [0, -10, -140], wd: [0, 0, 130], bx: [0, -12, 105], mx: [0, 0, 85]
   };

@@ -19,10 +19,10 @@ Con `?depurar` al final de la URL, el visor expone la escena (`window.__escena`)
 El montaje reutiliza el hardware del ESGaming en el Alphard. La ASUS PRIME B550M-A AC se apoya en separadores, la Radeon RX 9070 GRE va horizontal en la PCIe x16 y la fuente queda abajo, junto a la trasera.
 
 - **Discos inferiores**. El WD Blue de 1 TB va en el centro, el Crucial de 256 GB debajo y el Crucial de 960 GB sujeto bajo la cubierta.
-- **Entradas adicionales**. Dos ventiladores rojos se alinean hacia el frente, uno sobre la cubierta y el otro debajo, con flujo ascendente.
+- **Entrada inferior**. El ventilador rojo del piso, junto a los discos, toma aire desde abajo. La rejilla de la cubierta queda libre.
 - **Referencias**. La distribución y la iluminación se basan en las fotos y las indicaciones del montaje. Los soportes interiores y el recorrido de cables se reconstruyeron de forma aproximada.
 
-[Modelo montado GLB](xigmatek-alphard-e-atx/PC-2027%20-%20Alphard%20montado.glb) · [Blender editable](xigmatek-alphard-e-atx/PC-2027%20-%20Alphard%20montado.blend) · [Vista de la base](xigmatek-alphard-e-atx/vistas/alphard-base.png)
+Exportación anterior del montaje. [Modelo montado GLB](xigmatek-alphard-e-atx/PC-2027%20-%20Alphard%20montado.glb) · [Blender editable](xigmatek-alphard-e-atx/PC-2027%20-%20Alphard%20montado.blend) · [Vista de la base](xigmatek-alphard-e-atx/vistas/alphard-base.png)
 
 El generador `xigmatek-alphard-e-atx/generar_montaje.py` reutiliza el archivo Blender del gabinete y el GLB archivado. Sus argumentos `--case`, `--old` y `--output` apuntan a esos archivos y a la carpeta de exportación.
 

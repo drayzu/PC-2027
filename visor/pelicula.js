@@ -29,7 +29,7 @@ const PELICULA_T = {
   fin: 64
 };
 // Segundos (desde el ojo) en que se enciende cada ventilador: en negras y corcheas, cada vez más juntos.
-const PELICULA_LED = [0, 1.8, 3, 3.6, 4.2, 4.5, 4.8, 5.1, 5.4];
+const PELICULA_LED = [0, 1.8, 3, 3.6, 4.2, 4.5, 4.8, 5.4];
 // Latidos (desde que despierta): negras 1, 3 y 4 del compás que lleva al ojo.
 const PELICULA_LATIDOS = [.6, 1.8, 2.4];
 
@@ -42,7 +42,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     sale: k => 1 - Math.pow(1 - k, 2.6),
     lineal: k => k
   };
-  const VENT = ['lado0', 'lado1', 'trasero', 'rojoInf', 'rojoSup', 'techo0', 'techo1', 'techo2'];
+  const VENT = ['lado0', 'lado1', 'trasero', 'rojoInf', 'techo0', 'techo1', 'techo2'];
   const VIDRIOS = ['glassSide', 'glassFront', 'service'];
 
   // Lo que se descifra en pantalla cuando aparece cada pieza. `grupo`: qué encierra la mira.
@@ -56,7 +56,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     gpu: {lineas: ['GRÁFICA', 'RADEON RX 9070 GRE', 'GIGABYTE GAMING OC · 12 GB']},
     psu: {lineas: ['ENERGÍA', 'XILENCE PERFORMANCE X+', '750 W']},
     wd: {lineas: ['DISCOS', 'WD BLUE 1 TB · CRUCIAL BX500 960 GB', 'CRUCIAL MX100 256 GB'], grupo: ['wd', 'bx', 'mx']},
-    lado0: {lineas: ['FLUJO DE AIRE', '8 VENTILADORES', '6 XIGMATEK G20A ARGB · 2 ROJOS'], grupo: VENT},
+    lado0: {lineas: ['FLUJO DE AIRE', '7 VENTILADORES', '6 XIGMATEK G20A ARGB · 1 ROJO INFERIOR'], grupo: VENT},
     glassSide: {lineas: ['CIERRE', 'CRISTAL TEMPLADO', 'LATERAL Y FRENTE · PANEL DE ACERO'], grupo: VIDRIOS}
   };
 
@@ -70,7 +70,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     {keys: ['gpu', 'psu', 'wd', 'bx', 'mx'], ver: ['chassis'], de: [-.2, -.1, .98], a: [.3, .02, 1.06], llega: [0, 2, 4, 4.5, 5],
       desde: {gpu: LADO, psu: ATRAS, wd: ATRAS, bx: ATRAS, mx: ATRAS}},
     {keys: [...VENT, 'loom', 'cablesTraseros', ...VIDRIOS], ver: ['chassis'], de: [.78, .2, .88], a: [1.12, .3, .98],
-      llega: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4, 6, 6.5, 7], desde: ARRIBA}
+      llega: [0, .5, 1, 1.5, 2.5, 3, 3.5, 4, 4, 6, 6.5, 7], desde: ARRIBA}
   ];
   // ── Acto II · Fragmentos ─────────────────────────────────────────────────────────────────────────
   // Planos cercanos a oscuras; una franja de luz (foco estrecho) se desliza por `barrido` sobre el punto `t`.
@@ -79,7 +79,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   const FRAG = [
     {t: [-36 + PC_OFFSET[0], 200 + PC_OFFSET[1], 119 + PC_OFFSET[2]], f: 96, de: [-.42, .12], a: [.1, .2], luz: [60, 230, 170], barrido: [170, 0, 0]},
     {t: [10 + PC_OFFSET[0], 104 + PC_OFFSET[1], 100 + PC_OFFSET[2]], f: 72, de: [.95, -.05], a: [.2, .05], luz: [-30, 190, 190], barrido: [200, 0, 0]},
-    // Los dos laterales y el rojo de la cubierta, junto al frente.
+    // Los dos ventiladores laterales, junto al frente.
     {t: [140, 250, -40], f: 380, de: [.05, .1], a: [.4, .18], luz: [240, 60, 260], barrido: [0, 380, 0]},
     {chasis: true, de: [.98, -.05, .92], a: [.74, .02, 1.02], luz: [560, 300, 260], barrido: [0, 0, 620]}
   ];
