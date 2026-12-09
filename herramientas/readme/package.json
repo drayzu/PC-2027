@@ -1,0 +1,9 @@
+{
+  "name": "pc-2027-readme",
+  "private": true,
+  "description": "Animaciones del README: captura del visor y composición",
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1"
+  }
+}
