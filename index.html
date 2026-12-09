@@ -990,10 +990,14 @@ function buildEbox(T) {
   const cavity = material('Hueco · negro profundo',0x07080a,0,.92);
   const knurl = material('Tornillo moleteado · negro satinado',0x18191c,.27,.6,{envMapIntensity:.41});
   const blackFastener = material('Tornillería de montaje · acero negro',0x1a1b1d,.24,.55,{envMapIntensity:.43});
-  const floorAcrylic = material('Ventilador del piso · marco de acrílico transparente',0xaab1b6,.025,.22,
-    {transparent:true,opacity:.25,depthWrite:false,envMapIntensity:.43});
-  const floorBlade = material('Ventilador del piso · aspas translúcidas',0xc0c6c9,.02,.38,
-    {transparent:true,opacity:.61,depthWrite:false,envMapIntensity:.44});
+  function acrylic(name,color,roughness,opacity) {
+    const m=new T.MeshPhysicalMaterial({color,roughness,clearcoat:.78,clearcoatRoughness:.16,
+      transparent:true,opacity,depthWrite:false,envMapIntensity:.39});
+    m.name=name;m.userData.acrilicoTransparente=true;
+    return m;
+  }
+  const floorAcrylic = acrylic('Ventilador del piso · marco de acrílico transparente',0x758089,.24,.22);
+  const floorBlade = acrylic('Ventilador del piso · aspas translúcidas',0x919ba2,.28,.39);
   function mesh(g,geometry,m,x=0,y=0,z=0) {
     const ob = new T.Mesh(geometry,m); ob.position.set(x,y,z); g.add(ob); return ob;
   }
@@ -1292,7 +1296,7 @@ function buildEbox(T) {
     });
     const holes=[holeAt(0,0,r+.55,96)],corner=size*.4375;
     for(const sx of [-1,1])for(const sy of [-1,1])holes.push(holeAt(sx*corner,sy*corner,2.28,20));
-    const g20a=style==='g20a';
+    const g20a=style==='g20a',acrilico=style==='acrilico';
     const outline=octagon(size-.8,size-.8,g20a?5.2:style==='argb'?5.8:7.5);
     sheet(f,outline,holes,-d,2.1,frame);
     sheet(f,outline,holes,d-(g20a?2.9:2.1),g20a?2.9:2.1,frame);
@@ -1317,10 +1321,16 @@ function buildEbox(T) {
         rib.rotation.z=sx*sy*Math.PI/4;
         box(rib,0,0,0,15.4,1.15,2*d-4.6,frame,.32);
       }
-      const pad=g20a?rrect(-6.2,-6.2,6.2,6.2,2.6):rrect(-5.25,-5.25,5.25,5.25,2.3);
-      sheet(p,pad,[holeAt(0,0,3.45,28)],d-.03,.66,rubber);
-      cyl(p,0,0,d+.02,2.95,.22,cavity,'z',28);
-      sheet(p,holeAt(0,0,2.91,28),[cross],d+.12,.38,knurl);
+      if(acrilico){
+        const collar=holeAt(0,0,4.34,28),bore=holeAt(0,0,2.28,20);
+        sheet(p,collar,[bore],d-.08,.75,frame);
+        sheet(p,collar,[bore],-d-.08,.36,frame);
+      }else{
+        const pad=g20a?rrect(-6.2,-6.2,6.2,6.2,2.6):rrect(-5.25,-5.25,5.25,5.25,2.3);
+        sheet(p,pad,[holeAt(0,0,3.45,28)],d-.03,.66,rubber);
+        cyl(p,0,0,d+.02,2.95,.22,cavity,'z',28);
+        sheet(p,holeAt(0,0,2.91,28),[cross],d+.12,.38,knurl);
+      }
     }
     // A shallow swept web behind the rotor supports the motor without crossing the blade plane.
     cyl(f,0,0,-d+2.3,17.2,2.5,dark,'z',48);
@@ -1328,7 +1338,7 @@ function buildEbox(T) {
     for(let k=0;k<4;k++){
       const web=group(f,0,0,0);web.rotation.z=tau*k/4+.48;
       polygon(web,[[13,-5],[22,-4],[37,-.4],[52,4.0],[r+1,4.1],[r+1,7.6],
-        [50,7.4],[36,3.4],[22,.65],[13,1.2]],-d+1.85,1.64,abs);
+        [50,7.4],[36,3.4],[22,.65],[13,1.2]],-d+1.85,1.64,acrilico?frame:abs);
       if(k===0)for(const dy of [0,1.1])tube(web,[[13,-2.5+dy,-d+3.7],[24,-1.5+dy,-d+3.7],
         [39,1.6+dy,-d+3.7],[53,5.1+dy,-d+3.7],[r+.2,5.3+dy,-d+3.7]],.42,rubber,17,6);
     }
@@ -1432,16 +1442,21 @@ function buildEbox(T) {
     }
     // El ventilador de acrílico tiene LED puntuales visibles en sus esquinas.
     if(style==='acrilico'){
-      const leds=[];
+      const leds=[],difusores=[];
       for(const [sx,sy] of [[1,-1],[1,1],[-1,1],[-1,-1]]){
-        const m=material('Ventilador del piso · lente LED '+(leds.length+1),0xc5cbd0,.035,.27);
+        const m=material('Ventilador del piso · lente LED '+(leds.length+1),0xa6aeb2,.035,.27);
+        const difusor=acrylic('Ventilador del piso · acrílico de esquina '+(leds.length+1),0x758089,.22,.29);
         leds.push(m);
-        const lamp=group(f,sx*47.4,sy*47.4,d-4.75);lamp.rotation.z=-sx*sy*Math.PI/4;
-        box(lamp,0,0,0,6.8,3.6,3.85,floorAcrylic,1.45);
-        cyl(lamp,0,0,.42,1.47,2.4,m,'x',22);
-        box(lamp,-2.55,0,-.27,1.54,2.35,1.05,tin,.17);
+        difusores.push(difusor);
+        const lamp=group(f,sx*47.4,sy*47.4,d-4.75);lamp.rotation.z=Math.atan2(-sy,-sx);
+        polygon(lamp,[[-3.1,-1.45],[1.9,-1.75],[9.7,-2.35],[9.7,2.35],[1.9,1.75],[-3.1,1.45]],-1.5,2.15,difusor);
+        box(lamp,-.58,0,-.46,6.2,3.9,3.25,difusor,.95);
+        cyl(lamp,.22,0,.18,1.42,2.5,m,'x',22);
+        mesh(lamp,new T.SphereGeometry(1.42,20,12),m,1.47,0,.18).scale.x=.88;
+        cyl(lamp,-1.04,0,.18,1.7,.28,floorAcrylic,'x',22);
+        for(const y of [-.55,.55])box(lamp,-2.36,y,.18,2.55,.28,.3,tin,.1);
       }
-      litFans.push({f,mats:[...leds,floorAcrylic,floorBlade],tipo:'acrilico',aspas:floorBlade,barrido});
+      litFans.push({f,mats:[...leds,...difusores,floorAcrylic,floorBlade],tipo:'acrilico',aspas:floorBlade,barrido});
     }
     return f;
   }
@@ -1884,7 +1899,12 @@ function buildEbox(T) {
   roofFanCenters.forEach((x,i)=>fan(part('techo'+i,'Ventilador Xigmatek G20A Reverse · techo '+(i+1)),x,465.8,roofFanZ,120,25,'down','g20a',i*.37,true));
   [232,354].forEach((y,i)=>fan(part('lado'+i,'Ventilador Xigmatek G20A Reverse · lateral '+(i?'superior':'inferior')),141,y,-62.5,120,25,'z','g20a',.2+i*.3,true));
   fan(part('trasero','Ventilador Xigmatek G20A · trasero'),-197.7,360,35,120,25,'front','g20a',.5);
-  fan(part('rojoInf','Ventilador del piso · en el sótano'),intakeX,36.6,intakeZ,120,25,'up','acrilico',.4);
+  const floorFan=part('rojoInf','Ventilador del piso · en el sótano');
+  fan(floorFan,intakeX,36.6,intakeZ,120,25,'up','acrilico',.4);
+  for(const x of [-fanCorner,fanCorner])for(const z of [-fanCorner,fanCorner])
+    mountScrew(chassis,intakeX+x,21.98,intakeZ+z,'down',5.4,1.84,2.8);
+  const floorLead=[intakeX-fanCorner,30.65,intakeZ-fanCorner-3.4];
+  box(floorFan,...floorLead,4.0,3.6,5.1,rubber,.63);
   const board=part('board','ASUS PRIME B550M-A AC · micro-ATX');
   board.position.y=9;
   box(board,-33,163,-38.8,244,244,1.6,pcb,.65);
@@ -2913,10 +2933,18 @@ function buildEbox(T) {
   // Laterales: la esquina trasera de arriba del marco queda frente al hueco del soporte; entran al canal.
   fanPair([[89,407,-70],[86,405,-82],[78,400,-97],[laneX(4)+1,392,-101]],4);
   fanPair([[89,285,-70],[86,283,-82],[78,278,-97],[laneX(5)+1,268,-101]],5);
-  // El cable del ventilador del piso pasa por detrás de la jaula y conserva su puerto en el hub.
+  // Sale por el manguito del marco, se sujeta al piso y vuelve al canal del hub por el borde de la cubierta.
   const floorPort=7;
-  fanPair([[88,42,-44],[85,45,-62],[75,52,-85],[70,80,-98],[72,140,-101],
+  fanPair([floorLead,[88,29.6,-53],[88,27.2,-63],[89,27.25,-70],[93,27.4,-80],
+    [96,34,-88],[96,68,-89],[96,99.6,-89],[95,115,-92],[88,142,-99],
     [laneX(floorPort),laneY(floorPort)-30,-101],[laneX(floorPort),laneY(floorPort)-8,-101]],floorPort,true);
+  const floorClip=group(loom,89,24,-70);
+  sheet(floorClip,rrect(-3.5,0,3.5,5.8,1.1),[rrect(-2.35,1.5,2.35,4.82,.85)],-1.65,3.3,housing);
+  box(loom,89,24.43,-70,11,.86,6.6,housing,.36);
+  const deckClip=group(loom,96,99.6,-89,'up');
+  sheet(deckClip,rrect(-3.5,-2.9,3.5,3.25,1.08),[rrect(-2.35,-1.8,2.35,1.8,.85)],-.9,1.8,housing);
+  box(loom,96,99.45,-81,6.2,1.24,12.7,fold,.33);
+  box(loom,96,105.8,-75,6.2,13.1,1.24,fold,.38);
   // Board-side plugs. Header positions are in EBOX board coordinates (the board sat 9 mm higher there).
   const onBoard=y=>y+9;
   function boardPlug(x,y,count,rows){box(loom,x+HX,onBoard(y)+HY,-32+HZ,count*2.54+.7,rows===2?5.7:3.5,6.8,housing,.35);}
@@ -3115,9 +3143,13 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
         tono(f.luz.color, fase + .12);
         f.luz.intensity = I_ARGB * .57 * k * brillo;
       } else if (f.tipo === 'acrilico') {
-        for (let i = 0; i < 4; i++) iluminar(f.segmentos[i], fase + i / 4, 2.55, k);
-        iluminar(f.segmentos[4], fase + .12, .19, k);
-        iluminar(f.segmentos[5], fase + .18, .34, k);
+        for (let i = 0; i < 4; i++) {
+          const faseEsquina = fase + i / 4;
+          iluminar(f.segmentos[i], faseEsquina, 3.15, k);
+          iluminar(f.segmentos[i + 4], faseEsquina, .66, k);
+        }
+        iluminar(f.segmentos[8], fase + .12, .08, k);
+        iluminar(f.segmentos[9], fase + .18, .34, k);
         tono(f.luz.color, fase + .13);
         f.luz.intensity = I_GAMMA * .72 * k * brillo;
       } else if (f.tipo === 'gamma') {
@@ -4667,12 +4699,15 @@ function mountViewer(T, app) {
       c.userData.base = {opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite,
         emissive: c.emissive ? c.emissive.clone().multiplyScalar(c.emissiveIntensity ?? 1) : null};
       if (c.emissive) { c.emissive.copy(c.userData.base.emissive); c.emissiveIntensity = 1; }
-      if (c.userData.cristalTemplado) {
-        // Respuesta angular suave del vidrio. Se conserva la transparencia al mirar de frente.
+      if (c.userData.cristalTemplado || c.userData.acrilicoTransparente) {
+        // El brillo de los bordes gana presencia con un ángulo rasante.
+        const acrilico = c.userData.acrilicoTransparente;
+        const opacidad = acrilico ? '.46 + 2.1 * pow(angulo,3.0)' : '.82 + 3.3 * pow(angulo,4.0)';
+        c.customProgramCacheKey = () => acrilico ? 'acrilico-angular' : 'vidrio-angular';
         c.onBeforeCompile = shader => {
           shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-float anguloVidrio = 1.0 - clamp(abs(dot(normalize(vViewPosition), normal)),0.0,1.0);
-diffuseColor.a *= .82 + 3.3 * pow(anguloVidrio,4.0);
+float angulo = 1.0 - clamp(abs(dot(normalize(vViewPosition), normal)),0.0,1.0);
+diffuseColor.a = min(1.0, diffuseColor.a * (${opacidad}));
 #include <opaque_fragment>`);
         };
       } else if (c.userData.espectroLed) {

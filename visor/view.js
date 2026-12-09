@@ -70,12 +70,15 @@ function mountViewer(T, app) {
       c.userData.base = {opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite,
         emissive: c.emissive ? c.emissive.clone().multiplyScalar(c.emissiveIntensity ?? 1) : null};
       if (c.emissive) { c.emissive.copy(c.userData.base.emissive); c.emissiveIntensity = 1; }
-      if (c.userData.cristalTemplado) {
-        // Respuesta angular suave del vidrio. Se conserva la transparencia al mirar de frente.
+      if (c.userData.cristalTemplado || c.userData.acrilicoTransparente) {
+        // El brillo de los bordes gana presencia con un ángulo rasante.
+        const acrilico = c.userData.acrilicoTransparente;
+        const opacidad = acrilico ? '.46 + 2.1 * pow(angulo,3.0)' : '.82 + 3.3 * pow(angulo,4.0)';
+        c.customProgramCacheKey = () => acrilico ? 'acrilico-angular' : 'vidrio-angular';
         c.onBeforeCompile = shader => {
           shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-float anguloVidrio = 1.0 - clamp(abs(dot(normalize(vViewPosition), normal)),0.0,1.0);
-diffuseColor.a *= .82 + 3.3 * pow(anguloVidrio,4.0);
+float angulo = 1.0 - clamp(abs(dot(normalize(vViewPosition), normal)),0.0,1.0);
+diffuseColor.a = min(1.0, diffuseColor.a * (${opacidad}));
 #include <opaque_fragment>`);
         };
       } else if (c.userData.espectroLed) {

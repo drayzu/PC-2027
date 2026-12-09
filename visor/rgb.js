@@ -96,9 +96,13 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
         tono(f.luz.color, fase + .12);
         f.luz.intensity = I_ARGB * .57 * k * brillo;
       } else if (f.tipo === 'acrilico') {
-        for (let i = 0; i < 4; i++) iluminar(f.segmentos[i], fase + i / 4, 2.55, k);
-        iluminar(f.segmentos[4], fase + .12, .19, k);
-        iluminar(f.segmentos[5], fase + .18, .34, k);
+        for (let i = 0; i < 4; i++) {
+          const faseEsquina = fase + i / 4;
+          iluminar(f.segmentos[i], faseEsquina, 3.15, k);
+          iluminar(f.segmentos[i + 4], faseEsquina, .66, k);
+        }
+        iluminar(f.segmentos[8], fase + .12, .08, k);
+        iluminar(f.segmentos[9], fase + .18, .34, k);
         tono(f.luz.color, fase + .13);
         f.luz.intensity = I_GAMMA * .72 * k * brillo;
       } else if (f.tipo === 'gamma') {
