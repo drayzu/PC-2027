@@ -47,6 +47,7 @@ function buildEbox(T) {
   const blackBlade = material('Rotor · polímero negro',0x373c41,.22,.31,{side:T.DoubleSide});
   const gammaBlade = material('GameMax · aspas negras moldeadas',0x242629,.035,.51,{envMapIntensity:.43});
   const gammaFrame = material('GameMax · marco negro moldeado',0x1c1e21,.025,.49,{envMapIntensity:.46});
+  const gammaShoulder = material('GameMax · hombros moldeados en U',0x1e2023,.024,.57,{envMapIntensity:.38});
   const gammaEar = material('GameMax · orejas y apoyos antivibración',0x2b2c2e,.018,.68,{envMapIntensity:.43});
   const gammaHub = material('GameMax · tapa mate del buje',0x242427,.014,.68,{envMapIntensity:.33});
   const glass = new T.MeshPhysicalMaterial({color:0x65737e,roughness:.12,clearcoat:.83,
@@ -363,6 +364,62 @@ function buildEbox(T) {
     mesh(rot,fasesRgb(anillo,i=>(i%(segmentos+1))/segmentos),trail,0,0,-.15);
     return trail;
   }
+  // The pad sits on a molded shoulder with a shallow, closed scoop on each side.
+  function gammaCorner(r,anchor,d){
+    const points=[],indices=[];
+    const rootRadius=r+2.16,halfDepth=d-1.42;
+    const pocketCenter=anchor+1.6,pocketReach=17.25,pocketDepth=d-3.35;
+    const atDepth=t=>-halfDepth+2*halfDepth*t;
+    function radius(z,t){
+      const padward=Math.pow(Math.abs(z)/halfDepth,2.3);
+      return T.MathUtils.lerp(rootRadius,anchor-8.25+4.94*padward,t);
+    }
+    function halfWidth(z,t){
+      const u=radius(z,t);
+      const scoop=Math.hypot((u-pocketCenter)/pocketReach,z/pocketDepth);
+      const hollow=2.45*(1-T.MathUtils.smoothstep(scoop,.84,1.045));
+      return 10.48-3.55*t-hollow;
+    }
+    function surface(rows,cols,point,reverse=false){
+      const start=points.length/3;
+      for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+        points.push(...point(i/cols,j/rows));
+        if(j===rows||i===cols)continue;
+        const a=start+j*(cols+1)+i,b=a+1,c=a+cols+1,e=c+1;
+        if(reverse)indices.push(a,c,b,b,c,e);
+        else indices.push(a,b,c,b,e,c);
+      }
+    }
+    for(const sign of [-1,1])surface(36,20,(u,v)=>{
+      const z=atDepth(v);
+      return [radius(z,u),sign*halfWidth(z,u),z];
+    },sign>0);
+    for(const end of [0,1]){
+      surface(36,6,(u,v)=>{
+        const z=atDepth(v);
+        return [radius(z,end),(2*u-1)*halfWidth(z,end),z];
+      },end===0);
+      surface(6,20,(u,v)=>{
+        const z=atDepth(end);
+        return [radius(z,u),(2*v-1)*halfWidth(z,u),z];
+      },end===0);
+    }
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    geometry.setIndex(indices);geometry.computeVertexNormals();
+    const corner=new T.Group();
+    mesh(corner,geometry,gammaShoulder);
+    for(const sign of [-1,1]){
+      const rim=Array.from({length:25},(_,i)=>{
+        const a=(i/24-.5)*2.20;
+        const z=pocketDepth*Math.sin(a),u=pocketCenter-pocketReach*Math.cos(a);
+        const t=(u-rootRadius)/(radius(z,1)-rootRadius);
+        return [u,sign*(halfWidth(z,t)+.04),z];
+      });
+      tube(corner,rim,.27,gammaShoulder,38,7);
+    }
+    return corner;
+  }
   function gammaHousing(f,size,r,d){
     const corner=size*.4375,anchor=corner*Math.SQRT2;
     const duct=[[r+3.18,-d],[r+3.75,-d+.75],[r+3.88,-d+3.3],[r+3.24,-d+6.1],
@@ -371,29 +428,20 @@ function buildEbox(T) {
       [r+.09,d-.42],[r-.17,d-2.32],[r-.17,-d+2.47],[r+.48,-d+.68],[r+1.14,-d],[r+3.18,-d]];
     const profile=points=>points.map(([radius,z])=>new T.Vector2(radius,z));
     mesh(f,new T.LatheGeometry(profile(duct),144),gammaFrame).rotation.x=Math.PI/2;
-    const pad=rrect(-7.22,-7.22,7.22,7.22,2.3,7),outerSeat=rrect(-6.47,-6.47,6.47,6.47,1.54,7);
-    const bore=circle(0,0,2.36,32),recess=circle(0,0,3.53,32);
-    const web=[[r+2.4,-10.8],[anchor-5.7,-9.85],[anchor-3.1,-6.6],[anchor-3.1,6.6],
-      [anchor-5.7,9.85],[r+2.4,10.8]];
+    const pad=rrect(-7.20,-7.20,7.20,7.20,2.22,7),insert=rrect(-6.44,-6.44,6.44,6.44,1.9,7);
+    const insertSeat=rrect(-6.70,-6.70,6.70,6.70,1.98,7);
+    const bore=circle(0,0,2.26,32),recess=circle(0,0,2.94,32);
+    const cornerShell=gammaCorner(r,anchor,d);
     for(const sx of [-1,1])for(const sy of [-1,1]){
       const seat=group(f,sx*corner,sy*corner,0);
-      sheet(seat,pad,[bore],-d,3.56,gammaFrame);
-      sheet(seat,pad,[bore],d-4.02,3.52,gammaFrame);
-      sheet(seat,circle(0,0,4.02,32),[bore],-d+2.86,2*d-6.24,gammaFrame);
-      sheet(seat,outerSeat,[recess],d-.50,1.08,gammaEar);
-      stampedEdge(seat,recess,bore,d+.58,d-.50,gammaEar);
-      // The flanges meet the round duct only at the four mounting ears.
       const ear=group(f,0,0,0);ear.rotation.z=Math.atan2(sy,sx);
-      polygon(ear,web,d-3.72,3.18,gammaFrame);
-      polygon(ear,web,-d+.28,3.06,gammaFrame);
-      for(const y of [-4.24,4.24]){
-        const brace=group(ear,r+2.45,y,0,'up');
-        const shoulder=anchor-r-2.45;
-        const outline=[[0,-d+1.35],[shoulder+1.9,-d+1.7],[shoulder+1.9,-d+5.13],
-          [shoulder+.75,-d+8.1],[11,-1.4],[8.4,1.2],[11.3,4.1],[shoulder+1.6,d-4.4],[shoulder+1.6,d-1.6],[0,d-1.6]];
-        const opening=[[3.3,-6.9],[5.4,-7.8],[11.1,-7.65],[12.1,-6.45],[8.35,-3.8],[5.9,-.8],[4.85,2.8],[3.3,4.4]];
-        sheet(brace,outline,[opening],-.78,1.56,gammaFrame);
-      }
+      ear.add(cornerShell.clone());
+      // The elastomer is seated inside the front flange. The hole itself stays open for the clip.
+      sheet(seat,pad,[bore],-d,3.30,gammaFrame);
+      sheet(seat,pad,[bore],d-3.65,2.75,gammaFrame);
+      sheet(seat,pad,[insertSeat],d-.90,1.07,gammaFrame);
+      sheet(seat,insert,[recess],d-.90,1.20,gammaEar);
+      stampedEdge(seat,recess,bore,d+.30,d-.88,gammaEar);
     }
     const corona=material('GameMax Gamma · aro RGB',0x4a4f53,.025,.34,{vertexColors:true,envMapIntensity:.4});
     corona.userData.espectroLed=true;
