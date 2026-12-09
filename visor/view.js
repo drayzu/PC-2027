@@ -78,6 +78,21 @@ float anguloVidrio = 1.0 - clamp(abs(dot(normalize(vViewPosition), normal)),0.0,
 diffuseColor.a *= .82 + 3.3 * pow(anguloVidrio,4.0);
 #include <opaque_fragment>`);
         };
+      } else if (c.userData.espectroLed) {
+        const faseLed = {value: 0};
+        const difusor = !!c.userData.barridoAspas;
+        c.userData.faseLed = faseLed;
+        c.customProgramCacheKey = () => difusor ? 'rgb-difusor' : 'rgb-aro';
+        c.onBeforeCompile = shader => {
+          shader.uniforms.faseLed = faseLed;
+          shader.fragmentShader = 'uniform float faseLed;\n' + shader.fragmentShader
+            .replace('#include <color_fragment>', `
+float tonoLed = fract(vColor.r + faseLed);
+vec3 ondaLed = clamp(abs(mod(tonoLed*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0);
+vec3 espectro = pow(mix(vec3(.34),ondaLed,.91),vec3(1.7));
+${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
+            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= espectro;');
+        };
       }
       if (!copias.has(m)) copias.set(m, []); copias.get(m).push(c);
       mats.push(c); return c;

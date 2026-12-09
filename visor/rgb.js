@@ -1,16 +1,16 @@
-// Modo RGB: atenúa el estudio, enciende los aros ARGB (cada uno recorre el arcoíris), los G20A en rojo
-// (una ola de brillo recorre sus tramos), los LED del ventilador del piso y la corona verde del GameMax.
+// Modo RGB: atenúa el estudio y anima un arcoíris en el GameMax y los siete ventiladores del gabinete.
 // Derrama su color sobre las piezas cercanas con luces puntuales, hace girar los rotores y
 // suma un halo propio: una pasada a baja resolución con umbral, una cadena de mipmaps y una mezcla aditiva.
 // view.js lo crea con lo que devuelve buildEbox (rgb), le avisa en cada cuadro y le pide el halo al pintar.
 function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo}) {
-  const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 3.4;      // brillo de los LED: aro, aspas opalinas y corona verde
+  const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 2.8;      // brillo del marco, las aspas opalinas y el aro GameMax
   const I_ARGB = 2.2e4, I_GAMMA = 1.5e4;                 // candelas en mm: lo que alcanza a la GPU y la RAM
   const HALO = .6, GIRO = 8.5, GIRO_GABINETE = 50;       // halo y velocidades visuales de los rotores
+  const fasesTiras = [0, .5, .09, .59];                // dos tiras frontales y dos laterales
   const mezclar = (a, b, k) => a + (b - a) * k, suave = k => k * k * (3 - 2 * k);
   const parteDe = m => parts.find(p => p.mats.includes(m));
   const afectadas = new Set();
-  const registro = c => { const p = parteDe(c); if (p) afectadas.add(p); return {base: c.userData.base, orig: c.userData.base.emissive.clone()}; };
+  const registro = c => { const p = parteDe(c); if (p) afectadas.add(p); return {material: c, base: c.userData.base, orig: c.userData.base.emissive.clone()}; };
 
   const fans = rgb.ventiladores.map((v, i) => {
     const clones = v.mats.map(m => copias.get(m) || []);
@@ -22,10 +22,10 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
       const mat = (copias.get(v.barrido) || []).find(c => parte.mats.includes(c));
       parte.group.traverse(o => { if (o.isMesh && o.material === mat) barrido = {objeto: o, mat}; });
     }
-    const luz = new T.PointLight(v.tipo === 'argb' ? 0xffffff : v.tipo === 'gamma' ? 0x62ff2e : 0xff2a1c, 0, 0, 2);
+    const luz = new T.PointLight(0xffffff, 0, 0, 2);
     luz.position.copy(v.centro).addScaledVector(v.normal, v.tipo === 'gamma' ? 32 : 72);
-    const fichasAspas = aspas.map(c => ({...registro(c), material: c, color: c.color.clone()}));
-    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
+    const fichasAspas = aspas.map(c => ({...registro(c), color: c.color.clone()}));
+    return {tipo: v.tipo, desfase: i * .19, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
   });
   // Encendido escalonado (lo usa el modo película): primero la corona del GameMax, luego un ventilador tras otro.
   [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma')).forEach((f, i) => { f.orden = i; });
@@ -46,7 +46,17 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
   // penumbra: oscuridad extra del estudio (0 = normal, 1 = negro) · brillo: multiplica los LED y su halo.
   // Los usa el modo película; fuera de ella quedan en 0 y 1.
   let penumbra = 0, brillo = 1;
-  const col = new T.Color(), tinteAspaG20a = new T.Color(0xf45c56);
+  const col = new T.Color(), tinteAspa = new T.Color();
+  const tono = (color, fase) => color.setHSL(fase - Math.floor(fase), .94, .51);
+  function iluminar(lista, fase, potencia, k) {
+    if (lista[0]?.material.userData.faseLed) col.setScalar(potencia * brillo);
+    else tono(col, fase).multiplyScalar(potencia * brillo);
+    for (const r of lista) {
+      const uniforme = r.material.userData.faseLed;
+      if (uniforme) uniforme.value = fase;
+      r.base.emissive.copy(r.orig).lerp(col,k);
+    }
+  }
   function aplicarEstudio() {
     const k = suave(mezcla);
     for (const {l, i} of luces) l.intensity = i * mezclar(1, .12, k) * (1 - penumbra);
@@ -55,7 +65,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     if (mezcla > 0) ponerLuces();
   }
   function ponerLuces() { if (!lucesPuestas) { lucesPuestas = true; for (const f of fans) scene.add(f.luz); } }
-  function dibujarBarrido(f, nivelLed) {
+  function dibujarBarrido(f, nivelLed, fase) {
     const {objeto, mat} = f.barrido;
     const k = quieto.matches || objeto.material !== mat ? 0 : suave(Math.max(0, (nivelLed - .18) / .82));
     const alfa = f.parte.alpha;
@@ -63,37 +73,37 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     for (const r of f.aspas) r.material.opacity = r.base.opacity * alfa * (1 - .80 * k);
     objeto.visible = alfa * k > .003;
     mat.opacity = alfa * k;
-    mat.color.copy(aspas.material.color);
-    mat.emissive.copy(aspas.base.emissive);
+    objeto.rotation.z = -objeto.parent.rotation.z;
+    mat.userData.faseLed.value = fase;
+    const {r,g,b} = aspas.base.emissive;
+    mat.userData.base.emissive.setScalar(Math.max(r,g,b));
   }
   function colorear() {
     const kTodos = suave(mezcla);
     for (const f of fans) {
       const k = kTodos * nivel(f);
+      const fase = (t * .10 + f.desfase) % 1;
       if (f.tipo === 'g20a') {
-        // Rojo fijo; el brillo de cada tramo sube y baja, desfasado, como una ola que da la vuelta.
-        let suma = 0;
-        f.segmentos.forEach((lista, j) => {
-          const ola = .55 + .45 * Math.sin(t * 2.4 - j * Math.PI / 2 + f.desfase * 6);
-          suma += ola / 4;
-          col.setRGB(1, .023, .036).multiplyScalar(K_ARGB * brillo * ola);
-          for (const r of lista) r.base.emissive.copy(r.orig).lerp(col, k);
-        });
-        col.setRGB(.74,.021,.034).multiplyScalar((.55+.34*suma)*brillo);
+        for (const [i, offset] of fasesTiras.entries()) iluminar(f.segmentos[i], fase + offset, K_ARGB * .82, k);
+        iluminar(f.segmentos[4], fase, 1.65, k);
+        tono(tinteAspa, fase + .18);
+        col.copy(tinteAspa).multiplyScalar(.54 * brillo);
         for (const r of f.aspas) {
           r.base.emissive.copy(r.orig).lerp(col, k);
-          r.material.color.copy(r.color).lerp(tinteAspaG20a,k*.77);
+          r.material.color.copy(r.color).lerp(tinteAspa, k * .62);
         }
-        f.luz.color.setRGB(1, .048, .049);
-        f.luz.intensity = I_ARGB * .8 * k * brillo * (.6 + .4 * suma);
-      } else if (f.tipo === 'rojo') {
-        const intensidades = [3.0, .19, .33]; // LED de esquina, marco y aspas iluminadas
-        f.segmentos.forEach((lista, i) => {
-          col.setRGB(1, .029, .025).multiplyScalar(intensidades[i] * brillo);
-          for (const r of lista) r.base.emissive.copy(r.orig).lerp(col, k);
-        });
-        f.luz.color.setRGB(1, .09, .055);
-        f.luz.intensity = I_GAMMA * k * brillo;
+        tono(f.luz.color, fase + .12);
+        f.luz.intensity = I_ARGB * .57 * k * brillo;
+      } else if (f.tipo === 'acrilico') {
+        for (let i = 0; i < 4; i++) iluminar(f.segmentos[i], fase + i / 4, 2.55, k);
+        iluminar(f.segmentos[4], fase + .12, .19, k);
+        iluminar(f.segmentos[5], fase + .18, .34, k);
+        tono(f.luz.color, fase + .13);
+        f.luz.intensity = I_GAMMA * .72 * k * brillo;
+      } else if (f.tipo === 'gamma') {
+        iluminar(f.segmentos[0], fase + .06, K_GAMMA, k);
+        tono(f.luz.color, fase + .26);
+        f.luz.intensity = I_GAMMA * .76 * k * brillo;
       } else if (f.tipo === 'argb') {
         // Los cuatro tramos del aro van en un degradado corto que avanza; las aspas toman el tono del centro.
         const h0 = t * .06 + f.desfase;
@@ -105,11 +115,8 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
         col.multiplyScalar(K_ASPAS * brillo);
         for (const r of f.aspas) r.base.emissive.copy(r.orig).lerp(col, k);
         f.luz.intensity = I_ARGB * k * brillo;
-      } else {
-        for (const lista of f.segmentos) for (const r of lista) r.base.emissive.copy(r.orig).multiplyScalar(mezclar(1, K_GAMMA * brillo, k));
-        f.luz.intensity = I_GAMMA * k * brillo;
       }
-      if (f.barrido) dibujarBarrido(f, k);
+      if (f.barrido) dibujarBarrido(f, k, fase);
     }
     for (const p of afectadas) aplicarBrillo(p);
   }

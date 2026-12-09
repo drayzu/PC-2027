@@ -1,7 +1,7 @@
 // Modo película: una revelación, no un comercial. Primero el PC aparece como radiografía, pieza por pieza,
 // mientras unos datos técnicos se descifran en pantalla. Corte a negro y silencio. Después, a oscuras y en
 // blanco y negro, una luz rasante recorre fragmentos sueltos. Por último despierta: se enciende la corona
-// verde del GameMax como un ojo, luego un ventilador tras otro, y todo estalla en color. Corre sola;
+// RGB del GameMax como un ojo, luego un ventilador tras otro, y todo estalla en color. Corre sola;
 // Espacio la pausa.
 // crearPelicula (motor: piezas, luces y cámara en función del tiempo) vive dentro de view.js;
 // montarPelicula (capa de cine, teclado y sonido) la monta ui.js. Cuando hay sonido, el reloj de la
@@ -52,7 +52,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     cpu: {lineas: ['PROCESADOR', 'AMD RYZEN 5 5600X', '6 NÚCLEOS · 12 HILOS · 4,6 GHZ']},
     hyper1: {lineas: ['MEMORIA', '32 GB DDR4', '2 × KINGSTON HYPERX 8 GB · PATRIOT 16 GB'], grupo: ['hyper1', 'hyper2', 'patriot']},
     nvme: {lineas: ['ALMACENAMIENTO', 'KIOXIA BG6 · 512 GB', 'SSD M.2 NVME']},
-    cooler: {lineas: ['DISIPACIÓN', 'GAMEMAX GAMMA 500', 'CINCO HEATPIPES DE COBRE']},
+    cooler: {lineas: ['DISIPACIÓN', 'GAMEMAX GAMMA 500 RGB', 'CINCO HEATPIPES DE COBRE']},
     gpu: {lineas: ['GRÁFICA', 'RADEON RX 9070 GRE', 'GIGABYTE GAMING OC · 12 GB']},
     psu: {lineas: ['ENERGÍA', 'XILENCE PERFORMANCE X+', '750 W']},
     wd: {lineas: ['DISCOS', 'WD BLUE 1 TB · CRUCIAL BX500 960 GB', 'CRUCIAL MX100 256 GB'], grupo: ['wd', 'bx', 'mx']},

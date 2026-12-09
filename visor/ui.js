@@ -312,7 +312,7 @@ function mountUI(viewer) {
   function alternarRgb() {
     if (!viewer.tieneRgb) return;
     const v = !viewer.estado.rgb; viewer.setRgb(v);
-    avisar(v ? 'Ventiladores encendidos' : 'Luz de estudio');
+    avisar(v ? 'RGB arcoíris encendido' : 'Luz de estudio');
   }
   herr('rgb').hidden = !viewer.tieneRgb; herr('rgb').addEventListener('click', alternarRgb);
 

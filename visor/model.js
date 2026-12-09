@@ -37,7 +37,6 @@ function buildEbox(T) {
   const gold = material('Contactos dorados',0xbb9959,.73,.32);
   const pcb = material('PCB · máscara de soldadura',0x242a29,.14,.46);
   const chip = material('Encapsulado de silicio',0x292b30,.04,.64);
-  const green = material('GameMax · LED verde',0x77e843,.05,.28,{emissive:0x56e721,emissiveIntensity:1.0});
   const frost = material('Aspas opalinas ARGB',0xf6f8ff,.08,.42,{vertexColors:true, emissive:0x342d43,emissiveIntensity:.19, side:T.DoubleSide});
   const g20aFrost = material('G20A · aspas opalinas translúcidas',0xe3e6e8,.025,.44,
     {vertexColors:true,transparent:true,opacity:.89,depthWrite:false,envMapIntensity:.46});
@@ -286,7 +285,7 @@ function buildEbox(T) {
     geo.setIndex(indices);geo.computeVertexNormals();
     return mesh(g,geo,g20a?g20aFrost:style==='argb'?frost:style==='gamma'?gammaBlade:style==='acrilico'?floorBlade:blackBlade);
   }
-  // Lit fans, for the viewer's RGB mode: the four diffuser segments of each ARGB ring and the GameMax crown.
+  // Luminarias de cada ventilador, agrupadas para el modo RGB.
   const litFans=[];
   // Aproximación de la cobertura de las aspas durante una vuelta, suavizada cerca de la punta.
   const bladeTrail=texture(128,128,(ctx,w,h)=>{
@@ -296,11 +295,27 @@ function buildEbox(T) {
     }
     ctx.fillStyle=radial;ctx.fillRect(0,0,w,h);
   });
+  function fasesRgb(geometry,fase){
+    // El canal rojo guarda la posición angular que lee el sombreador RGB.
+    const count=geometry.attributes.position.count;
+    const values=new Float32Array(count*3);
+    for(let i=0;i<count;i++)values[i*3]=fase(i);
+    geometry.setAttribute('color',new T.Float32BufferAttribute(values,3));
+    return geometry;
+  }
+  function ledCircular(g,r,radio,paso,angulo,z,m){
+    const geometry=new T.TorusGeometry(r,radio,9,32,paso);
+    const uv=geometry.attributes.uv;
+    const arco=fasesRgb(geometry,i=>(angulo+paso*uv.getX(i))/tau);
+    mesh(g,arco,m,0,0,z).rotation.z=angulo;
+  }
   function rotorTrail(rot,radius){
     const trail=material('Barrido óptico de las aspas',0xe0e3e6,.025,.53,
-      {map:bladeTrail,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,envMapIntensity:.42});
+      {map:bladeTrail,vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,envMapIntensity:.42});
     trail.userData.barridoAspas=true;
-    mesh(rot,new T.PlaneGeometry(2*radius,2*radius),trail,0,0,-.15);
+    trail.userData.espectroLed=true;
+    const segmentos=72,anillo=new T.RingGeometry(.31*radius,radius,segmentos,3);
+    mesh(rot,fasesRgb(anillo,i=>(i%(segmentos+1))/segmentos),trail,0,0,-.15);
     return trail;
   }
   // The mounting flanges are square. Between them the moulding follows the round air duct.
@@ -355,6 +370,9 @@ function buildEbox(T) {
     const f=group(g,x,y,z,face),r=size*.465,d=thickness/2;
     if(style==='g20a'&&face==='down')f.rotateZ(Math.PI/2);
     if(style==='gamma'){
+      const corona=material('GameMax Gamma · aro RGB',0x9a9fa5,.045,.34,{vertexColors:true,envMapIntensity:.45});
+      corona.userData.espectroLed=true;
+      litFans.push({f,mats:[corona],tipo:'gamma'});
       // Round intake lip and four independent clip ears, as seen on the reference fan.
       const profile=[[r+2.6,-d],[r+3.15,-d+.8],[r+3.15,d-1.15],[r+2.6,d],
         [r+.85,d],[r-.12,d-1.4],[r-.12,-d+1.3],[r+.5,-d],[r+2.6,-d]];
@@ -371,8 +389,7 @@ function buildEbox(T) {
           [anchor+1,side*4.0],[r+2,side*5.2]],-d+3.5,thickness-7,abs);
         polygon(ear,[[13,-4.5],[28,-3.3],[43,.2],[r+1,3.1],[r+1,6.5],
           [42,3.5],[28,.8],[13,1.2]],-d+2,1.65,dark);
-        const led=mesh(f,new T.TorusGeometry(r+1.5,1.06,10,32,Math.PI/2-.074),green,0,0,d-.43);
-        led.rotation.z=ear.rotation.z+.037;
+        ledCircular(f,r+1.5,1.06,Math.PI/2-.074,ear.rotation.z+.037,d-.43,corona);
       }
       cyl(f,0,0,-d+3,16.8,4.4,dark,'z',48);
     }else fanHousing(f,size,r,d,style,style==='g20a'?fanFrame:style==='acrilico'?floorAcrylic:abs);
@@ -388,7 +405,6 @@ function buildEbox(T) {
     if(style==='gamma'){
       const face=[[17.7,5.9],[17.7,7.6],[17.3,8.35],[15.7,8.7],[0,8.82]];
       mesh(rot,new T.LatheGeometry(face.map(([rad,z])=>new T.Vector2(rad,z)),72),abs).rotation.x=Math.PI/2;
-      litFans.push({f,mats:[green],tipo:'gamma'});
     }else if(style==='acrilico'){
       const cap=[[r*.31,5.5],[r*.305,6.2],[r*.28,6.72],[0,6.76]];
       mesh(rot,new T.LatheGeometry(cap.map(p=>new T.Vector2(...p)),64),floorAcrylic).rotation.x=Math.PI/2;
@@ -442,21 +458,23 @@ function buildEbox(T) {
           diffuser(side,track,.93,.1,segments[i+2]);
         }
       }
-      for(let i=0;i<4;i++){
-        const inner=mesh(rot,new T.TorusGeometry(r*.34,.64,9,32,Math.PI/2-.012),segments[i],0,0,7.18);
-        inner.rotation.z=i*Math.PI/2+.006;
-      }
+      const hubLed=material('G20A · aro central RGB',0x646970,.04,.32,{vertexColors:true,envMapIntensity:.46});
+      hubLed.userData.espectroLed=true;
+      segments.push(hubLed);
+      ledCircular(f,r*.34,.64,tau,0,8.48,hubLed);
     }
     // El ventilador de acrílico tiene LED puntuales visibles en sus esquinas.
     if(style==='acrilico'){
-      const m=material('Ventilador del piso · lentes LED',0xc5cbd0,.035,.27);
-      for(const sx of [-1,1])for(const sy of [-1,1]){
+      const leds=[];
+      for(const [sx,sy] of [[1,-1],[1,1],[-1,1],[-1,-1]]){
+        const m=material('Ventilador del piso · lente LED '+(leds.length+1),0xc5cbd0,.035,.27);
+        leds.push(m);
         const lamp=group(f,sx*47.4,sy*47.4,d-4.75);lamp.rotation.z=-sx*sy*Math.PI/4;
         box(lamp,0,0,0,6.8,3.6,3.85,floorAcrylic,1.45);
         cyl(lamp,0,0,.42,1.47,2.4,m,'x',22);
         box(lamp,-2.55,0,-.27,1.54,2.35,1.05,tin,.17);
       }
-      litFans.push({f,mats:[m,floorAcrylic,floorBlade],tipo:'rojo',aspas:floorBlade,barrido});
+      litFans.push({f,mats:[...leds,floorAcrylic,floorBlade],tipo:'acrilico',aspas:floorBlade,barrido});
     }
     return f;
   }
@@ -1247,7 +1265,7 @@ function buildEbox(T) {
   }
   cyl(board,ssdX-39.8,ssdY-9,-35.35,2.45,4.7,gold,'z',6);
   screw(board,ssdX-39.8,ssdY-9,-32.0,2.36);
-  const cooler=part('cooler','GameMax Gamma 500 Green · torre y cinco heatpipes');
+  const cooler=part('cooler','GameMax Gamma 500 RGB · torre y cinco heatpipes');
   cooler.position.set(33.5,-10.5,0);
   box(cooler,-62,211,-24.1,39,41,7,copper,1.8);
   for(let i=0;i<5;i++){
