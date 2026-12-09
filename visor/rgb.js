@@ -1,5 +1,5 @@
 // Modo RGB: atenúa el estudio, enciende los aros ARGB (cada uno recorre el arcoíris), los G20A en rojo
-// (una ola de brillo recorre sus tramos), el ventilador de acrílico rojo y la corona verde del GameMax.
+// (una ola de brillo recorre sus tramos), los LED del ventilador del piso y la corona verde del GameMax.
 // Derrama su color sobre las piezas cercanas con luces puntuales, hace girar los rotores y
 // suma un halo propio: una pasada a baja resolución con umbral, una cadena de mipmaps y una mezcla aditiva.
 // view.js lo crea con lo que devuelve buildEbox (rgb), le avisa en cada cuadro y le pide el halo al pintar.
@@ -19,7 +19,8 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     const aspas = aspasOriginales && parte ? (copias.get(aspasOriginales) || []).filter(c => parte.mats.includes(c)) : [];
     const luz = new T.PointLight(v.tipo === 'argb' ? 0xffffff : v.tipo === 'gamma' ? 0x62ff2e : 0xff2a1c, 0, 0, 2);
     luz.position.copy(v.centro).addScaledVector(v.normal, v.tipo === 'gamma' ? 32 : 72);
-    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: aspas.map(registro), luz, retardo: 0};
+    const fichasAspas = aspas.map(c => ({...registro(c), material: c, color: c.color.clone()}));
+    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, luz, retardo: 0};
   });
   // Encendido escalonado (lo usa el modo película): primero la corona del GameMax, luego un ventilador tras otro.
   [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma')).forEach((f, i) => { f.orden = i; });
@@ -40,7 +41,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
   // penumbra: oscuridad extra del estudio (0 = normal, 1 = negro) · brillo: multiplica los LED y su halo.
   // Los usa el modo película; fuera de ella quedan en 0 y 1.
   let penumbra = 0, brillo = 1;
-  const col = new T.Color();
+  const col = new T.Color(), tinteAspaG20a = new T.Color(0xf45c56);
   function aplicarEstudio() {
     const k = suave(mezcla);
     for (const {l, i} of luces) l.intensity = i * mezclar(1, .12, k) * (1 - penumbra);
@@ -63,9 +64,20 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
           for (const r of lista) r.base.emissive.copy(r.orig).lerp(col, k);
         });
         col.setRGB(.74,.021,.034).multiplyScalar((.55+.34*suma)*brillo);
-        for (const r of f.aspas) r.base.emissive.copy(r.orig).lerp(col, k);
+        for (const r of f.aspas) {
+          r.base.emissive.copy(r.orig).lerp(col, k);
+          r.material.color.copy(r.color).lerp(tinteAspaG20a,k*.77);
+        }
         f.luz.color.setRGB(1, .048, .049);
         f.luz.intensity = I_ARGB * .8 * k * brillo * (.6 + .4 * suma);
+      } else if (f.tipo === 'rojo') {
+        const intensidades = [3.0, .19, .33]; // LED de esquina, marco y aspas iluminadas
+        f.segmentos.forEach((lista, i) => {
+          col.setRGB(1, .029, .025).multiplyScalar(intensidades[i] * brillo);
+          for (const r of lista) r.base.emissive.copy(r.orig).lerp(col, k);
+        });
+        f.luz.color.setRGB(1, .09, .055);
+        f.luz.intensity = I_GAMMA * k * brillo;
       } else if (f.tipo === 'argb') {
         // Los cuatro tramos del aro van en un degradado corto que avanza; las aspas toman el tono del centro.
         const h0 = t * .06 + f.desfase;

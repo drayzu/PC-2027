@@ -56,7 +56,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     gpu: {lineas: ['GRÁFICA', 'RADEON RX 9070 GRE', 'GIGABYTE GAMING OC · 12 GB']},
     psu: {lineas: ['ENERGÍA', 'XILENCE PERFORMANCE X+', '750 W']},
     wd: {lineas: ['DISCOS', 'WD BLUE 1 TB · CRUCIAL BX500 960 GB', 'CRUCIAL MX100 256 GB'], grupo: ['wd', 'bx', 'mx']},
-    lado0: {lineas: ['FLUJO DE AIRE', '7 VENTILADORES', '6 XIGMATEK G20A ARGB · 1 ROJO INFERIOR'], grupo: VENT},
+    lado0: {lineas: ['FLUJO DE AIRE', '7 VENTILADORES', '6 XIGMATEK G20A ARGB · 1 DE ACRÍLICO'], grupo: VENT},
     glassSide: {lineas: ['CIERRE', 'CRISTAL TEMPLADO', 'PANEL DE ACERO · FILTRO ANTIPOLVO'], grupo: CIERRE}
   };
 

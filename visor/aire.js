@@ -31,7 +31,7 @@ function crearModoAire(T, {scene, parts, alCambio}) {
   const VENT = [
     {id: 'lado0', nombre: 'Lateral inferior', pared: [2, Z0], n: [0, 0, 1], cfm: 48},
     {id: 'lado1', nombre: 'Lateral superior', pared: [2, Z0], n: [0, 0, 1], cfm: 48},
-    {id: 'rojoInf', nombre: 'Rojo del sótano', pared: [1, Y0], n: [0, 1, 0], cfm: 42},
+    {id: 'rojoInf', nombre: 'Ventilador del piso', pared: [1, Y0], n: [0, 1, 0], cfm: 42},
     {id: 'techo0', nombre: 'Techo delantero', pared: [1, Y1], n: [0, -1, 0], cfm: 48},
     {id: 'techo1', nombre: 'Techo central', pared: [1, Y1], n: [0, -1, 0], cfm: 48},
     {id: 'techo2', nombre: 'Techo trasero', pared: [1, Y1], n: [0, -1, 0], cfm: 48},
@@ -47,7 +47,7 @@ function crearModoAire(T, {scene, parts, alCambio}) {
     {id: 'todoEntra', nombre: 'Casi todo mete', detalle: 'Todos meten aire; solo el trasero saca', modos: {...todos('entra'), trasero: 'sale'}},
     {id: 'lateralesSacan', nombre: 'Laterales sacan', detalle: 'El ventilador del piso mete aire. Los laterales, el techo y el trasero extraen.',
       modos: {...todos('sale'), rojoInf: 'entra'}},
-    {id: 'sinRojos', nombre: 'Ventilador del piso apagado', detalle: 'Montaje actual con el ventilador rojo apagado', modos: {...ACTUAL, rojoInf: 'apagado'}},
+    {id: 'sinRojos', nombre: 'Ventilador del piso apagado', detalle: 'Montaje actual con el ventilador inferior apagado', modos: {...ACTUAL, rojoInf: 'apagado'}},
     {id: 'techoDelantero', nombre: 'Techo delantero mete', detalle: 'Como está, pero el del techo junto al frente mete aire',
       modos: {...ACTUAL, techo0: 'entra'}},
     {id: 'soloTrasero', nombre: 'Solo el trasero', detalle: 'Todos apagados menos el trasero', modos: {...todos('apagado'), trasero: 'sale'}}
@@ -137,11 +137,11 @@ function crearModoAire(T, {scene, parts, alCambio}) {
     for (let c = 0; c < N; c++) if (cz(c) < -72 && cx(c) < 68) solido[c] = 1;
     // La rejilla de la cubierta es continua. Las perforaciones son menores que una celda.
     const {perforado, pasacables, ventilador: [pisoX, pisoZ], filtro: {lado, esquina}} = ALPHARD_BASE;
-    const aberturas = [perforado, ...pasacables];
+    const aberturas = [perforado, ...pasacables, ALPHARD_BASE.pasacableGpu];
     bloque(X0, 111.5, Z0, X1, 115, Z1, (x, y, z) =>
       !aberturas.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1));
     // Fuente, acostada en el sótano contra la trasera.
-    bloque(-204, 27, -75, -48, 110.6, 75);
+    bloque(-204, 27, -75, PSU_ALPHARD.trasera + PSU_ALPHARD.fondo, 110.6, 75);
     for (const p of parts) if (!EXCLUIR.has(p.key)) voxelizar(p.group);
     // Radeon: placa y backplate arriba (con la ventana trasera por donde sale aire), carcasa abajo con
     // los tres agujeros de los ventiladores, borde lateral y nariz. En medio, las aletas.
