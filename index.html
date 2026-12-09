@@ -946,6 +946,7 @@ const ALPHARD_BASE = {
   pasacableGpu: [-43, 67, 24, 88]
 };
 const PSU_ALPHARD = {trasera: -211.1, fondo: 150};
+const PIES_ALPHARD = {x: 176, z: 75};
 function buildEbox(T) {
   const root = new T.Group();
   root.name = 'PC-2027 · Xigmatek Alphard E-ATX';
@@ -982,10 +983,11 @@ function buildEbox(T) {
   const fanFrame = material('G20A · polímero negro mate',0x202125,.035,.55,{envMapIntensity:.51});
   const blackBlade = material('Rotor · polímero negro',0x373c41,.22,.31,{side:T.DoubleSide});
   const gammaBlade = material('GameMax · aspas ahumadas',0x303333,.055,.43,{side:T.DoubleSide});
-  const glass = new T.MeshPhysicalMaterial({color:0x617783,roughness:.16,clearcoat:.62,
-    clearcoatRoughness:.19,transparent:true,opacity:.123,depthWrite:false,envMapIntensity:.46});
+  const glass = new T.MeshPhysicalMaterial({color:0x65737e,roughness:.12,clearcoat:.83,
+    clearcoatRoughness:.13,transparent:true,opacity:.112,depthWrite:false,envMapIntensity:.74});
   glass.name = 'Vidrio templado ahumado · 4 mm';
-  const glassEdge = material('Canto pulido · gris humo',0x273134,.13,.25,{envMapIntensity:.39});
+  glass.userData.cristalTemplado=true;
+  const glassEdge = material('Canto pulido · gris humo',0x202a2e,.08,.19,{envMapIntensity:.58});
   const cavity = material('Hueco · negro profundo',0x07080a,0,.92);
   const knurl = material('Tornillo moleteado · negro satinado',0x18191c,.27,.6,{envMapIntensity:.41});
   const blackFastener = material('Tornillería de montaje · acero negro',0x1a1b1d,.24,.55,{envMapIntensity:.43});
@@ -1222,6 +1224,21 @@ function buildEbox(T) {
   }
   // Lit fans, for the viewer's RGB mode: the four diffuser segments of each ARGB ring and the GameMax crown.
   const litFans=[];
+  // Aproximación de la cobertura de las aspas durante una vuelta, suavizada cerca de la punta.
+  const bladeTrail=texture(128,128,(ctx,w,h)=>{
+    const radial=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+    for(const [r,a] of [[0,0],[.32,0],[.36,.3],[.49,.48],[.71,.58],[.89,.61],[.97,.54],[1,0]]){
+      radial.addColorStop(r,`rgba(255,255,255,${a})`);
+    }
+    ctx.fillStyle=radial;ctx.fillRect(0,0,w,h);
+  });
+  function rotorTrail(rot,radius){
+    const trail=material('Barrido óptico de las aspas',0xe0e3e6,.025,.53,
+      {map:bladeTrail,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,envMapIntensity:.42});
+    trail.userData.barridoAspas=true;
+    mesh(rot,new T.PlaneGeometry(2*radius,2*radius),trail,0,0,-.15);
+    return trail;
+  }
   // The mounting flanges are square. Between them the moulding follows the round air duct.
   function fanHousing(f,size,r,d,style,frame=abs){
     const holeAt=(x,y,radius,segments)=>Array.from({length:segments},(_,i)=>{
@@ -1301,6 +1318,8 @@ function buildEbox(T) {
     const speed=style==='gamma'?1.25:style==='argb'?1:style==='g20a'?.95:.9;
     rot.userData.giro=reverse?-speed:speed;
     blades(rot,r-1.75,style==='gamma'||style==='argb'||style==='g20a'?9:7,lit?'argb':style,phase,reverse);
+    const barrido=style==='g20a'||style==='acrilico'?rotorTrail(rot,r-1.75):null;
+    if(barrido)rot.userData.sopladorGabinete=true;
     cyl(rot,0,0,.1,r*.318,d*.95,abs,'z',48,r*.342);
     if(style==='gamma'){
       const face=[[17.7,5.9],[17.7,7.6],[17.3,8.35],[15.7,8.7],[0,8.82]];
@@ -1328,7 +1347,7 @@ function buildEbox(T) {
     }
     // Tiras estrechas del G20A, interrumpidas donde están los soportes de los tornillos.
     if(style==='g20a'){
-      const segments=[];litFans.push({f,mats:segments,tipo:'g20a',aspas:g20aFrost});
+      const segments=[];litFans.push({f,mats:segments,tipo:'g20a',aspas:g20aFrost,barrido});
       // Bisel recto entre tramos. El contorno del difusor conserva las esquinas del molde.
       function diffuser(parent,line,width,z,m){
         const normals=line.slice(1).map(([x,y],i)=>{
@@ -1373,7 +1392,7 @@ function buildEbox(T) {
         cyl(lamp,0,0,.42,1.47,2.4,m,'x',22);
         box(lamp,-2.55,0,-.27,1.54,2.35,1.05,tin,.17);
       }
-      litFans.push({f,mats:[m,floorAcrylic,floorBlade],tipo:'rojo'});
+      litFans.push({f,mats:[m,floorAcrylic,floorBlade],tipo:'rojo',aspas:floorBlade,barrido});
     }
     return f;
   }
@@ -1409,8 +1428,8 @@ function buildEbox(T) {
   const fold=material('Alphard · pliegues y rebordes',0x1c1e22,.11,.54,{envMapIntensity:.56});
   const deckFinish=material('Cubierta · pintura en polvo negra',0x17191c,.055,.84,
     {roughnessMap:powderNoise,bumpMap:powderNoise,bumpScale:.026,envMapIntensity:.46});
-  const ventFinish=material('Alphard · chapa punzonada negra',0x1d1f22,.12,.64,
-    {side:T.DoubleSide,envMapIntensity:.56});
+  const ventFinish=material('Alphard · chapa punzonada negra',0x191b1e,.10,.69,
+    {side:T.DoubleSide,envMapIntensity:.49});
   const filterFinish=material('Alphard · filtro magnético negro',0x1b1d20,.12,.64,
     {map:perforatedTex,alphaTest:.42,alphaToCoverage:true,side:T.DoubleSide,envMapIntensity:.43});
   const coverMat=material('Tapas de ranura · acero negro',0x15181c,.16,.60,{envMapIntensity:.52});
@@ -1429,7 +1448,7 @@ function buildEbox(T) {
   const pataGeo=new T.BufferGeometry();
   pataGeo.setAttribute('position',new T.Float32BufferAttribute(footVertices,3));
   pataGeo.setIndex(footFaces);pataGeo.computeVertexNormals();
-  for(const x of [-176,176])for(const z of [-75,75]){
+  for(const x of [-PIES_ALPHARD.x,PIES_ALPHARD.x])for(const z of [-PIES_ALPHARD.z,PIES_ALPHARD.z]){
     mesh(chassis,pataGeo,abs,x,0,z);
     box(chassis,x,22.2,z,43.6,1.55,48,fold,.55);
     box(chassis,x,1,z,28,2,32,rubber,.5);
@@ -2362,20 +2381,27 @@ function buildEbox(T) {
   for(const k of ['board','cpu','hyper1','hyper2','patriot','nvme','cooler','gpu'])pieces[k].position.add(V(HX,HY,HZ));
   const loom=part('loom','Cableado · alimentación, datos y ventiladores');
   const sleeve=material('Funda textil de alimentación',0x292b2c,.04,.72);
-  const weave=texture(96,96,(ctx,w,h)=>{
+  const weave=texture(128,128,(ctx,w,h)=>{
     const pixels=ctx.createImageData(w,h);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-      const a=tau*(x+2*y)/24,b=tau*(x-2*y)/24;
-      const value=165+Math.round(56*Math.max(Math.cos(a),Math.cos(b))**2);
+      const u=8*(x+.5)/w,v=8*(y+.5)/h;
+      const a=u+v,b=u-v;
+      const aOver=(Math.floor(a)+Math.floor(b))%2===0;
+      const top=aOver?a:b,below=aOver?b:a;
+      const strand=Math.max(0,Math.cos(tau*(top-.5)))**.74;
+      const under=Math.max(0,Math.cos(tau*(below-.5)))**1.4;
+      const fibers=.5+.5*Math.cos(tau*(v*5+u*2));
+      const value=132+Math.round(74*strand+31*under*(1-strand)+10*fibers*strand);
       const off=(x+w*y)*4;pixels.data.set([value,value,value,255],off);
     }
     ctx.putImageData(pixels,0,0);
   });
   weave.colorSpace=T.NoColorSpace;weave.wrapS=weave.wrapT=T.RepeatWrapping;
-  const braid=material('Malla trenzada · PCIe, ATX y EPS',0x232527,.025,.87,{roughnessMap:weave});
+  const braid=material('Malla trenzada · PCIe, ATX y EPS',0x212326,.025,.83,
+    {roughnessMap:weave,bumpMap:weave,bumpScale:.016,envMapIntensity:.41});
   function lead(points,r,steps){
     const wire=tube(loom,points,r,braid,steps,8);
-    const uv=wire.geometry.attributes.uv,scale=wire.geometry.parameters.path.getLength()/9;
+    const uv=wire.geometry.attributes.uv,scale=wire.geometry.parameters.path.getLength()/7.8;
     for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*scale);
   }
   // Puntos del hardware (modelado en coordenadas del EBOX) y de la fuente (modelada de pie), en el mundo.
@@ -2891,11 +2917,12 @@ function buildEbox(T) {
       geo.setIndex(b.indices);geo.computeBoundingSphere();geo.computeBoundingBox();const ob=mesh(node,geo,b.mat);
       ob.name=b.mat.name;ob.renderOrder=b.mat===glass?3:0;
       ob.castShadow=!glassPanel&&!b.mat.transparent;ob.receiveShadow=!b.mat.transparent;
+      if(b.mat.userData.barridoAspas)ob.visible=false;
     }
     for(const [r,m] of rotors){m.decompose(r.position,r.quaternion,r.scale);node.add(r);spinners.push(r);}
   }
   root.updateMatrixWorld(true);
-  const glow=litFans.map(({f,mats,tipo,aspas})=>({tipo,mats,aspas,centro:f.getWorldPosition(V(0,0,0)),normal:f.getWorldDirection(V(0,0,0))}));
+  const glow=litFans.map(({f,mats,tipo,aspas,barrido})=>({tipo,mats,aspas,barrido,centro:f.getWorldPosition(V(0,0,0)),normal:f.getWorldDirection(V(0,0,0))}));
   Object.values(pieces).forEach(consolidate);
   root.userData={modelo:'Xigmatek Alphard E-ATX',unidadDeDiseno:'mm',dimensionesNominales:'425 × 212 × 490 mm',detalle:'Reconstrucción visual de referencia. Jaula de discos, ventilador del piso y cableado aproximados.'};
   return {root,pieces,rgb:{ventiladores:glow,aspas:frost,rotores:spinners}};
@@ -2909,7 +2936,7 @@ function buildEbox(T) {
 function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo}) {
   const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 3.4;      // brillo de los LED: aro, aspas opalinas y corona verde
   const I_ARGB = 2.2e4, I_GAMMA = 1.5e4;                 // candelas en mm: lo que alcanza a la GPU y la RAM
-  const HALO = .6, GIRO = 8.5;                            // fuerza del halo · rad/s de un rotor de giro 1
+  const HALO = .6, GIRO = 8.5, GIRO_GABINETE = 50;       // halo y velocidades visuales de los rotores
   const mezclar = (a, b, k) => a + (b - a) * k, suave = k => k * k * (3 - 2 * k);
   const parteDe = m => parts.find(p => p.mats.includes(m));
   const afectadas = new Set();
@@ -2920,10 +2947,15 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     const parte = clones[0][0] && parteDe(clones[0][0]);
     const aspasOriginales = v.aspas || (v.tipo === 'argb' ? rgb.aspas : null);
     const aspas = aspasOriginales && parte ? (copias.get(aspasOriginales) || []).filter(c => parte.mats.includes(c)) : [];
+    let barrido = null;
+    if (v.barrido && parte) {
+      const mat = (copias.get(v.barrido) || []).find(c => parte.mats.includes(c));
+      parte.group.traverse(o => { if (o.isMesh && o.material === mat) barrido = {objeto: o, mat}; });
+    }
     const luz = new T.PointLight(v.tipo === 'argb' ? 0xffffff : v.tipo === 'gamma' ? 0x62ff2e : 0xff2a1c, 0, 0, 2);
     luz.position.copy(v.centro).addScaledVector(v.normal, v.tipo === 'gamma' ? 32 : 72);
     const fichasAspas = aspas.map(c => ({...registro(c), material: c, color: c.color.clone()}));
-    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, luz, retardo: 0};
+    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
   });
   // Encendido escalonado (lo usa el modo película): primero la corona del GameMax, luego un ventilador tras otro.
   [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma')).forEach((f, i) => { f.orden = i; });
@@ -2953,6 +2985,17 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     if (mezcla > 0) ponerLuces();
   }
   function ponerLuces() { if (!lucesPuestas) { lucesPuestas = true; for (const f of fans) scene.add(f.luz); } }
+  function dibujarBarrido(f, nivelLed) {
+    const {objeto, mat} = f.barrido;
+    const k = quieto.matches || objeto.material !== mat ? 0 : suave(Math.max(0, (nivelLed - .18) / .82));
+    const alfa = f.parte.alpha;
+    const aspas = f.aspas[0];
+    for (const r of f.aspas) r.material.opacity = r.base.opacity * alfa * (1 - .80 * k);
+    objeto.visible = alfa * k > .003;
+    mat.opacity = alfa * k;
+    mat.color.copy(aspas.material.color);
+    mat.emissive.copy(aspas.base.emissive);
+  }
   function colorear() {
     const kTodos = suave(mezcla);
     for (const f of fans) {
@@ -2996,22 +3039,26 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
         for (const lista of f.segmentos) for (const r of lista) r.base.emissive.copy(r.orig).multiplyScalar(mezclar(1, K_GAMMA * brillo, k));
         f.luz.intensity = I_GAMMA * k * brillo;
       }
+      if (f.barrido) dibujarBarrido(f, k);
     }
     for (const p of afectadas) aplicarBrillo(p);
   }
-  function paso(dt) {
+  function paso(dt, transcurrido) {
     const cambio = mezcla !== meta;
     if (cambio) {
-      mezcla = quieto.matches ? meta : meta > mezcla ? Math.min(meta, mezcla + dt / subida) : Math.max(meta, mezcla - dt / .6);
+      mezcla = quieto.matches ? meta : meta > mezcla ? Math.min(meta, mezcla + transcurrido / subida) : Math.max(meta, mezcla - transcurrido / .6);
       aplicarEstudio();
     }
     if (mezcla <= 0 && !cambio) return false;
-    if (escalon !== null) { escalon += dt; if (escalon > ultimoRetardo + rampa + .2) escalon = null; }
+    if (escalon !== null) { escalon += transcurrido; if (escalon > ultimoRetardo + rampa + .2) escalon = null; }
     const anima = mezcla > 0 && !quieto.matches;
     if (anima) {
-      t += dt;
-      const v = dt * GIRO * suave(mezcla);
-      for (const r of rgb.rotores) r.rotation.z -= v * r.userData.giro;
+      t += transcurrido;
+      const v = dt * suave(mezcla);
+      for (const r of rgb.rotores) {
+        const velocidad = r.userData.sopladorGabinete ? GIRO_GABINETE : GIRO;
+        r.rotation.z -= v * velocidad * r.userData.giro;
+      }
     }
     colorear();
     return anima || mezcla !== meta;
@@ -4495,15 +4542,18 @@ function mountViewer(T, app) {
   key.shadow.camera.updateProjectionMatrix(); key.shadow.normalBias = .50; key.shadow.bias = -.00018;
   direct(-400, 480, 200, 0xdce9ff, .98); direct(240, 380, -540, 0xe3edff, .85);
   direct(-700, 560, -280, 0xc9dcff, .55); // contraluz frío: separa la silueta del fondo oscuro
+  const shadeW = 660, shadeH = 400;
   const shadeCanvas = document.createElement('canvas'); shadeCanvas.width = 256; shadeCanvas.height = 256;
   const ctx = shadeCanvas.getContext('2d'), img = ctx.createImageData(256, 256);
   for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
-    const u = (x - 128) / 128, v = (y - 128) / 128;
-    const distance = Math.pow(Math.pow(Math.abs(u), 4) + Math.pow(Math.abs(v), 4), .25);
-    img.data[(y * 256 + x) * 4 + 3] = Math.round(120 * Math.exp(-Math.pow(distance / .76, 5)));
+    const u = Math.abs(((x + .5) / 256 - .5) * shadeW), v = Math.abs(((y + .5) / 256 - .5) * shadeH);
+    const ambiente = .38 * Math.exp(-((u / 230)**4 + (v / 127)**4));
+    const du = Math.max(0, Math.abs(u - PIES_ALPHARD.x) - 11), dv = Math.max(0, Math.abs(v - PIES_ALPHARD.z) - 13);
+    const contacto = .64 * Math.exp(-((du / 12)**2 + (dv / 11)**2));
+    img.data[(y * 256 + x) * 4 + 3] = Math.round(255 * (ambiente + contacto * (1 - ambiente)));
   }
   ctx.putImageData(img, 0, 0);
-  const shadow = new T.Mesh(new T.PlaneGeometry(660, 400), new T.MeshBasicMaterial({map: new T.CanvasTexture(shadeCanvas), transparent: true, depthWrite: false, toneMapped: false}));
+  const shadow = new T.Mesh(new T.PlaneGeometry(shadeW, shadeH), new T.MeshBasicMaterial({map: new T.CanvasTexture(shadeCanvas), transparent: true, depthWrite: false, toneMapped: false}));
   shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, -.3, 0); scene.add(shadow);
 
   // ── Piezas ─────────────────────────────────────────────────────────────────────────────────────
@@ -4520,13 +4570,23 @@ function mountViewer(T, app) {
       c.userData.base = {opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite,
         emissive: c.emissive ? c.emissive.clone().multiplyScalar(c.emissiveIntensity ?? 1) : null};
       if (c.emissive) { c.emissive.copy(c.userData.base.emissive); c.emissiveIntensity = 1; }
+      if (c.userData.cristalTemplado) {
+        // Respuesta angular suave del vidrio. Se conserva la transparencia al mirar de frente.
+        c.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+float anguloVidrio = 1.0 - clamp(abs(dot(normalize(vViewPosition), normal)),0.0,1.0);
+diffuseColor.a *= .82 + 3.3 * pow(anguloVidrio,4.0);
+#include <opaque_fragment>`);
+        };
+      }
       if (!copias.has(m)) copias.set(m, []); copias.get(m).push(c);
       mats.push(c); return c;
     };
     group.traverse(o => {
       if (!o.isMesh) return;
       o.material = Array.isArray(o.material) ? o.material.map(propio) : propio(o.material);
-      o.userData.pieza = k; pickables.push(o);
+      o.userData.pieza = k;
+      if (!o.material.userData?.barridoAspas) pickables.push(o);
     });
     const p = {key: k, name: group.name || k, group, box, alpha: 1, goal: 1, glow: 0, glowGoal: 0, glowColor: new T.Color(), mats};
     parts.push(p); byKey.set(k, p);
@@ -4700,7 +4760,10 @@ function mountViewer(T, app) {
   let raf = 0, ultimo = 0, arrastrando = false, primero = true;
   function despertar() { if (!raf) raf = requestAnimationFrame(tick); }
   function tick(now) {
-    raf = 0; const dt = ultimo ? Math.min(.05, (now - ultimo) / 1000) : 1 / 60; ultimo = now;
+    raf = 0;
+    const transcurrido = ultimo ? (now - ultimo) / 1000 : 1 / 60;
+    const dt = Math.min(.05, transcurrido);
+    ultimo = now;
     let activo = false;
     if (enPelicula()) { if (pelicula.paso(dt)) activo = true; }
     else if (vuelo) {
@@ -4745,7 +4808,7 @@ function mountViewer(T, app) {
     const base = chasis ? chasis.alpha : (aislado ? 0 : 1);
     shadow.material.opacity = base; shadow.visible = base > .003 && !rx;
     if (sombras) renderer.shadowMap.needsUpdate = true;
-    if (modoRgb && modoRgb.paso(dt)) activo = true;
+    if (modoRgb && modoRgb.paso(dt, Math.min(.75, transcurrido))) activo = true;
     if (modoAire && modoAire.paso(dt)) activo = true;
     for (const k in margen) {
       const d = margenMeta[k] - margen[k];

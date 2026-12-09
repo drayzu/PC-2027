@@ -10,6 +10,7 @@ const ALPHARD_BASE = {
   pasacableGpu: [-43, 67, 24, 88]
 };
 const PSU_ALPHARD = {trasera: -211.1, fondo: 150};
+const PIES_ALPHARD = {x: 176, z: 75};
 function buildEbox(T) {
   const root = new T.Group();
   root.name = 'PC-2027 · Xigmatek Alphard E-ATX';
@@ -46,10 +47,11 @@ function buildEbox(T) {
   const fanFrame = material('G20A · polímero negro mate',0x202125,.035,.55,{envMapIntensity:.51});
   const blackBlade = material('Rotor · polímero negro',0x373c41,.22,.31,{side:T.DoubleSide});
   const gammaBlade = material('GameMax · aspas ahumadas',0x303333,.055,.43,{side:T.DoubleSide});
-  const glass = new T.MeshPhysicalMaterial({color:0x617783,roughness:.16,clearcoat:.62,
-    clearcoatRoughness:.19,transparent:true,opacity:.123,depthWrite:false,envMapIntensity:.46});
+  const glass = new T.MeshPhysicalMaterial({color:0x65737e,roughness:.12,clearcoat:.83,
+    clearcoatRoughness:.13,transparent:true,opacity:.112,depthWrite:false,envMapIntensity:.74});
   glass.name = 'Vidrio templado ahumado · 4 mm';
-  const glassEdge = material('Canto pulido · gris humo',0x273134,.13,.25,{envMapIntensity:.39});
+  glass.userData.cristalTemplado=true;
+  const glassEdge = material('Canto pulido · gris humo',0x202a2e,.08,.19,{envMapIntensity:.58});
   const cavity = material('Hueco · negro profundo',0x07080a,0,.92);
   const knurl = material('Tornillo moleteado · negro satinado',0x18191c,.27,.6,{envMapIntensity:.41});
   const blackFastener = material('Tornillería de montaje · acero negro',0x1a1b1d,.24,.55,{envMapIntensity:.43});
@@ -286,6 +288,21 @@ function buildEbox(T) {
   }
   // Lit fans, for the viewer's RGB mode: the four diffuser segments of each ARGB ring and the GameMax crown.
   const litFans=[];
+  // Aproximación de la cobertura de las aspas durante una vuelta, suavizada cerca de la punta.
+  const bladeTrail=texture(128,128,(ctx,w,h)=>{
+    const radial=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+    for(const [r,a] of [[0,0],[.32,0],[.36,.3],[.49,.48],[.71,.58],[.89,.61],[.97,.54],[1,0]]){
+      radial.addColorStop(r,`rgba(255,255,255,${a})`);
+    }
+    ctx.fillStyle=radial;ctx.fillRect(0,0,w,h);
+  });
+  function rotorTrail(rot,radius){
+    const trail=material('Barrido óptico de las aspas',0xe0e3e6,.025,.53,
+      {map:bladeTrail,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,envMapIntensity:.42});
+    trail.userData.barridoAspas=true;
+    mesh(rot,new T.PlaneGeometry(2*radius,2*radius),trail,0,0,-.15);
+    return trail;
+  }
   // The mounting flanges are square. Between them the moulding follows the round air duct.
   function fanHousing(f,size,r,d,style,frame=abs){
     const holeAt=(x,y,radius,segments)=>Array.from({length:segments},(_,i)=>{
@@ -365,6 +382,8 @@ function buildEbox(T) {
     const speed=style==='gamma'?1.25:style==='argb'?1:style==='g20a'?.95:.9;
     rot.userData.giro=reverse?-speed:speed;
     blades(rot,r-1.75,style==='gamma'||style==='argb'||style==='g20a'?9:7,lit?'argb':style,phase,reverse);
+    const barrido=style==='g20a'||style==='acrilico'?rotorTrail(rot,r-1.75):null;
+    if(barrido)rot.userData.sopladorGabinete=true;
     cyl(rot,0,0,.1,r*.318,d*.95,abs,'z',48,r*.342);
     if(style==='gamma'){
       const face=[[17.7,5.9],[17.7,7.6],[17.3,8.35],[15.7,8.7],[0,8.82]];
@@ -392,7 +411,7 @@ function buildEbox(T) {
     }
     // Tiras estrechas del G20A, interrumpidas donde están los soportes de los tornillos.
     if(style==='g20a'){
-      const segments=[];litFans.push({f,mats:segments,tipo:'g20a',aspas:g20aFrost});
+      const segments=[];litFans.push({f,mats:segments,tipo:'g20a',aspas:g20aFrost,barrido});
       // Bisel recto entre tramos. El contorno del difusor conserva las esquinas del molde.
       function diffuser(parent,line,width,z,m){
         const normals=line.slice(1).map(([x,y],i)=>{
@@ -437,7 +456,7 @@ function buildEbox(T) {
         cyl(lamp,0,0,.42,1.47,2.4,m,'x',22);
         box(lamp,-2.55,0,-.27,1.54,2.35,1.05,tin,.17);
       }
-      litFans.push({f,mats:[m,floorAcrylic,floorBlade],tipo:'rojo'});
+      litFans.push({f,mats:[m,floorAcrylic,floorBlade],tipo:'rojo',aspas:floorBlade,barrido});
     }
     return f;
   }
@@ -473,8 +492,8 @@ function buildEbox(T) {
   const fold=material('Alphard · pliegues y rebordes',0x1c1e22,.11,.54,{envMapIntensity:.56});
   const deckFinish=material('Cubierta · pintura en polvo negra',0x17191c,.055,.84,
     {roughnessMap:powderNoise,bumpMap:powderNoise,bumpScale:.026,envMapIntensity:.46});
-  const ventFinish=material('Alphard · chapa punzonada negra',0x1d1f22,.12,.64,
-    {side:T.DoubleSide,envMapIntensity:.56});
+  const ventFinish=material('Alphard · chapa punzonada negra',0x191b1e,.10,.69,
+    {side:T.DoubleSide,envMapIntensity:.49});
   const filterFinish=material('Alphard · filtro magnético negro',0x1b1d20,.12,.64,
     {map:perforatedTex,alphaTest:.42,alphaToCoverage:true,side:T.DoubleSide,envMapIntensity:.43});
   const coverMat=material('Tapas de ranura · acero negro',0x15181c,.16,.60,{envMapIntensity:.52});
@@ -493,7 +512,7 @@ function buildEbox(T) {
   const pataGeo=new T.BufferGeometry();
   pataGeo.setAttribute('position',new T.Float32BufferAttribute(footVertices,3));
   pataGeo.setIndex(footFaces);pataGeo.computeVertexNormals();
-  for(const x of [-176,176])for(const z of [-75,75]){
+  for(const x of [-PIES_ALPHARD.x,PIES_ALPHARD.x])for(const z of [-PIES_ALPHARD.z,PIES_ALPHARD.z]){
     mesh(chassis,pataGeo,abs,x,0,z);
     box(chassis,x,22.2,z,43.6,1.55,48,fold,.55);
     box(chassis,x,1,z,28,2,32,rubber,.5);
@@ -1426,20 +1445,27 @@ function buildEbox(T) {
   for(const k of ['board','cpu','hyper1','hyper2','patriot','nvme','cooler','gpu'])pieces[k].position.add(V(HX,HY,HZ));
   const loom=part('loom','Cableado · alimentación, datos y ventiladores');
   const sleeve=material('Funda textil de alimentación',0x292b2c,.04,.72);
-  const weave=texture(96,96,(ctx,w,h)=>{
+  const weave=texture(128,128,(ctx,w,h)=>{
     const pixels=ctx.createImageData(w,h);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-      const a=tau*(x+2*y)/24,b=tau*(x-2*y)/24;
-      const value=165+Math.round(56*Math.max(Math.cos(a),Math.cos(b))**2);
+      const u=8*(x+.5)/w,v=8*(y+.5)/h;
+      const a=u+v,b=u-v;
+      const aOver=(Math.floor(a)+Math.floor(b))%2===0;
+      const top=aOver?a:b,below=aOver?b:a;
+      const strand=Math.max(0,Math.cos(tau*(top-.5)))**.74;
+      const under=Math.max(0,Math.cos(tau*(below-.5)))**1.4;
+      const fibers=.5+.5*Math.cos(tau*(v*5+u*2));
+      const value=132+Math.round(74*strand+31*under*(1-strand)+10*fibers*strand);
       const off=(x+w*y)*4;pixels.data.set([value,value,value,255],off);
     }
     ctx.putImageData(pixels,0,0);
   });
   weave.colorSpace=T.NoColorSpace;weave.wrapS=weave.wrapT=T.RepeatWrapping;
-  const braid=material('Malla trenzada · PCIe, ATX y EPS',0x232527,.025,.87,{roughnessMap:weave});
+  const braid=material('Malla trenzada · PCIe, ATX y EPS',0x212326,.025,.83,
+    {roughnessMap:weave,bumpMap:weave,bumpScale:.016,envMapIntensity:.41});
   function lead(points,r,steps){
     const wire=tube(loom,points,r,braid,steps,8);
-    const uv=wire.geometry.attributes.uv,scale=wire.geometry.parameters.path.getLength()/9;
+    const uv=wire.geometry.attributes.uv,scale=wire.geometry.parameters.path.getLength()/7.8;
     for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*scale);
   }
   // Puntos del hardware (modelado en coordenadas del EBOX) y de la fuente (modelada de pie), en el mundo.
@@ -1955,11 +1981,12 @@ function buildEbox(T) {
       geo.setIndex(b.indices);geo.computeBoundingSphere();geo.computeBoundingBox();const ob=mesh(node,geo,b.mat);
       ob.name=b.mat.name;ob.renderOrder=b.mat===glass?3:0;
       ob.castShadow=!glassPanel&&!b.mat.transparent;ob.receiveShadow=!b.mat.transparent;
+      if(b.mat.userData.barridoAspas)ob.visible=false;
     }
     for(const [r,m] of rotors){m.decompose(r.position,r.quaternion,r.scale);node.add(r);spinners.push(r);}
   }
   root.updateMatrixWorld(true);
-  const glow=litFans.map(({f,mats,tipo,aspas})=>({tipo,mats,aspas,centro:f.getWorldPosition(V(0,0,0)),normal:f.getWorldDirection(V(0,0,0))}));
+  const glow=litFans.map(({f,mats,tipo,aspas,barrido})=>({tipo,mats,aspas,barrido,centro:f.getWorldPosition(V(0,0,0)),normal:f.getWorldDirection(V(0,0,0))}));
   Object.values(pieces).forEach(consolidate);
   root.userData={modelo:'Xigmatek Alphard E-ATX',unidadDeDiseno:'mm',dimensionesNominales:'425 × 212 × 490 mm',detalle:'Reconstrucción visual de referencia. Jaula de discos, ventilador del piso y cableado aproximados.'};
   return {root,pieces,rgb:{ventiladores:glow,aspas:frost,rotores:spinners}};

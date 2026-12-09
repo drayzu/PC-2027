@@ -6,7 +6,7 @@
 function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo}) {
   const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 3.4;      // brillo de los LED: aro, aspas opalinas y corona verde
   const I_ARGB = 2.2e4, I_GAMMA = 1.5e4;                 // candelas en mm: lo que alcanza a la GPU y la RAM
-  const HALO = .6, GIRO = 8.5;                            // fuerza del halo · rad/s de un rotor de giro 1
+  const HALO = .6, GIRO = 8.5, GIRO_GABINETE = 50;       // halo y velocidades visuales de los rotores
   const mezclar = (a, b, k) => a + (b - a) * k, suave = k => k * k * (3 - 2 * k);
   const parteDe = m => parts.find(p => p.mats.includes(m));
   const afectadas = new Set();
@@ -17,10 +17,15 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     const parte = clones[0][0] && parteDe(clones[0][0]);
     const aspasOriginales = v.aspas || (v.tipo === 'argb' ? rgb.aspas : null);
     const aspas = aspasOriginales && parte ? (copias.get(aspasOriginales) || []).filter(c => parte.mats.includes(c)) : [];
+    let barrido = null;
+    if (v.barrido && parte) {
+      const mat = (copias.get(v.barrido) || []).find(c => parte.mats.includes(c));
+      parte.group.traverse(o => { if (o.isMesh && o.material === mat) barrido = {objeto: o, mat}; });
+    }
     const luz = new T.PointLight(v.tipo === 'argb' ? 0xffffff : v.tipo === 'gamma' ? 0x62ff2e : 0xff2a1c, 0, 0, 2);
     luz.position.copy(v.centro).addScaledVector(v.normal, v.tipo === 'gamma' ? 32 : 72);
     const fichasAspas = aspas.map(c => ({...registro(c), material: c, color: c.color.clone()}));
-    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, luz, retardo: 0};
+    return {tipo: v.tipo, desfase: i * .29, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
   });
   // Encendido escalonado (lo usa el modo película): primero la corona del GameMax, luego un ventilador tras otro.
   [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma')).forEach((f, i) => { f.orden = i; });
@@ -50,6 +55,17 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     if (mezcla > 0) ponerLuces();
   }
   function ponerLuces() { if (!lucesPuestas) { lucesPuestas = true; for (const f of fans) scene.add(f.luz); } }
+  function dibujarBarrido(f, nivelLed) {
+    const {objeto, mat} = f.barrido;
+    const k = quieto.matches || objeto.material !== mat ? 0 : suave(Math.max(0, (nivelLed - .18) / .82));
+    const alfa = f.parte.alpha;
+    const aspas = f.aspas[0];
+    for (const r of f.aspas) r.material.opacity = r.base.opacity * alfa * (1 - .80 * k);
+    objeto.visible = alfa * k > .003;
+    mat.opacity = alfa * k;
+    mat.color.copy(aspas.material.color);
+    mat.emissive.copy(aspas.base.emissive);
+  }
   function colorear() {
     const kTodos = suave(mezcla);
     for (const f of fans) {
@@ -93,22 +109,26 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
         for (const lista of f.segmentos) for (const r of lista) r.base.emissive.copy(r.orig).multiplyScalar(mezclar(1, K_GAMMA * brillo, k));
         f.luz.intensity = I_GAMMA * k * brillo;
       }
+      if (f.barrido) dibujarBarrido(f, k);
     }
     for (const p of afectadas) aplicarBrillo(p);
   }
-  function paso(dt) {
+  function paso(dt, transcurrido) {
     const cambio = mezcla !== meta;
     if (cambio) {
-      mezcla = quieto.matches ? meta : meta > mezcla ? Math.min(meta, mezcla + dt / subida) : Math.max(meta, mezcla - dt / .6);
+      mezcla = quieto.matches ? meta : meta > mezcla ? Math.min(meta, mezcla + transcurrido / subida) : Math.max(meta, mezcla - transcurrido / .6);
       aplicarEstudio();
     }
     if (mezcla <= 0 && !cambio) return false;
-    if (escalon !== null) { escalon += dt; if (escalon > ultimoRetardo + rampa + .2) escalon = null; }
+    if (escalon !== null) { escalon += transcurrido; if (escalon > ultimoRetardo + rampa + .2) escalon = null; }
     const anima = mezcla > 0 && !quieto.matches;
     if (anima) {
-      t += dt;
-      const v = dt * GIRO * suave(mezcla);
-      for (const r of rgb.rotores) r.rotation.z -= v * r.userData.giro;
+      t += transcurrido;
+      const v = dt * suave(mezcla);
+      for (const r of rgb.rotores) {
+        const velocidad = r.userData.sopladorGabinete ? GIRO_GABINETE : GIRO;
+        r.rotation.z -= v * velocidad * r.userData.giro;
+      }
     }
     colorear();
     return anima || mezcla !== meta;

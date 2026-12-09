@@ -42,15 +42,18 @@ function mountViewer(T, app) {
   key.shadow.camera.updateProjectionMatrix(); key.shadow.normalBias = .50; key.shadow.bias = -.00018;
   direct(-400, 480, 200, 0xdce9ff, .98); direct(240, 380, -540, 0xe3edff, .85);
   direct(-700, 560, -280, 0xc9dcff, .55); // contraluz frío: separa la silueta del fondo oscuro
+  const shadeW = 660, shadeH = 400;
   const shadeCanvas = document.createElement('canvas'); shadeCanvas.width = 256; shadeCanvas.height = 256;
   const ctx = shadeCanvas.getContext('2d'), img = ctx.createImageData(256, 256);
   for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
-    const u = (x - 128) / 128, v = (y - 128) / 128;
-    const distance = Math.pow(Math.pow(Math.abs(u), 4) + Math.pow(Math.abs(v), 4), .25);
-    img.data[(y * 256 + x) * 4 + 3] = Math.round(120 * Math.exp(-Math.pow(distance / .76, 5)));
+    const u = Math.abs(((x + .5) / 256 - .5) * shadeW), v = Math.abs(((y + .5) / 256 - .5) * shadeH);
+    const ambiente = .38 * Math.exp(-((u / 230)**4 + (v / 127)**4));
+    const du = Math.max(0, Math.abs(u - PIES_ALPHARD.x) - 11), dv = Math.max(0, Math.abs(v - PIES_ALPHARD.z) - 13);
+    const contacto = .64 * Math.exp(-((du / 12)**2 + (dv / 11)**2));
+    img.data[(y * 256 + x) * 4 + 3] = Math.round(255 * (ambiente + contacto * (1 - ambiente)));
   }
   ctx.putImageData(img, 0, 0);
-  const shadow = new T.Mesh(new T.PlaneGeometry(660, 400), new T.MeshBasicMaterial({map: new T.CanvasTexture(shadeCanvas), transparent: true, depthWrite: false, toneMapped: false}));
+  const shadow = new T.Mesh(new T.PlaneGeometry(shadeW, shadeH), new T.MeshBasicMaterial({map: new T.CanvasTexture(shadeCanvas), transparent: true, depthWrite: false, toneMapped: false}));
   shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, -.3, 0); scene.add(shadow);
 
   // ── Piezas ─────────────────────────────────────────────────────────────────────────────────────
@@ -67,13 +70,23 @@ function mountViewer(T, app) {
       c.userData.base = {opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite,
         emissive: c.emissive ? c.emissive.clone().multiplyScalar(c.emissiveIntensity ?? 1) : null};
       if (c.emissive) { c.emissive.copy(c.userData.base.emissive); c.emissiveIntensity = 1; }
+      if (c.userData.cristalTemplado) {
+        // Respuesta angular suave del vidrio. Se conserva la transparencia al mirar de frente.
+        c.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+float anguloVidrio = 1.0 - clamp(abs(dot(normalize(vViewPosition), normal)),0.0,1.0);
+diffuseColor.a *= .82 + 3.3 * pow(anguloVidrio,4.0);
+#include <opaque_fragment>`);
+        };
+      }
       if (!copias.has(m)) copias.set(m, []); copias.get(m).push(c);
       mats.push(c); return c;
     };
     group.traverse(o => {
       if (!o.isMesh) return;
       o.material = Array.isArray(o.material) ? o.material.map(propio) : propio(o.material);
-      o.userData.pieza = k; pickables.push(o);
+      o.userData.pieza = k;
+      if (!o.material.userData?.barridoAspas) pickables.push(o);
     });
     const p = {key: k, name: group.name || k, group, box, alpha: 1, goal: 1, glow: 0, glowGoal: 0, glowColor: new T.Color(), mats};
     parts.push(p); byKey.set(k, p);
@@ -247,7 +260,10 @@ function mountViewer(T, app) {
   let raf = 0, ultimo = 0, arrastrando = false, primero = true;
   function despertar() { if (!raf) raf = requestAnimationFrame(tick); }
   function tick(now) {
-    raf = 0; const dt = ultimo ? Math.min(.05, (now - ultimo) / 1000) : 1 / 60; ultimo = now;
+    raf = 0;
+    const transcurrido = ultimo ? (now - ultimo) / 1000 : 1 / 60;
+    const dt = Math.min(.05, transcurrido);
+    ultimo = now;
     let activo = false;
     if (enPelicula()) { if (pelicula.paso(dt)) activo = true; }
     else if (vuelo) {
@@ -292,7 +308,7 @@ function mountViewer(T, app) {
     const base = chasis ? chasis.alpha : (aislado ? 0 : 1);
     shadow.material.opacity = base; shadow.visible = base > .003 && !rx;
     if (sombras) renderer.shadowMap.needsUpdate = true;
-    if (modoRgb && modoRgb.paso(dt)) activo = true;
+    if (modoRgb && modoRgb.paso(dt, Math.min(.75, transcurrido))) activo = true;
     if (modoAire && modoAire.paso(dt)) activo = true;
     for (const k in margen) {
       const d = margenMeta[k] - margen[k];
