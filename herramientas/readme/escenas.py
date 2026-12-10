@@ -30,7 +30,7 @@ ESCENAS = [
     ('despiece', '01', 'DESPIECE', ['Cada pieza sale por donde', 'saldría al desarmarlo.']),
     ('gpu', '02', 'RX 9070 GRE', ['Gigabyte Gaming OC, 12 GB,', 'horizontal en la PCIe x16.']),
     ('aire', '03', 'FLUJO DE AIRE', ['El aire del gabinete en celdas', 'de 7 mm, con su temperatura.']),
-    ('contrapicado', '04', 'ARGB', ['Siete Xigmatek G20A y la corona', 'del GameMax, en fase.']),
+    ('contrapicado', '04', 'ARGB', ['Seis G20A, dos de acrílico y la', 'corona del GameMax, en fase.']),
 ]
 CALIDAD = {'aire': 34, 'gpu': 42}        # las partículas del aire pesan mucho en AVIF
 GANANCIA = {'despiece': 1.35, 'gpu': 1.3}   # las escenas con luz de estudio quedan oscuras sobre negro

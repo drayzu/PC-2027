@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/contrapicado-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/contrapicado-dark.webp"><source type="image/avif" srcset="media/contrapicado-light.avif"><img src="media/contrapicado-light.webp" width="100%" alt="04 · ARGB. Siete Xigmatek G20A y la corona del GameMax, en fase."></picture>
+  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/contrapicado-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/contrapicado-dark.webp"><source type="image/avif" srcset="media/contrapicado-light.avif"><img src="media/contrapicado-light.webp" width="100%" alt="04 · ARGB. Seis Xigmatek G20A, dos ventiladores de acrílico y la corona del GameMax, en fase."></picture>
 </p>
 
 <br>

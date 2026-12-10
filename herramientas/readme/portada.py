@@ -15,7 +15,7 @@ W, H = 1840, 920
 FPS, T = 30, 12.0
 N = int(FPS * T)
 IGN = 4.9                                   # encendido (fijo en la captura)
-LED = [0, .55, .95, 1.25, 1.5, 1.7, 1.88, 2.04]
+LED = [0, .55, .95, 1.25, 1.5, 1.7, 1.88, 2.04, 2.18]   # el GameMax y los ocho ventiladores
 SCAN1 = (.7, 2.5)                           # negro -> radiografía
 SCAN2 = (3.4, 4.8)                          # radiografía -> equipo real
 OSCURO = (10.6, 11.9)                       # todo vuelve al negro
@@ -157,7 +157,7 @@ def capa(t, i):
             txt, col = f'SCAN  {pct:03d}%', (95, 227, 192)
         else:
             n = sum(1 for l in LED if t - IGN >= l)
-            txt, col = ('ONLINE' if n == 8 else f'BOOT  {n}/8'), (236, 240, 239)
+            txt, col = ('ONLINE' if n == len(LED) else f'BOOT  {n}/{len(LED)}'), (236, 240, 239)
         a = visible(t, SCAN1[0], dur=.3)
         espaciado(d, (x0 + 6, 340), txt, F_MONO, col + (int(230 * a),), 6)
         # un trazo fino que crece con el escaneo

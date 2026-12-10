@@ -11,7 +11,7 @@ const cam = i => {
 const fijar = (i, kz = 1) => { const c = cam(i); return `__viewer.fijarCamara({a: ${c.a}, b: ${c.b}, z: ${c.z * kz}});`; };
 // Momento del encendido (s) y orden de los ventiladores.
 export const IGNICION = 4.9;
-const TIEMPOS = [0, .55, .95, 1.25, 1.5, 1.7, 1.88, 2.04];
+const TIEMPOS = [0, .55, .95, 1.25, 1.5, 1.7, 1.88, 2.04, 2.18];  // el GameMax y los ocho ventiladores
 
 const pasada = (nombre, prep, extra = () => '', kz = 1) => ({
   nombre, n: PROBAR ? Math.ceil(N / PROBAR) : N, calentar: 40,
