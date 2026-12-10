@@ -27,12 +27,13 @@ F_NUM = fuente(MONO, 19, 450)
 F_LIN = fuente(MONO, 21, 400)
 
 ESCENAS = [
-    ('contrapicado', '01', 'ARGB', ['Siete Xigmatek G20A y la corona', 'del GameMax, en fase.']),
-    ('disipador', '02', 'GAMMA 500', ['Cinco heatpipes de cobre', 'sobre el Ryzen 5 5600X.']),
-    ('sinchasis', '03', 'SIN CHASIS', ['Solo el hardware, cada pieza', 'en su posición exacta.']),
-    ('aire', '04', 'FLUJO DE AIRE', ['El aire del gabinete en celdas', 'de 7 mm, con su temperatura.']),
+    ('despiece', '01', 'DESPIECE', ['Cada pieza sale por donde', 'saldría al desarmarlo.']),
+    ('gpu', '02', 'RX 9070 GRE', ['Gigabyte Gaming OC, 12 GB,', 'horizontal en la PCIe x16.']),
+    ('aire', '03', 'FLUJO DE AIRE', ['El aire del gabinete en celdas', 'de 7 mm, con su temperatura.']),
+    ('contrapicado', '04', 'ARGB', ['Siete Xigmatek G20A y la corona', 'del GameMax, en fase.']),
 ]
-CALIDAD = {'aire': 34}          # las partículas del aire pesan mucho en AVIF
+CALIDAD = {'aire': 34, 'gpu': 42}        # las partículas del aire pesan mucho en AVIF
+GANANCIA = {'despiece': 1.35, 'gpu': 1.3}   # las escenas con luz de estudio quedan oscuras sobre negro
 PAGINA = {'dark': (13, 17, 23), 'light': (255, 255, 255)}
 
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -72,7 +73,7 @@ TARJETA = tarjeta()
 
 def leer(nombre, i):
     a = np.asarray(Image.open(os.path.join(FR, nombre, f'{i:04d}.jpg')).convert('RGB'), np.float32)
-    return np.clip((a - 4) / 251, 0, 1) * BORDE
+    return np.clip((a - 4) / 251 * GANANCIA.get(nombre, 1), 0, 1) * BORDE
 
 
 def secuencia(n):

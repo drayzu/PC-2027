@@ -15,17 +15,20 @@ const escena = (nombre, seg, prep, cam, extra = () => '') => ({
   ms: 1000 / FPS * M
 });
 
+// En el orden del README.
 export const escenas = [
-  // Contrapicado: la toma de producto, baja, con el RGB encendido.
-  escena('contrapicado', 8, `__viewer.irA('contrapicado', 0);` + RGB,
-    k => fijar(.50 + .26 * Math.sin(2 * Math.PI * k), -.28 + .05 * Math.cos(2 * Math.PI * k), 1.1)),
+  // Despiece: con luz de estudio, cerrado; se abre, flota mientras la cámara gira y se vuelve a cerrar.
+  // Todo en la vista explosión (__explotar abre y cierra sin cambiar el encuadre).
+  escena('despiece', 8, `__viewer.irA('explosion', 0); __explotar(0);`,
+    k => fijar(.80 + .22 * Math.sin(2 * Math.PI * k), .24 + .06 * Math.cos(2 * Math.PI * k), 1.16),
+    i => i === 24 ? `__explotar(1);` : i === 150 ? `__explotar(0);` : ''),
+  // La Radeon sola, desde abajo, con el logotipo encendido.
+  escena('gpu', 8, `__viewer.irA('gpu', 0);` + RGB + `__rgb.penumbra = -6;`,  // penumbra negativa: el estudio no se apaga tanto
+    k => fijar(.28 + .30 * Math.sin(2 * Math.PI * k), -.74 + .08 * Math.cos(2 * Math.PI * k), 1.0)),
   // Flujo de aire con el panel abierto.
   escena('aire', 8, `__viewer.irA('open', 0);` + tecla('w'),
     k => fijar(.50 + .18 * Math.sin(2 * Math.PI * k), .10 + .04 * Math.cos(2 * Math.PI * k), 1.05)),
-  // Sin chasis: el hardware solo, una vuelta entera.
-  escena('sinchasis', 8, `__viewer.irA('sinchasis', 0);` + RGB,
-    k => fijar(.62 + .45 * Math.sin(2 * Math.PI * k), .16 + .07 * Math.cos(2 * Math.PI * k), 1.12)),
-  // El disipador de cerca, encendido.
-  escena('disipador', 8, `__viewer.irA('cooler', 0);` + RGB,
-    k => fijar(1.06 + .35 * Math.sin(2 * Math.PI * k), .25 + .08 * Math.cos(2 * Math.PI * k), .95))
+  // Contrapicado: la toma de producto, baja, con el RGB encendido. Cierra el README.
+  escena('contrapicado', 8, `__viewer.irA('contrapicado', 0);` + RGB,
+    k => fijar(.50 + .26 * Math.sin(2 * Math.PI * k), -.28 + .05 * Math.cos(2 * Math.PI * k), 1.1))
 ];

@@ -9,19 +9,19 @@
 <br>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/contrapicado-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/contrapicado-dark.webp"><source type="image/avif" srcset="media/contrapicado-light.avif"><img src="media/contrapicado-light.webp" width="100%" alt="01 · ARGB. Siete Xigmatek G20A y la corona del GameMax, en fase."></picture>
+  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/despiece-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/despiece-dark.webp"><source type="image/avif" srcset="media/despiece-light.avif"><img src="media/despiece-light.webp" width="100%" alt="01 · Despiece. Cada pieza sale por donde saldría al desarmarlo."></picture>
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/disipador-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/disipador-dark.webp"><source type="image/avif" srcset="media/disipador-light.avif"><img src="media/disipador-light.webp" width="100%" alt="02 · Gamma 500. Cinco heatpipes de cobre sobre el Ryzen 5 5600X."></picture>
+  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/gpu-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/gpu-dark.webp"><source type="image/avif" srcset="media/gpu-light.avif"><img src="media/gpu-light.webp" width="100%" alt="02 · RX 9070 GRE. Gigabyte Gaming OC, 12 GB, horizontal en la PCIe x16."></picture>
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/sinchasis-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/sinchasis-dark.webp"><source type="image/avif" srcset="media/sinchasis-light.avif"><img src="media/sinchasis-light.webp" width="100%" alt="03 · Sin chasis. Solo el hardware, cada pieza en su posición exacta."></picture>
+  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/aire-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/aire-dark.webp"><source type="image/avif" srcset="media/aire-light.avif"><img src="media/aire-light.webp" width="100%" alt="03 · Flujo de aire. El aire del gabinete en celdas de 7 mm, con su temperatura."></picture>
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/aire-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/aire-dark.webp"><source type="image/avif" srcset="media/aire-light.avif"><img src="media/aire-light.webp" width="100%" alt="04 · Flujo de aire. El aire del gabinete en celdas de 7 mm, con su temperatura."></picture>
+  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/contrapicado-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/contrapicado-dark.webp"><source type="image/avif" srcset="media/contrapicado-light.avif"><img src="media/contrapicado-light.webp" width="100%" alt="04 · ARGB. Siete Xigmatek G20A y la corona del GameMax, en fase."></picture>
 </p>
 
 <br>
@@ -57,7 +57,7 @@ El cálculo corre en Web Workers. La comparación de configuraciones se reparte 
 
 ### Animaciones de este README
 
-Salen del mismo visor. `herramientas/readme/captura.mjs` abre `index.html` en Edge sin ventana, con un reloj virtual, y guarda el canvas cuadro a cuadro: la portada en dos pasadas con la misma órbita (radiografía y encendido RGB) y cada escena por separado. `portada.py` y `escenas.py` las mezclan sobre el fondo de GitHub de cada tema, les ponen el texto y las codifican en AVIF y WebP. `boton.mjs` arma el botón del visor.
+Salen del mismo visor. `herramientas/readme/captura.mjs` abre `index.html` en Edge sin ventana, con un reloj virtual, y guarda el canvas cuadro a cuadro: la portada en dos pasadas con la misma órbita (radiografía y encendido RGB) y cada escena por separado. `portada.py` y `escenas.py` las mezclan sobre el fondo de GitHub de cada tema, les ponen el texto y las codifican en AVIF y WebP. `boton.mjs` arma el botón del visor. Con la variable `VISOR` se captura otro HTML del visor en vez de `index.html`.
 
 ```
 cd herramientas/readme

@@ -21,8 +21,12 @@ const html = src.replace("mountUI(mountViewer(THREE, document.getElementById('ho
 if (html === src) throw new Error('no encontré el arranque del visor');
 const html2 = html.replace('window.__aire = modoAire;', 'window.__aire = modoAire; window.__rgb = modoRgb;');
 if (html2 === html) throw new Error('no encontré __aire');
+// La explosión sin cambiar de vista: así el encuadre no salta al abrir y cerrar el equipo.
+const html3 = html2.replace('let explosion = 0, explosionMeta = 0, explosionE = 0;',
+  'let explosion = 0, explosionMeta = 0, explosionE = 0; window.__explotar = v => { explosionMeta = v; despertar(); };');
+if (html3 === html2) throw new Error('no encontré la explosión');
 const pagina = join(tmpdir(), 'pc2027-visor-captura.html');
-writeFileSync(pagina, html2);
+writeFileSync(pagina, html3);
 
 const RELOJ = `(() => {
   let ahora = 1000; const cola = []; let id = 0;
