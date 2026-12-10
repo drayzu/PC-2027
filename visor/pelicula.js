@@ -42,7 +42,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     sale: k => 1 - Math.pow(1 - k, 2.6),
     lineal: k => k
   };
-  const VENT = ['lado0', 'lado1', 'trasero', 'rojoInf', 'techo0', 'techo1', 'techo2'];
+  const VENT = ['lado0', 'lado1', 'trasero', 'rojoInf', 'cubierta', 'techo0', 'techo1', 'techo2'];
   const CIERRE = ['glassSide', 'glassFront', 'service', 'dustTop'];
 
   // Lo que se descifra en pantalla cuando aparece cada pieza. `grupo`: qué encierra la mira.
@@ -56,7 +56,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     gpu: {lineas: ['GRÁFICA', 'RADEON RX 9070 GRE', 'GIGABYTE GAMING OC · 12 GB']},
     psu: {lineas: ['ENERGÍA', 'XILENCE PERFORMANCE X+', '750 W']},
     wd: {lineas: ['DISCOS', 'WD BLUE 1 TB · CRUCIAL BX500 960 GB', 'CRUCIAL MX100 256 GB'], grupo: ['wd', 'bx', 'mx']},
-    lado0: {lineas: ['FLUJO DE AIRE', '7 VENTILADORES', '6 XIGMATEK G20A ARGB · 1 DE ACRÍLICO'], grupo: VENT},
+    lado0: {lineas: ['FLUJO DE AIRE', '8 VENTILADORES', '6 XIGMATEK G20A ARGB · 2 DE ACRÍLICO'], grupo: VENT},
     glassSide: {lineas: ['CIERRE', 'CRISTAL TEMPLADO', 'PANEL DE ACERO · FILTRO ANTIPOLVO'], grupo: CIERRE}
   };
 
@@ -70,7 +70,7 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     {keys: ['gpu', 'psu', 'wd', 'bx', 'mx'], ver: ['chassis'], de: [-.2, -.1, .98], a: [.3, .02, 1.06], llega: [0, 2, 4, 4.5, 5],
       desde: {gpu: LADO, psu: ATRAS, wd: ATRAS, bx: ATRAS, mx: ATRAS}},
     {keys: [...VENT, 'loom', 'cablesTraseros', ...CIERRE], ver: ['chassis'], de: [.78, .2, .88], a: [1.12, .3, .98],
-      llega: [0, .5, 1, 1.5, 2.5, 3, 3.5, 4, 4, 6, 6.5, 7, 7.5], desde: ARRIBA}
+      llega: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4, 6, 6.5, 7, 7.5], desde: ARRIBA}
   ];
   // ── Acto II · Fragmentos ─────────────────────────────────────────────────────────────────────────
   // Planos cercanos a oscuras; una franja de luz (foco estrecho) se desliza por `barrido` sobre el punto `t`.

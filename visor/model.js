@@ -1074,8 +1074,8 @@ function buildEbox(T) {
     for(const z of [-30.86,30.86])mountScrew(chassis,bxMount[0]+x,bxRailY+1.25,bxMount[2]+z,'up',2.6,1.42,2.15);
     for(const z of [-43,59])mountScrew(chassis,bxMount[0]+x,bxRailY,bxMount[2]+z,'down',2.6,1.42,2.35);
   }
-  // Tres ventiladores de techo, dos laterales y uno trasero de fábrica. El adicional toma aire
-  // por el piso del sótano y lo empuja hacia la rejilla de la cubierta.
+  // Tres ventiladores de techo, dos laterales y uno trasero de fábrica. Los dos adicionales toman aire
+  // por el piso del sótano y lo empujan a través de la rejilla de la cubierta.
   roofFanCenters.forEach((x,i)=>fan(part('techo'+i,'Ventilador Xigmatek G20A Reverse · techo '+(i+1)),x,465.8,roofFanZ,120,25,'down','g20a',i*.37,true));
   [232,354].forEach((y,i)=>fan(part('lado'+i,'Ventilador Xigmatek G20A Reverse · lateral '+(i?'superior':'inferior')),141,y,-62.5,120,25,'z','g20a',.2+i*.3,true));
   fan(part('trasero','Ventilador Xigmatek G20A · trasero'),-197.7,360,35,120,25,'front','g20a',.5);
@@ -1085,6 +1085,9 @@ function buildEbox(T) {
     mountScrew(chassis,intakeX+x,21.98,intakeZ+z,'down',5.4,1.84,2.8);
   const floorLead=[intakeX-fanCorner,30.65,intakeZ-fanCorner-3.4];
   box(floorFan,...floorLead,4.0,3.6,5.1,rubber,.63);
+  // Otro igual sobre la cubierta, en los agujeros del puesto trasero, encima de la fuente: sopla hacia
+  // arriba, contra la parte de abajo de la Radeon.
+  fan(part('cubierta','Ventilador de acrílico · sobre la cubierta, encima de la fuente'),-110,126.9,intakeZ,120,25,'up','acrilico',.9);
   const board=part('board','ASUS PRIME B550M-A AC · micro-ATX');
   board.position.y=9;
   box(board,-33,163,-38.8,244,244,1.6,pcb,.65);
@@ -2103,7 +2106,7 @@ function buildEbox(T) {
   box(loom,wdPowerX,wdPlugY,wdPlugZ-4.05,19.5,9.5,2.2,abs,.5);
   // ── Fan hub ────────────────────────────────────────────────────────────────────────────────────
   // Hub PWM + ARGB alimentado por SATA, pegado detrás de la bandeja. Toma PWM de CHA_FAN2 y ARGB de
-  // ADD_GEN2 y los reparte a los siete ventiladores del gabinete.
+  // ADD_GEN2 y los reparte a los ocho ventiladores del gabinete.
   const hubBody=material('Hub PWM/ARGB · ABS negro',0x1b1d20,.1,.42);
   const housing=material('Conector de ventilador · nylon negro',0x131417,.05,.5);
   const HUB=[20,200,-88];
@@ -2165,6 +2168,11 @@ function buildEbox(T) {
   sheet(deckClip,rrect(-3.5,-2.9,3.5,3.25,1.08),[rrect(-2.35,-1.8,2.35,1.8,.85)],-.9,1.8,housing);
   box(loom,96,99.45,-81,6.2,1.24,12.7,fold,.33);
   box(loom,96,105.8,-75,6.2,13.1,1.24,fold,.38);
+  // El de la cubierta usa el puerto libre: desde la esquina trasera del marco cruza la bandeja por el
+  // pasacables de abajo a la izquierda, corre por detrás bajo el hub y sube por su carril.
+  const deckPort=6;
+  fanPair([[-158,121,-44],[-150,126,-60],[-136,140,-72],[-130,146,-80],[-124,152,-92],[-100,174,-100],
+    [-40,177,-101],[40,181,-101],[laneX(deckPort),laneY(deckPort)-30,-101],[laneX(deckPort),laneY(deckPort)-8,-101]],deckPort,true);
   // Board-side plugs. Header positions are in EBOX board coordinates (the board sat 9 mm higher there).
   const onBoard=y=>y+9;
   function boardPlug(x,y,count,rows){box(loom,x+HX,onBoard(y)+HY,-32+HZ,count*2.54+.7,rows===2?5.7:3.5,6.8,housing,.35);}

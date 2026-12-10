@@ -337,7 +337,7 @@ function mountUI(viewer) {
     const ul = q('.aire-vents', panelAire);
     for (const v of viewer.aire.ventiladores) {
       const li = document.createElement('li'); li.dataset.id = v.id;
-      li.innerHTML = '<span class="aire-nombre"></span><span class="aire-dt"></span><button type="button" class="aire-modo"></button>';
+      li.innerHTML = '<span class="aire-nombre"></span><span class="aire-cfm"></span><span class="aire-dt"></span><button type="button" class="aire-modo"></button>';
       q('.aire-nombre', li).textContent = v.nombre; ul.append(li);
     }
     const tabla = q('.aire-tabla', panelAire);
@@ -370,19 +370,26 @@ function mountUI(viewer) {
       q('strong', el).textContent = p ? grados(p.t) : '…';
       if (p) el.dataset.nivel = nivel(p.t, p.limite); else delete el.dataset.nivel;
       q('.aire-pieza-sub', el).textContent = p ? 'le llega aire a +' + grados(p.tin, 1) + ' · ' + cfm(p.cfm) + ' por sus aletas' : 'calculando…';
+      const fan = q('.aire-pieza-fan', el);
+      fan.textContent = !p ? '' : (p.ventilador < .02 ? 'Ventilador detenido' : 'Ventilador al ' + Math.round(p.ventilador * 100) + ' %')
+        + (p.limitada ? ' · baja a ' + Math.round(p.potencia) + ' W' : '');
+      fan.toggleAttribute('data-limita', !!(p && p.limitada));
     }
     for (const v of d.ventiladores) {
       const li = q('li[data-id="' + v.id + '"]', panelAire); if (!li) continue;
       li.dataset.modo = v.modo;
       const b = q('.aire-modo', li); b.textContent = MODOS[v.modo];
       b.setAttribute('aria-label', v.nombre + ': ' + MODOS[v.modo].toLowerCase() + '. Cambiar');
+      // Caudal real del ventilador (con la presión del interior y su filtro); un apagado deja pasar aire.
+      const c = v.cfm == null || Math.abs(v.cfm) < 1 ? '' : v.modo === 'apagado' ? (v.cfm > 0 ? 'entran ' : 'salen ') + cfm(Math.abs(v.cfm)) : cfm(Math.abs(v.cfm));
+      q('.aire-cfm', li).textContent = c;
       q('.aire-dt', li).textContent = v.dT == null ? '' : '+' + grados(v.dT, 1);
     }
-    const r = d.rendijas;
+    const r = d.rendijas, pa = d.presion == null ? '' : ' · ' + (d.presion > 0 ? '+' : '−') + Math.abs(d.presion).toFixed(1).replace('.', ',') + ' Pa';
     dato('entra').textContent = d.entra == null ? '…' : cfm(d.entra);
     dato('sale').textContent = d.sale == null ? '…' : cfm(d.sale);
-    dato('presion').textContent = r == null ? '…' : Math.abs(r) < 4 ? 'Equilibrada'
-      : r > 0 ? 'Positiva · ' + cfm(r) + ' salen por rendijas' : 'Negativa · ' + cfm(-r) + ' entran por rendijas';
+    dato('presion').textContent = r == null ? '…' : Math.abs(r) < 4 ? 'Equilibrada' + pa
+      : r > 0 ? 'Positiva' + pa + ' · ' + cfm(r) + ' salen por rendijas' : 'Negativa' + pa + ' · ' + cfm(-r) + ' entran por rendijas';
     dato('presion').dataset.signo = r == null || Math.abs(r) < 4 ? '0' : r > 0 ? '+' : '-';
     // Comparación de configuraciones
     const cmp = d.comparacion, boton = q('[data-accion=comparar]', panelAire), tabla = q('.aire-tabla', panelAire);

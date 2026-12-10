@@ -1,8 +1,8 @@
-// Modo RGB: atenúa el estudio y anima un arcoíris en el GameMax y los siete ventiladores del gabinete.
+// Modo RGB: atenúa el estudio y anima un arcoíris en el GameMax y los ocho ventiladores del gabinete.
 // Derrama su color sobre las piezas cercanas con luces puntuales, hace girar los rotores y
 // suma un halo propio: una pasada a baja resolución con umbral, una cadena de mipmaps y una mezcla aditiva.
 // view.js lo crea con lo que devuelve buildEbox (rgb), le avisa en cada cuadro y le pide el halo al pintar.
-function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo}) {
+function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo, giraOtro = () => false}) {
   const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 2.35;     // brillo del marco, las aspas opalinas y el aro GameMax
   const I_ARGB = 2.2e4, I_GAMMA = 1.5e4;                 // candelas en mm: lo que alcanza a la GPU y la RAM
   const HALO = .6, GIRO = 8.5, GIRO_GABINETE = 50;       // halo y velocidades visuales de los rotores
@@ -142,7 +142,7 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     if (anima) {
       t += transcurrido;
       const v = dt * suave(mezcla);
-      for (const r of rgb.rotores) {
+      if (!giraOtro()) for (const r of rgb.rotores) { // con el flujo de aire, las aspas siguen su simulación
         const velocidad = r.userData.sopladorGabinete ? GIRO_GABINETE : GIRO;
         r.rotation.z -= v * velocidad * r.userData.giro;
       }
