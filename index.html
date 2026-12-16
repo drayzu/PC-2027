@@ -257,6 +257,10 @@ kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 
 .aire-cfg.mejor .aire-cfg-nombre::after{content:"mejor";margin-left:6px;padding:2px 7px;border-radius:999px;background:rgba(138,238,85,.14);color:#8aee55;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
 .aire-cfg-detalle{font-size:12px;line-height:1.3;color:var(--texto-3)}
 .aire-cfg-t{flex:none;width:42px;text-align:right;font:600 12.5px/1 var(--sans);font-variant-numeric:tabular-nums}
+.aire-corte{margin:0 2px 16px}
+.aire-corte-pos{padding:10px 4px 0}
+.aire-corte-pos input{display:block;width:100%;height:20px;margin:0;accent-color:var(--acento);cursor:ew-resize}
+.aire-corte-pos p{display:flex;justify-content:space-between;gap:8px;margin:4px 0 0;font:500 11.5px/1.3 var(--mono);color:var(--texto-3);font-variant-numeric:tabular-nums}
 .aire-grupo{justify-content:space-between;padding:0 6px 8px}
 .aire-grupo span{font:500 12px/1 var(--sans);letter-spacing:.01em;text-transform:none}
 .aire-vents{list-style:none;margin:0 0 14px;padding:0}
@@ -824,6 +828,19 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
     <div class="aire-piezas">
       <div class="aire-pieza" data-pieza="cpu"><span class="aire-pieza-nombre">Ryzen 5 5600X</span><strong>…</strong><span class="aire-pieza-sub"></span><span class="aire-pieza-fan"></span></div>
       <div class="aire-pieza" data-pieza="gpu"><span class="aire-pieza-nombre">Radeon RX 9070 GRE</span><strong>…</strong><span class="aire-pieza-sub"></span><span class="aire-pieza-fan"></span></div>
+    </div>
+    <p class="grupo-titulo aire-grupo">Corte de temperatura</p>
+    <div class="aire-corte">
+      <div class="aire-carga" role="group" aria-label="Corte de temperatura">
+        <button type="button" data-corte="" aria-pressed="true">No</button>
+        <button type="button" data-corte="lado" aria-pressed="false">Lado</button>
+        <button type="button" data-corte="frente" aria-pressed="false">Frente</button>
+        <button type="button" data-corte="planta" aria-pressed="false">Planta</button>
+      </div>
+      <div class="aire-corte-pos" hidden>
+        <input type="range" min="0" max="1" step="0.005" value="0.5" aria-label="Posición del corte">
+        <p><span data-dato="corte-mm"></span><span data-dato="corte-media"></span></p>
+      </div>
     </div>
     <p class="grupo-titulo aire-grupo">Ventiladores <span>toca para cambiar</span></p>
     <ul class="aire-vents"></ul>
@@ -4258,7 +4275,8 @@ function crearSonido(guion) {
 //    los que lo sacan lo aspiran. Los ventiladores del disipador y de la Radeon empujan el aire a través
 //    de sus aletas, que solo lo dejan pasar en su plano y lo frenan.
 // 3. Calor. Sobre el flujo promedio se resuelve el transporte de temperatura (advección con mezcla
-//    turbulenta): las aletas del GameMax y de la Radeon le entregan al aire los watts de su pieza.
+//    turbulenta): las aletas del GameMax y de la Radeon, cada una a una sola temperatura, le entregan al
+//    aire los watts de su pieza, más donde el aire llega más fresco.
 // 4. Piezas. La temperatura del CPU y de la GPU sale del aire que les llega, más su potencia por la
 //    resistencia térmica del disipador, que mejora con el aire que cruza sus aletas. Sus ventiladores
 //    siguen una curva como la de la placa o la del driver: aceleran cuando la pieza se calienta. Si aun
@@ -4272,7 +4290,7 @@ function crearModoAire(T, {scene, parts, alCambio, rotores = [], quieto = null})
   const SX = 1, SY = NX, SZ = NX * NY, PASO = [SX, SY, SZ];
   const X1 = X0 + NX * H, Y1 = Y0 + NY * H, Z1 = Z0 + NZ * H;
   const CFM = 4.719e-4;        // m³/s
-  const LENTO = .1;            // cámara lenta: 1 s en pantalla son 0,1 s reales
+  const LENTO = 1 / 15;        // cámara lenta: 1 s en pantalla son 1/15 s reales (el panel dice ×15, en ui.js)
   const ESCALA_T = 8;          // °C sobre el ambiente que alcanzan el rojo
   const NP = 2400, TR = 12;    // partículas · puntos de cada estela
 
@@ -4562,7 +4580,7 @@ function crearModoAire(T, {scene, parts, alCambio, rotores = [], quieto = null})
     }
     fuentes = Int32Array.from(lista); acumulado = new Float32Array(lista.length);
     let t = 0; lista.forEach((c, i) => { t += S[c]; acumulado[i] = t; });
-    Tcampo = Tn; conCampo = true;
+    Tcampo = Tn; conCampo = true; corte.sucio = true;
   }
   function deVista(m) {
     if (m.id !== vista.id) return;
@@ -4678,7 +4696,7 @@ function crearModoAire(T, {scene, parts, alCambio, rotores = [], quieto = null})
     out[0] = a[1] + (b[1] - a[1]) * f; out[1] = a[2] + (b[2] - a[2]) * f; out[2] = a[3] + (b[3] - a[3]) * f;
   }
   function guardarEstela(dt) {
-    reloj += dt; if (reloj < 1 / 30) return;
+    reloj += dt * LENTO; if (reloj < 1 / 300) return; // cada punto, 1/300 s reales: el largo no depende de LENTO
     reloj = 0; cab = (cab + 1) % TR;
     for (let p = 0; p < NP; p++) HIST.set(P.subarray(p * 3, p * 3 + 3), (p * TR + cab) * 3);
   }
@@ -4702,6 +4720,65 @@ function crearModoAire(T, {scene, parts, alCambio, rotores = [], quieto = null})
     }
     gLin.attributes.position.needsUpdate = gLin.attributes.color.needsUpdate = true;
     gPto.attributes.position.needsUpdate = gPto.attributes.color.needsUpdate = true;
+  }
+
+  // ── Corte de temperatura: un plano que atraviesa el gabinete, con los colores de la escala ────
+  // eje: 0 de frente (x) · 1 en planta (y) · 2 de lado (z) · null, sin corte. pos: 0–1 desde «desde»
+  // (la pared de referencia), una por eje. Donde hay una pieza el plano queda transparente.
+  const ORIG = [X0, Y0, Z0], DIM = [NX, NY, NZ], PX = 4; // PX: puntos de la textura por celda
+  const CORTES = {
+    lado: {eje: 2, u: 0, v: 1, desde: 'del vidrio', alReves: true, pos: .5},
+    frente: {eje: 0, u: 2, v: 1, desde: 'del frente', alReves: true, pos: .5},
+    planta: {eje: 1, u: 0, v: 2, desde: 'del piso', alReves: false, pos: .5}
+  };
+  const corte = {cual: null, sucio: false, media: null};
+  const matCorte = new T.MeshBasicMaterial({transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, toneMapped: false});
+  const plano = new T.Mesh(new T.BufferGeometry(), matCorte);
+  plano.name = 'Corte de temperatura'; plano.renderOrder = 4; plano.frustumCulled = false; plano.visible = false;
+  plano.raycast = () => {}; // no estorba al elegir piezas
+  grupo.add(plano);
+  function armarPlano(k) {
+    const {u, v} = CORTES[k], nu = DIM[u] * PX, nv = DIM[v] * PX, p = new Float32Array(12);
+    [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([a, b], i) => { p[i * 3 + u] = ORIG[u] + a * DIM[u] * H; p[i * 3 + v] = ORIG[v] + b * DIM[v] * H; });
+    plano.geometry.dispose(); plano.geometry = new T.BufferGeometry();
+    plano.geometry.setAttribute('position', new T.BufferAttribute(p, 3));
+    plano.geometry.setAttribute('uv', new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
+    plano.geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    if (matCorte.map) matCorte.map.dispose();
+    const t = matCorte.map = new T.DataTexture(new Uint8Array(nu * nv * 4), nu, nv, T.RGBAFormat);
+    t.magFilter = t.minFilter = T.LinearFilter; matCorte.needsUpdate = true;
+  }
+  function pintarCorte() {
+    corte.sucio = false;
+    const {eje, u, v, alReves, pos} = CORTES[corte.cual], t = matCorte.map, d = t.image.data, nu = DIM[u] * PX, nv = DIM[v] * PX;
+    const g = (alReves ? 1 - pos : pos) * DIM[eje]; // en celdas, desde el origen de la rejilla
+    plano.position.set(0, 0, 0).setComponent(eje, ORIG[eje] + g * H);
+    const tope = (q, n) => Math.min(n - 1.001, Math.max(0, q - .5));
+    const ge = tope(g, DIM[eje]), e0 = ge | 0, fe = ge - e0, Pe = PASO[eje], Pu = PASO[u], Pv = PASO[v];
+    let suma = 0, cuenta = 0; // media del aire en el plano; lo que está entre las aletas no cuenta
+    for (let b = 0, o = 0; b < nv; b++) {
+      const gv = tope((b + .5) / PX, DIM[v]), v0 = gv | 0, fv = gv - v0;
+      for (let a = 0; a < nu; a++, o += 4) {
+        const gu = tope((a + .5) / PX, DIM[u]), u0 = gu | 0, fu = gu - u0, c = e0 * Pe + v0 * Pv + u0 * Pu;
+        let s = 0, w = 0;
+        for (let q = 0; q < 8; q++) {
+          const n = c + (q & 1 ? Pu : 0) + (q & 2 ? Pv : 0) + (q & 4 ? Pe : 0);
+          if (solido[n]) continue;
+          const p = (q & 1 ? fu : 1 - fu) * (q & 2 ? fv : 1 - fv) * (q & 4 ? fe : 1 - fe);
+          s += p * Tcampo[n]; w += p;
+        }
+        const dT = w > 0 ? s / w : 0, k = Math.min(1, Math.max(0, (w - .3) / .4));
+        const cerca = c + (fu > .5 ? Pu : 0) + (fv > .5 ? Pv : 0) + (fe > .5 ? Pe : 0);
+        if (!solido[cerca] && !zona[cerca]) { suma += Tcampo[cerca]; cuenta++; }
+        tono(dT, col);
+        d[o] = col[0] * 255; d[o + 1] = col[1] * 255; d[o + 2] = col[2] * 255; d[o + 3] = k * 255 * (.4 + .6 * Math.min(1, Math.max(0, dT / 4))); // el aire fresco, más transparente
+      }
+    }
+    corte.media = cuenta ? suma / cuenta : null; t.needsUpdate = true;
+  }
+  function estadoCorte() {
+    const k = CORTES[corte.cual];
+    return k ? {cual: corte.cual, pos: k.pos, mm: Math.round(k.pos * DIM[k.eje] * H), desde: k.desde, media: corte.media} : {cual: null};
   }
 
   // ── Comparación de configuraciones (en otros motores, en segundo plano) ───────────────────────
@@ -4772,6 +4849,7 @@ function crearModoAire(T, {scene, parts, alCambio, rotores = [], quieto = null})
         filas: comparacion.filas.map(f => ({...f, piezas: f.res ? piezasDe(f.res) : null,
           actual: igual(CONFIGS.find(c => c.id === f.id).modos, vista.modos)}))
       },
+      corte: estadoCorte(),
       tiraje: r ? r.tiraje : null,
       tuya: !CONFIGS.some(c => igual(c.modos, vista.modos))
     };
@@ -4813,12 +4891,23 @@ function crearModoAire(T, {scene, parts, alCambio, rotores = [], quieto = null})
       ambiente = n; pararComparacion(); reconfigurar();
     },
     get ambiente() { return ambiente; },
+    // cual: 'lado', 'frente', 'planta' o null (sin corte) · pos: 0–1 desde su pared de referencia.
+    setCorte(cual, pos) {
+      const k = CORTES[cual];
+      if (k && pos != null) k.pos = Math.min(1, Math.max(0, +pos || 0));
+      if (k && corte.cual !== cual) armarPlano(cual);
+      corte.cual = k ? cual : null; corte.media = null;
+      if (k && conCampo) pintarCorte();
+      avisar();
+    },
     comparar,
     // Devuelve true mientras haya algo que animar.
     paso(dt) {
       if (!activo && !mezcla) return false;
       mezcla = activo ? Math.min(1, mezcla + dt / .5) : Math.max(0, mezcla - dt / .35);
-      matLin.opacity = matPto.opacity = mezcla;
+      // Con el corte a la vista, las líneas se atenúan para que se lea el color del plano.
+      matLin.opacity = matPto.opacity = mezcla * (corte.cual ? .35 : 1);
+      plano.visible = !!corte.cual && conCampo; matCorte.opacity = mezcla * .8;
       girar(dt);
       if (!mezcla) { grupo.visible = false; return false; }
       // Sin worker, el cálculo se reparte entre cuadros: primero el campo que se ve, luego la comparación.
@@ -4827,6 +4916,7 @@ function crearModoAire(T, {scene, parts, alCambio, rotores = [], quieto = null})
         const dts = dt * LENTO;
         avanzar(dts / 2); avanzar(dts / 2); guardarEstela(dt);
       }
+      if (corte.cual && corte.sucio) pintarCorte();
       pintar();
       avisoT += dt; if (avisoT > .4) { avisoT = 0; avisar(); }
       return true;
@@ -5050,13 +5140,23 @@ function motorAire(G) {
   // Gauss-Seidel simétrico del transporte de temperatura (aguas arriba + mezcla turbulenta) sobre el
   // flujo promedio M. El aire que entra por ventiladores o rendijas llega a la temperatura ambiente (0).
   function barrer(n) {
-    const [fx, fy, fz] = M, D = C.MEZCLA, q = [0, 0, 0];
-    for (const k of ['cpu', 'gpu']) { const z = C.PIEZAS[k].zona; q[z] = nZona[z] ? aCeldas(st.P[k] / C.RHOCP) / nZona[z] : 0; }
+    // El metal reparte el calor: las aletas de una pieza comparten temperatura y cada celda le saca calor
+    // según cuánto más fresco esté su aire, h·(Taleta − T). Taleta es la que hace que entre todas saquen
+    // la potencia de la pieza. Así una celda sin salida de aire llega a lo más a la temperatura del metal.
+    const [fx, fy, fz] = M, D = C.MEZCLA, h = [0, 0, 0], sobra = [0, 0, 0], q = [0, 0, 0], suma = [0, 0, 0];
+    for (const k of ['cpu', 'gpu']) {
+      const {zona: z, r1} = C.PIEZAS[k]; if (!nZona[z]) continue;
+      h[z] = aCeldas(1 / (r1 * C.RHOCP)) / nZona[z]; // r1: resistencia entre las aletas y el aire (°C/W)
+      sobra[z] = st.P[k] * r1;                        // cuánto pasa el metal a la media de su aire (°C)
+    }
     for (let it = 0; it < n; it++) for (let dir = 0; dir < 2; dir++) {
+      suma[1] = suma[2] = 0;
+      for (let c = 0; c < N; c++) if (zona[c]) suma[zona[c]] += T[c];
+      for (let z = 1; z < 3; z++) q[z] = nZona[z] ? h[z] * (suma[z] / nZona[z] + sobra[z]) : 0;
       for (let m = 0; m < N; m++) {
         const c = dir ? N - 1 - m : m, f = caras[c];
         if (!f) continue;
-        let num = q[zona[c]], den = S[c] < 0 ? -S[c] : 0, t;
+        let num = q[zona[c]], den = h[zona[c]] + (S[c] < 0 ? -S[c] : 0), t;
         if (f & 1) { t = fx[c]; if (t > 0) den += t; else num -= t * T[c + 1]; den += D; num += D * T[c + 1]; }
         if (f & 2) { t = fx[c - 1]; if (t < 0) den -= t; else num += t * T[c - 1]; den += D; num += D * T[c - 1]; }
         if (f & 4) { t = fy[c]; if (t > 0) den += t; else num -= t * T[c + SY]; den += D; num += D * T[c + SY]; }
@@ -5711,6 +5811,7 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
       usarConfiguracion(id) { modoAire.usarConfiguracion(id); despertar(); },
       setCarga(c) { modoAire.setCarga(c); despertar(); },
       setAmbiente(t) { modoAire.setAmbiente(t); },
+      setCorte(cual, pos) { modoAire.setCorte(cual, pos); despertar(); },
       comparar() { modoAire.comparar(); despertar(); }
     },
     pelicula: pelicula && {
@@ -5775,7 +5876,7 @@ function mountUI(viewer) {
   const MODULOS = {
     piezas: {titulo: 'Componentes', meta: mqTacto.matches ? 'Toca una pieza para verla en el modelo.' : 'Pasa el puntero sobre una pieza para verla en el modelo.'},
     ficha: {titulo: 'Ficha técnica', meta: 'Lo esencial del equipo, de un vistazo.'},
-    aire: {titulo: 'Flujo de aire', meta: 'Simulación aproximada · cámara lenta ×10'}
+    aire: {titulo: 'Flujo de aire', meta: 'Simulación aproximada · cámara lenta ×15'}
   };
   const rielBtns = qa('.riel-btn[data-modulo]');
 
@@ -6117,6 +6218,7 @@ function mountUI(viewer) {
   panelAire.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.carga) viewer.aire.setCarga(b.dataset.carga);
+    else if (b.dataset.corte != null) viewer.aire.setCorte(b.dataset.corte || null);
     else if (b.dataset.amb) viewer.aire.setAmbiente(viewer.aire.ambiente + +b.dataset.amb);
     else if (b.dataset.accion === 'comparar') viewer.aire.comparar();
     else if (b.dataset.config) { viewer.aire.usarConfiguracion(b.dataset.config); avisar('Configuración «' + q('.aire-cfg-nombre', b).textContent + '»'); }
@@ -6125,10 +6227,23 @@ function mountUI(viewer) {
       if (v) viewer.aire.setModo(id, SIGUIENTE[v.modo]);
     }
   });
+  const rangoCorte = q('.aire-corte-pos input', panelAire);
+  rangoCorte.addEventListener('input', () => {
+    const b = q('[data-corte][aria-pressed=true]', panelAire);
+    if (b && b.dataset.corte) viewer.aire.setCorte(b.dataset.corte, +rangoCorte.value);
+  });
   viewer.on('aire', d => {
     const dato = n => q('[data-dato=' + n + ']', panelAire);
     for (const b of qa('[data-carga]', panelAire)) b.setAttribute('aria-pressed', b.dataset.carga === d.carga);
     dato('ambiente').textContent = grados(d.ambiente);
+    const ct = d.corte;
+    for (const b of qa('[data-corte]', panelAire)) b.setAttribute('aria-pressed', b.dataset.corte === (ct.cual || ''));
+    q('.aire-corte-pos', panelAire).hidden = !ct.cual;
+    if (ct.cual) {
+      rangoCorte.value = ct.pos; rangoCorte.setAttribute('aria-valuetext', 'a ' + ct.mm + ' mm ' + ct.desde);
+      dato('corte-mm').textContent = 'a ' + ct.mm + ' mm ' + ct.desde;
+      dato('corte-media').textContent = ct.media == null ? '' : 'media +' + grados(ct.media, 1);
+    }
     for (const k of ['cpu', 'gpu']) {
       const el = q('[data-pieza=' + k + ']', panelAire), p = d.piezas && d.piezas[k];
       q('strong', el).textContent = p ? grados(p.t) : '…';

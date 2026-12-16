@@ -53,6 +53,8 @@ La simulación (`visor/aire.js`) resuelve el aire del gabinete sobre una rejilla
 - **Calor**. Sobre el flujo promedio se resuelve el transporte de temperatura. Las aletas del disipador y de la Radeon le entregan al aire la potencia de su pieza.
 - **Piezas**. Los ventiladores del CPU y de la GPU siguen curvas como las de la placa y del driver, con cero RPM en la Radeon. Si la pieza pasa su límite aun al máximo, baja su potencia.
 
+El panel tiene además un corte de temperatura: un plano de color, de lado, de frente o en planta, que se desliza por el gabinete.
+
 El cálculo corre en Web Workers. La comparación de configuraciones se reparte entre hasta tres, según los núcleos del equipo.
 
 ### Animaciones de este README

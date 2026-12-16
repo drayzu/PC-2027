@@ -183,6 +183,19 @@
       <div class="aire-pieza" data-pieza="cpu"><span class="aire-pieza-nombre">Ryzen 5 5600X</span><strong>…</strong><span class="aire-pieza-sub"></span><span class="aire-pieza-fan"></span></div>
       <div class="aire-pieza" data-pieza="gpu"><span class="aire-pieza-nombre">Radeon RX 9070 GRE</span><strong>…</strong><span class="aire-pieza-sub"></span><span class="aire-pieza-fan"></span></div>
     </div>
+    <p class="grupo-titulo aire-grupo">Corte de temperatura</p>
+    <div class="aire-corte">
+      <div class="aire-carga" role="group" aria-label="Corte de temperatura">
+        <button type="button" data-corte="" aria-pressed="true">No</button>
+        <button type="button" data-corte="lado" aria-pressed="false">Lado</button>
+        <button type="button" data-corte="frente" aria-pressed="false">Frente</button>
+        <button type="button" data-corte="planta" aria-pressed="false">Planta</button>
+      </div>
+      <div class="aire-corte-pos" hidden>
+        <input type="range" min="0" max="1" step="0.005" value="0.5" aria-label="Posición del corte">
+        <p><span data-dato="corte-mm"></span><span data-dato="corte-media"></span></p>
+      </div>
+    </div>
     <p class="grupo-titulo aire-grupo">Ventiladores <span>toca para cambiar</span></p>
     <ul class="aire-vents"></ul>
     <dl class="aire-datos">

@@ -11,7 +11,7 @@ function mountUI(viewer) {
   const MODULOS = {
     piezas: {titulo: 'Componentes', meta: mqTacto.matches ? 'Toca una pieza para verla en el modelo.' : 'Pasa el puntero sobre una pieza para verla en el modelo.'},
     ficha: {titulo: 'Ficha técnica', meta: 'Lo esencial del equipo, de un vistazo.'},
-    aire: {titulo: 'Flujo de aire', meta: 'Simulación aproximada · cámara lenta ×10'}
+    aire: {titulo: 'Flujo de aire', meta: 'Simulación aproximada · cámara lenta ×15'}
   };
   const rielBtns = qa('.riel-btn[data-modulo]');
 
@@ -353,6 +353,7 @@ function mountUI(viewer) {
   panelAire.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.carga) viewer.aire.setCarga(b.dataset.carga);
+    else if (b.dataset.corte != null) viewer.aire.setCorte(b.dataset.corte || null);
     else if (b.dataset.amb) viewer.aire.setAmbiente(viewer.aire.ambiente + +b.dataset.amb);
     else if (b.dataset.accion === 'comparar') viewer.aire.comparar();
     else if (b.dataset.config) { viewer.aire.usarConfiguracion(b.dataset.config); avisar('Configuración «' + q('.aire-cfg-nombre', b).textContent + '»'); }
@@ -361,10 +362,23 @@ function mountUI(viewer) {
       if (v) viewer.aire.setModo(id, SIGUIENTE[v.modo]);
     }
   });
+  const rangoCorte = q('.aire-corte-pos input', panelAire);
+  rangoCorte.addEventListener('input', () => {
+    const b = q('[data-corte][aria-pressed=true]', panelAire);
+    if (b && b.dataset.corte) viewer.aire.setCorte(b.dataset.corte, +rangoCorte.value);
+  });
   viewer.on('aire', d => {
     const dato = n => q('[data-dato=' + n + ']', panelAire);
     for (const b of qa('[data-carga]', panelAire)) b.setAttribute('aria-pressed', b.dataset.carga === d.carga);
     dato('ambiente').textContent = grados(d.ambiente);
+    const ct = d.corte;
+    for (const b of qa('[data-corte]', panelAire)) b.setAttribute('aria-pressed', b.dataset.corte === (ct.cual || ''));
+    q('.aire-corte-pos', panelAire).hidden = !ct.cual;
+    if (ct.cual) {
+      rangoCorte.value = ct.pos; rangoCorte.setAttribute('aria-valuetext', 'a ' + ct.mm + ' mm ' + ct.desde);
+      dato('corte-mm').textContent = 'a ' + ct.mm + ' mm ' + ct.desde;
+      dato('corte-media').textContent = ct.media == null ? '' : 'media +' + grados(ct.media, 1);
+    }
     for (const k of ['cpu', 'gpu']) {
       const el = q('[data-pieza=' + k + ']', panelAire), p = d.piezas && d.piezas[k];
       q('strong', el).textContent = p ? grados(p.t) : '…';

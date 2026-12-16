@@ -514,6 +514,7 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
       usarConfiguracion(id) { modoAire.usarConfiguracion(id); despertar(); },
       setCarga(c) { modoAire.setCarga(c); despertar(); },
       setAmbiente(t) { modoAire.setAmbiente(t); },
+      setCorte(cual, pos) { modoAire.setCorte(cual, pos); despertar(); },
       comparar() { modoAire.comparar(); despertar(); }
     },
     pelicula: pelicula && {
