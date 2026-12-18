@@ -49,6 +49,8 @@ function crearModoAire(T, {scene, parts, alCambio, rotores = [], quieto = null})
   // la cámara principal. «Entra» sube aire a la cámara; «sale» lo baja al sótano. No cambian lo que entra
   // o sale del gabinete, así que van fuera de la red: soplan su caudal libre, menos lo que estorba la
   // rejilla de la cubierta (kf), en la franja de sus aspas (c: cara de abajo del marco).
+  // Hoy no hay ninguno: el que iba sobre la fuente se sacó del montaje y su pieza ya no está en el
+  // modelo, así que el filtro lo deja fuera. La entrada queda por si vuelve.
   const VINT = [
     {id: 'cubierta', nombre: 'Sobre la fuente', n: [0, 1, 0], cfm: 42, pmax: 12.7, kf: .5, s0: 0, s1: 25}
   ].filter(v => caja(v.id)).map(v => {
@@ -60,17 +62,16 @@ function crearModoAire(T, {scene, parts, alCambio, rotores = [], quieto = null})
   if (TODOS.length < VENT.length + VINT.length) TODOS.push(...VINT.filter(v => !TODOS.includes(v)));
   const todos = modo => Object.fromEntries(TODOS.map(v => [v.id, modo]));
   // Como está armado: el trasero y el techo trasero sacan aire; los techos delantero y central, los dos
-  // laterales, el del piso y el que va sobre la fuente lo meten. SENTIDO es hacia dónde sopla cada uno
+  // laterales y el del piso lo meten. SENTIDO es hacia dónde sopla cada uno
   // según cómo va montado; con él se decide si su rotor gira al derecho o al revés.
-  const ACTUAL = {lado0: 'entra', lado1: 'entra', rojoInf: 'entra', cubierta: 'entra', techo0: 'entra', techo1: 'entra', techo2: 'sale', trasero: 'sale'};
+  const ACTUAL = {lado0: 'entra', lado1: 'entra', rojoInf: 'entra', techo0: 'entra', techo1: 'entra', techo2: 'sale', trasero: 'sale'};
   const SENTIDO = {...ACTUAL};
   const CONFIGS = [
-    {id: 'actual', nombre: 'Como está armado', detalle: 'Meten aire los laterales, los dos de abajo y los techos delantero y central. El techo trasero y el trasero extraen.', modos: ACTUAL},
-    {id: 'sinFuente', nombre: 'Sin el ventilador sobre la fuente', detalle: 'Montaje actual con el ventilador sobre la fuente apagado', modos: {...ACTUAL, cubierta: 'apagado'}},
+    {id: 'actual', nombre: 'Como está armado', detalle: 'Meten aire los laterales, el del piso y los techos delantero y central. El techo trasero y el trasero extraen.', modos: ACTUAL},
     {id: 'techosSacan', nombre: 'Techos sacan', detalle: 'Los tres del techo extraen, como estaba antes', modos: {...ACTUAL, techo0: 'sale', techo1: 'sale'}},
     {id: 'todoEntra', nombre: 'Casi todo mete', detalle: 'Todos meten aire; solo el trasero saca', modos: {...todos('entra'), trasero: 'sale'}},
-    {id: 'lateralesSacan', nombre: 'Laterales sacan', detalle: 'Los dos de abajo meten aire. Los laterales, el techo y el trasero extraen.',
-      modos: {...todos('sale'), rojoInf: 'entra', cubierta: 'entra'}},
+    {id: 'lateralesSacan', nombre: 'Laterales sacan', detalle: 'El del piso mete aire. Los laterales, el techo y el trasero extraen.',
+      modos: {...todos('sale'), rojoInf: 'entra'}},
     {id: 'sinRojos', nombre: 'Ventilador del piso apagado', detalle: 'Montaje actual con el ventilador del piso apagado', modos: {...ACTUAL, rojoInf: 'apagado'}},
     {id: 'soloTrasero', nombre: 'Solo el trasero', detalle: 'Todos apagados menos el trasero', modos: {...todos('apagado'), trasero: 'sale'}}
   ];

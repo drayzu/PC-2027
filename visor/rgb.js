@@ -1,4 +1,4 @@
-// Modo RGB: atenúa el estudio y anima un arcoíris en el GameMax y los ocho ventiladores del gabinete.
+// Modo RGB: atenúa el estudio y anima un arcoíris en el GameMax y los siete ventiladores del gabinete.
 // Derrama su color sobre las piezas cercanas con luces puntuales, hace girar los rotores y
 // suma un halo propio: una pasada a baja resolución con umbral, una cadena de mipmaps y una mezcla aditiva.
 // view.js lo crea con lo que devuelve buildEbox (rgb), le avisa en cada cuadro y le pide el halo al pintar.
@@ -13,8 +13,10 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
   const registro = c => { const p = parteDe(c); if (p) afectadas.add(p); return {material: c, base: c.userData.base, orig: c.userData.base.emissive.clone()}; };
 
   const fans = rgb.ventiladores.map((v, i) => {
-    const clones = v.mats.map(m => copias.get(m) || []);
-    const parte = clones[0][0] && parteDe(clones[0][0]);
+    const todos = v.mats.map(m => copias.get(m) || []);
+    const parte = todos[0][0] && parteDe(todos[0][0]);
+    // Solo las copias de esta pieza: los dos ventiladores de acrílico comparten el material del marco y las aspas.
+    const clones = parte ? todos.map(l => l.filter(c => parte.mats.includes(c))) : todos;
     const aspasOriginales = v.aspas || (v.tipo === 'argb' ? rgb.aspas : null);
     const aspas = aspasOriginales && parte ? (copias.get(aspasOriginales) || []).filter(c => parte.mats.includes(c)) : [];
     let barrido = null;
@@ -27,13 +29,15 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     luz.position.copy(v.centro).addScaledVector(v.normal, distancia);
     const fichasAspas = aspas.map(c => ({...registro(c), color: c.color.clone()}));
     const desfase = v.tipo === 'gamma' ? .94 : i * .19;
-    return {tipo: v.tipo, desfase, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
+    return {tipo: v.tipo, apagado: !!v.apagado, desfase, segmentos: clones.map(l => l.map(registro)), aspas: fichasAspas, parte, barrido, luz, retardo: 0};
   });
   // La película empieza por la corona del GameMax y enciende el logotipo con el último ventilador.
   const logoGpu = (copias.get(rgb.logotipoGpu) || []).map(registro);
-  const secuencia = [...fans].sort((a, b) => (b.tipo === 'gamma') - (a.tipo === 'gamma'));
-  secuencia.forEach((f, i) => { f.orden = i; });
-  const ultimoVentilador = secuencia[secuencia.length - 1];
+  // Los ventiladores sin luz van al final y no cuentan como un encendido más en la película.
+  const secuencia = [...fans].sort((a, b) => (a.apagado - b.apagado) || (b.tipo === 'gamma') - (a.tipo === 'gamma'));
+  const encendidos = secuencia.filter(f => !f.apagado);
+  secuencia.forEach((f, i) => { f.orden = Math.min(i, encendidos.length - 1); });
+  const ultimoVentilador = encendidos[encendidos.length - 1];
   let escalon = null, ultimoRetardo = 0, rampa = .45, subida = .9; // escalon: segundos desde el encendido; null = todos a la vez
   // tiempos: lista explícita (segundos, en el mismo orden); si no, base + orden · paso.
   function escalonar({base = .35, paso = .38, rampa: r = .45, tiempos = null} = {}) {
@@ -81,7 +85,8 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     objeto.rotation.z = -objeto.parent.rotation.z;
     mat.userData.faseLed.value = fase;
     const {r,g,b} = aspas.base.emissive;
-    mat.userData.base.emissive.setScalar(Math.max(r,g,b));
+    // Sin LED propios, la estela de las aspas apenas recoge el color que llega de los vecinos.
+    mat.userData.base.emissive.setScalar(Math.max(r,g,b) * (f.apagado ? .15 : 1));
   }
   function colorear() {
     const kTodos = suave(mezcla);
@@ -99,6 +104,12 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
         }
         tono(f.luz.color, fase + .12);
         f.luz.intensity = I_ARGB * .57 * k * brillo;
+      } else if (f.tipo === 'acrilico' && f.apagado) {
+        // LED cortados: las esquinas quedan apagadas; marco y aspas recogen un tinte suave de los vecinos.
+        for (let i = 0; i < 8; i++) iluminar(f.segmentos[i], fase, 0, k);
+        iluminar(f.segmentos[8], fase + .12, .025, k);
+        iluminar(f.segmentos[9], fase + .18, .04, k);
+        f.luz.intensity = 0;
       } else if (f.tipo === 'acrilico') {
         for (let i = 0; i < 4; i++) {
           const faseEsquina = fase + i / 4;
@@ -223,7 +234,7 @@ void main(){
     },
     // Momento (en segundos desde el encendido escalonado) en que se prende cada ventilador, en orden.
     get retardos() { return fans.map(f => f.retardo).sort((a, b) => a - b); },
-    get cantidad() { return fans.length; },
+    get cantidad() { return encendidos.length; },
     get penumbra() { return penumbra; },
     set penumbra(v) { if (v !== penumbra) { penumbra = v; aplicarEstudio(); } },
     get brillo() { return brillo; },
