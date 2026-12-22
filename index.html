@@ -582,11 +582,10 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .pelicula.activa .pelicula-barra{transform:none}
 .pelicula-progreso{position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.05)}
 .pelicula-progreso i{display:block;height:100%;background:var(--degradado);transform-origin:left;transform:scaleX(0);opacity:.55}
-/* Fondo negro detrás del lienzo y blanco y negro del acto de los fragmentos */
+/* Fondo negro detrás del lienzo */
 #horizontes-ebox .pelicula-fondo{position:absolute;inset:0;z-index:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s var(--suave)}
 #horizontes-ebox.en-pelicula .pelicula-fondo{opacity:1;transition:opacity .4s ease}
-#horizontes-ebox.en-pelicula canvas{transition:filter 2.6s cubic-bezier(.45,0,.2,1),opacity 1.1s var(--suave)}
-#horizontes-ebox.pelicula-gris canvas{filter:grayscale(1) contrast(1.22);transition:filter 0s}
+#horizontes-ebox.en-pelicula canvas{transition:opacity 1.1s var(--suave)}
 .pelicula-corte{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 .pelicula.preparando .pelicula-negro::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(214,228,255,.5);animation:pelicula-latido 1.1s ease-in-out infinite}
 @keyframes pelicula-latido{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.8;transform:scale(1)}}
@@ -607,6 +606,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .pelicula.escaneando .pelicula-escaneo{opacity:1}
 .pelicula-dato{position:absolute;left:max(5vw,24px);bottom:calc(var(--barra) + 4vh);max-width:60vw;pointer-events:none;opacity:0;transition:opacity .35s;font-family:var(--mono);color:rgba(214,228,255,.9)}
 .pelicula.con-dato .pelicula-dato{opacity:1}
+.pelicula.seco :is(.pelicula-dato,.pelicula-mira,.pelicula-escaneo){transition:none}
 .pelicula-dato::before{content:"";position:absolute;z-index:-1;left:-12vw;bottom:-8vh;width:max(150%,46vw);height:calc(100% + 24vh);background:radial-gradient(farthest-side at 30% 62%,rgba(0,0,0,.82),rgba(0,0,0,.5) 50%,transparent);pointer-events:none}
 .pelicula-dato>*{margin:0;white-space:pre}
 .pd-num{display:block;font:500 clamp(10px,.8vw,11px)/1 var(--mono);letter-spacing:.3em;color:rgba(214,228,255,.4);margin-bottom:12px}
@@ -631,12 +631,12 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 @keyframes pelicula-mira{0%{transform:translate(var(--dx),var(--dy));opacity:0}40%{opacity:1}55%{opacity:.2}70%{opacity:1}100%{transform:none}}
 /* Cierre: el nombre en letras finas y espaciadas */
 .pelicula-final{position:absolute;left:0;right:0;bottom:calc(var(--barra) + 5vh);text-align:center;pointer-events:none;filter:drop-shadow(0 6px 36px rgba(0,0,0,.8))}
-.pelicula-final::before{content:"";position:absolute;left:50%;top:50%;width:min(110vw,1500px);height:340%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.3) 55%,transparent);opacity:0;transition:opacity 2s var(--suave);z-index:-1}
+.pelicula-final::before{content:"";position:absolute;left:50%;top:50%;width:min(110vw,1500px);height:340%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.3) 55%,transparent);opacity:0;transition:opacity .8s var(--suave);z-index:-1}
 .pelicula-final.visible::before{opacity:1}
-.pelicula-final>*{opacity:0;filter:blur(10px);letter-spacing:.9em;transition:opacity 1.8s var(--suave),filter 1.8s var(--suave),letter-spacing 4.5s cubic-bezier(.15,.7,.25,1)}
+.pelicula-final>*{opacity:0;filter:blur(10px);letter-spacing:.9em;transition:opacity .7s var(--suave),filter .7s var(--suave),letter-spacing 3.6s cubic-bezier(.15,.7,.25,1)}
 .pelicula-final.visible>*{opacity:1;filter:none}
 .pelicula-final.visible h2{letter-spacing:.32em}
-.pelicula-final.visible .pf-bajada{letter-spacing:.3em;transition-delay:.7s}
+.pelicula-final.visible .pf-bajada{letter-spacing:.3em;transition-delay:.5s}
 .pelicula-final h2{margin:0;padding-left:.32em;font:300 clamp(36px,6vw,92px)/1 var(--display);color:#fff;text-transform:uppercase}
 .pf-bajada{margin:26px 0 0;font:500 clamp(10px,.95vw,13px)/1.4 var(--mono);text-transform:uppercase;color:rgba(214,228,255,.6)}
 .pelicula-pausa{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:6px;padding:14px 22px 14px 18px;border-radius:999px;background:rgba(8,10,12,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--linea);font:600 15px/1 var(--sans);letter-spacing:.06em;color:var(--texto);opacity:0;transform:translate(-50%,-50%) scale(.94);transition:opacity .3s,transform .4s var(--suave);pointer-events:none}
@@ -646,7 +646,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .pelicula-ayuda{position:absolute;right:max(5vw,24px);bottom:calc(var(--barra) / 2);transform:translateY(50%);display:flex;align-items:center;gap:6px;font:500 12px/1 var(--sans);color:var(--texto-3);opacity:0;transition:opacity .6s;pointer-events:none}
 .pelicula-ayuda span{opacity:.5}
 .pelicula.mueve .pelicula-ayuda,.pelicula.pausada .pelicula-ayuda{opacity:1}
-@media (max-width:720px){.pelicula-final.visible .pf-bajada{letter-spacing:.08em;font-size:10.5px}.pelicula-ayuda,.pelicula-escaneo{display:none}.pelicula-dato{max-width:90vw}.pelicula-dato>*{white-space:normal}}
+@media (max-width:720px){.pelicula-final .pf-bajada{letter-spacing:.1em;font-size:10.5px}.pelicula-final.visible .pf-bajada{letter-spacing:.08em;font-size:10.5px}.pelicula-ayuda,.pelicula-escaneo{display:none}.pelicula-dato{max-width:90vw}.pelicula-dato>*{white-space:normal}}
 
 @media (prefers-reduced-motion:reduce){
   #horizontes-ebox *,#horizontes-ebox *::before,#horizontes-ebox *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}
@@ -3525,13 +3525,16 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
   secuencia.forEach((f, i) => { f.orden = Math.min(i, encendidos.length - 1); });
   const ultimoVentilador = encendidos[encendidos.length - 1];
   let escalon = null, ultimoRetardo = 0, rampa = .45, subida = .9; // escalon: segundos desde el encendido; null = todos a la vez
-  // tiempos: lista explícita (segundos, en el mismo orden); si no, base + orden · paso.
-  function escalonar({base = .35, paso = .38, rampa: r = .45, tiempos = null} = {}) {
-    for (const f of fans) f.retardo = tiempos ? tiempos[Math.min(f.orden, tiempos.length - 1)] : base + f.orden * paso;
-    ultimoRetardo = Math.max(0, ...fans.map(f => f.retardo)); rampa = r;
+  let golpe = 0, retardoLogo = 0; // golpe: destello extra con que prende cada uno
+  // tiempos: lista en el mismo orden, o segundos por pieza ({cooler: 0, lado0: 2, gpu: 5}); si no, base + orden · paso.
+  function escalonar({base = .35, paso = .38, rampa: r = .45, tiempos = null, golpe: g = 0} = {}) {
+    for (const f of fans) f.retardo = tiempos && !Array.isArray(tiempos) ? tiempos[f.parte && f.parte.key] ?? 0 : tiempos ? tiempos[Math.min(f.orden, tiempos.length - 1)] : base + f.orden * paso;
+    retardoLogo = tiempos && tiempos.gpu !== undefined ? tiempos.gpu : ultimoVentilador ? ultimoVentilador.retardo : 0;
+    ultimoRetardo = Math.max(retardoLogo, ...fans.map(f => f.retardo)); rampa = r; golpe = g;
   }
   escalonar();
-  const nivel = f => escalon === null ? 1 : suave(Math.min(1, Math.max(0, (escalon - f.retardo) / rampa)));
+  const nivel = r => escalon === null ? 1 : suave(Math.min(1, Math.max(0, (escalon - r) / rampa)));
+  const destello = r => escalon === null || escalon < r ? 1 : 1 + golpe * Math.exp(-(escalon - r) / .16);
   const luces = estudio.map(l => ({l, i: l.intensity}));
   const entornos = [];
   for (const p of parts) for (const m of p.mats) if (m.envMapIntensity !== undefined) entornos.push({m, e: m.envMapIntensity});
@@ -3575,9 +3578,9 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
     mat.userData.base.emissive.setScalar(Math.max(r,g,b) * (f.apagado ? .15 : 1));
   }
   function colorear() {
-    const kTodos = suave(mezcla);
+    const kTodos = suave(mezcla), brilloBase = brillo;
     for (const f of fans) {
-      const k = kTodos * nivel(f);
+      const k = kTodos * nivel(f.retardo); brillo = brilloBase * destello(f.retardo);
       const fase = (t * .10 + f.desfase) % 1;
       if (f.tipo === 'g20a') {
         for (const [i, offset] of fasesTiras.entries()) iluminar(f.segmentos[i], fase + offset, K_ARGB * .82, k);
@@ -3624,7 +3627,9 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
       }
       if (f.barrido) dibujarBarrido(f, k, fase);
     }
-    if (logoGpu.length) iluminar(logoGpu, t * .10 + .63, 1.27, kTodos * nivel(ultimoVentilador));
+    brillo = brilloBase * destello(retardoLogo);
+    if (logoGpu.length) iluminar(logoGpu, t * .10 + .63, 1.27, kTodos * nivel(retardoLogo));
+    brillo = brilloBase;
     for (const p of afectadas) aplicarBrillo(p);
   }
   function paso(dt, transcurrido) {
@@ -3634,7 +3639,7 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
       aplicarEstudio();
     }
     if (mezcla <= 0 && !cambio) return false;
-    if (escalon !== null) { escalon += transcurrido; if (escalon > ultimoRetardo + rampa + .2) escalon = null; }
+    if (escalon !== null) { escalon += transcurrido; if (escalon > ultimoRetardo + rampa + (golpe ? 1 : .2)) escalon = null; }
     const anima = mezcla > 0 && !quieto.matches;
     if (anima) {
       t += transcurrido;
@@ -3658,7 +3663,8 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
     },
     // Momento (en segundos desde el encendido escalonado) en que se prende cada ventilador, en orden.
     get retardos() { return fans.map(f => f.retardo).sort((a, b) => a - b); },
-    get cantidad() { return encendidos.length; },
+    // La película lleva el encendido con su propio reloj.
+    set escalon(s) { if (escalon !== null) escalon = s; },
     get penumbra() { return penumbra; },
     set penumbra(v) { if (v !== penumbra) { penumbra = v; aplicarEstudio(); } },
     get brillo() { return brillo; },
@@ -3671,11 +3677,11 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
     paso
   };
 }
-// Modo película: el armado. Cada pieza se escanea como holograma fuera del gabinete, se vuelve real y vuela a
-// su sitio para calzar justo en un tiempo de la música, mientras sus datos se descifran en pantalla. Corte a
-// negro y silencio. Después, en blanco y negro, una luz rasante recorre fragmentos sueltos. Por último
-// despierta: se enciende la corona RGB del GameMax como un ojo, luego un ventilador tras otro, y todo estalla
-// en color. Corre sola; Espacio la pausa.
+// Modo película, 50 segundos a 120 BPM, sin pausas:
+//   Armado (4–28 s): cada pieza se escanea como holograma, se vuelve real y calza en un tiempo de la música.
+//   Encendido (28–36 s): a oscuras, un corte por ventilador, cada uno prende justo con su golpe; se acelera.
+//   Estallido (36–44 s): todo el color de una vez, el equipo se abre en el aire y se rearma pieza a pieza.
+//   Título (44 s), con el último golpe. Corre sola; Espacio la pausa.
 // crearPelicula (motor: piezas, luces y cámara en función del tiempo) vive dentro de view.js;
 // montarPelicula (capa de cine, teclado y sonido) la monta ui.js. Cuando hay sonido, el reloj de la
 // película es el del audio: así la imagen y la música no se desfasan, y la pausa detiene las dos.
@@ -3685,26 +3691,18 @@ const PELICULA = {
   titulo: 'PC 2027',
   bajada: 'Ryzen 5 5600X · Radeon RX 9070 GRE · 32 GB DDR4'
 };
-const PELICULA_BPM = 100;
-// Marcas del guion, en segundos. La imagen y el sonido se arman sobre las mismas, y todas caen en la
-// grilla de 100 BPM (negra = 0,6 s, compás = 2,4 s) para que la segunda mitad no pierda el pulso.
+const PELICULA_BPM = 120;
+// Marcas del guion, en segundos: todas son cabeza de compás (2 s). La imagen y el sonido usan las mismas.
 const PELICULA_T = {
-  rayos: 4.8,        // empieza el armado (seis escenas, 40 negras)
-  corte: 28.8,       // negro y silencio, una negra
-  fragmentos: 29.4,  // cuatro planos de un compás con luz rasante; el tic-tac sigue, apagado
-  sombra: 39,        // negro otra vez, dos negras
-  despierta: 40.2,   // la silueta en la oscuridad, tres latidos en la grilla
-  ojo: 43.2,         // se enciende la corona del GameMax (cabeza de compás)
-  hueco: 49.8,       // una negra de negro y silencio antes de la ignición
-  ignicion: 50.4,    // todo a la vez (cabeza de compás)
-  final: 57.6,       // título, tras tres compases de color pleno
-  negro: 62.4,
-  fin: 64
+  rayos: 4,          // empieza el armado: seis escenas de dos compases
+  ojo: 28,           // se apaga el estudio y en el mismo golpe prende la corona del GameMax
+  aliento: 35.75,    // media negra en negro, para que la ignición pegue
+  ignicion: 36,      // todo el color de una vez
+  estalla: 40,       // las piezas se abren en el aire
+  final: 44,         // calza el último cristal y entra el título
+  negro: 48.5,
+  fin: 50.5
 };
-// Segundos (desde el ojo) en que se enciende cada ventilador: en negras y corcheas, cada vez más juntos.
-const PELICULA_LED = [0, 1.8, 3, 3.6, 4.2, 4.5, 4.8, 5.4];
-// Latidos (desde que despierta): negras 1, 3 y 4 del compás que lleva al ojo.
-const PELICULA_LATIDOS = [.6, 1.8, 2.4];
 
 function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto, compilar, emitir, alEstado}) {
   const B = 60 / PELICULA_BPM, BAR = 4 * B, M = PELICULA_T;
@@ -3713,7 +3711,9 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   const curvas = {
     suave: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2,
     sale: k => 1 - Math.pow(1 - k, 2.6),
-    lineal: k => k
+    lineal: k => k,
+    // Flota y se lanza: la velocidad es máxima al llegar, para que el calce se vea justo cuando suena.
+    cae: k => Math.pow(k, 2.6)
   };
   const VENT = ['lado0', 'lado1', 'trasero', 'rojoInf', 'techo0', 'techo1', 'techo2'];
   const CIERRE = ['glassSide', 'glassFront', 'service', 'dustTop'];
@@ -3735,54 +3735,59 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
 
   // ── Acto I · Armado ──────────────────────────────────────────────────────────────────────────────
   // La cámara viaja de `de` a `a` ([giro, elevación, acercamiento]; giro 0 = lado del cristal, π/2 = frente).
-  // `dur`: tiempos (negras) de la escena; entre todas suman los 40 que van de `rayos` a `corte`.
+  // `dur`: tiempos (negras) de la escena; dos compases cada una, igual que los acordes de la música.
   // `llega`: en qué tiempo calza cada pieza. Antes necesita su vuelo (VUELO segundos: escaneo y viaje).
-  const VUELO = 1.2;
+  const VUELO = 2 * B;
   const ARMADO = [
-    {dur: 6, keys: ['chassis', 'roofIO'], ver: ['chassis'], de: [1.05, .34, .9], a: [.66, .16, 1.08], llega: [4, 4], desde: ARRIBA},
-    {dur: 8, keys: ['board', 'cpu'], ver: ['board'], de: [.62, .2, .92], a: [.2, .1, 1.22], llega: [2.5, 5.5], desde: LADO},
-    {dur: 8, keys: ['hyper1', 'hyper2', 'patriot', 'nvme', 'cooler'], ver: ['board'], de: [.95, .26, 1.12], a: [.5, .14, 1.08], llega: [2, 2.5, 3, 4.5, 7], desde: LADO},
+    {dur: 8, keys: ['chassis', 'roofIO'], ver: ['chassis'], de: [1.05, .34, .9], a: [.66, .16, 1.08], llega: [4, 4], desde: ARRIBA},
+    {dur: 8, keys: ['board', 'cpu'], ver: ['board'], de: [.62, .2, .92], a: [.2, .1, 1.22], llega: [3, 6], desde: LADO},
+    {dur: 8, keys: ['hyper1', 'hyper2', 'patriot', 'nvme', 'cooler'], ver: ['board'], de: [.95, .26, 1.12], a: [.5, .14, 1.08], llega: [2, 2.5, 3, 4, 6], desde: LADO},
     // La fuente y los discos entran por el lado del panel de servicio: la cámara pasa atrás.
-    {dur: 6, keys: ['psu', 'wd', 'bx', 'mx'], ver: ['chassis'], de: [-2.45, .2, .98], a: [-2.85, .12, 1.12], llega: [2, 4.5, 4.9, 5.3],
+    {dur: 8, keys: ['psu', 'wd', 'bx', 'mx'], ver: ['chassis'], de: [-2.45, .2, .98], a: [-2.85, .12, 1.14], llega: [2, 4, 5, 6],
       desde: {psu: ATRAS, wd: LADO, bx: ATRAS, mx: ATRAS}},
-    {dur: 5, keys: ['gpu'], ver: ['gpu', 'cooler'], de: [.78, .2, .86], a: [.42, .1, 1.04], llega: [3.5], desde: LADO},
-    {dur: 7, keys: [...VENT, 'loom', 'cablesTraseros', 'dustTop', 'service', 'glassSide', 'glassFront'], ver: ['chassis'], de: [.4, .24, .82], a: [.86, .1, .98],
-      llega: [2, 2.5, 3, 3.5, 4, 4.25, 4.5, 3, 3, 5.25, 5.25, 5.75, 6.25],
+    {dur: 8, keys: ['gpu', 'loom', 'cablesTraseros'], ver: ['gpu', 'cooler'], de: [.78, .2, .86], a: [.42, .1, 1.08], llega: [4, 6, 6], desde: {gpu: LADO, loom: ATRAS, cablesTraseros: [-1, 0, 0]}},
+    {dur: 8, keys: [...VENT, 'dustTop', 'service', 'glassSide', 'glassFront'], ver: ['chassis'], de: [.4, .24, .84], a: [.86, .1, 1],
+      llega: [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 5.5, 6, 7],
       desde: {lado0: LADO, lado1: LADO, trasero: [-1, 0, 0], rojoInf: LADO, techo0: ARRIBA, techo1: ARRIBA, techo2: ARRIBA,
-        loom: ATRAS, cablesTraseros: [-1, 0, 0], dustTop: ARRIBA, service: ATRAS, glassSide: LADO, glassFront: [1, 0, 0]}}
+        dustTop: ARRIBA, service: ATRAS, glassSide: LADO, glassFront: [1, 0, 0]}}
   ];
   // Desde qué distancia (mm) llega cada una; las grandes, desde más lejos.
   const LEJOS = {chassis: 46, roofIO: 46, board: 190, cpu: 80, cooler: 170, gpu: 165, psu: 240, wd: 190, nvme: 80, hyper1: 110, hyper2: 110, patriot: 110,
     glassSide: 210, glassFront: 210, service: 190, dustTop: 120, trasero: 120, loom: 90};
   // Las que además sacuden un poco la cámara al calzar.
   const PESO = {chassis: .7, board: .3, cpu: .12, cooler: .35, psu: .35, gpu: .7, glassSide: .25, glassFront: .4};
-  // ── Acto II · Fragmentos ─────────────────────────────────────────────────────────────────────────
-  // Planos cercanos a oscuras; una franja de luz (foco estrecho) se desliza por `barrido` sobre el punto `t`.
-  // `luz`: desde dónde ilumina, relativo al punto. `chasis`: encuadra el gabinete entero en vez de un punto.
-  const DUR_F = 2.4; // un compás por plano
-  const FRAG = [
-    {pieza: 'cooler', de: [.95, .16, 1.25], a: [.6, .1, 1.5], luz: [230, 170, 200], barrido: [150, -60, 0]},
-    {t: [10 + PC_OFFSET[0], 104 + PC_OFFSET[1], 100 + PC_OFFSET[2]], f: 120, de: [.8, .12], a: [.25, .08], luz: [-30, 190, 230], barrido: [230, 0, 0]},
-    // Los dos ventiladores laterales, junto al frente.
-    {t: [140, 250, -40], f: 380, de: [.05, .1], a: [.4, .18], luz: [240, 60, 260], barrido: [0, 380, 0]},
-    {chasis: true, de: [.98, -.05, .92], a: [.74, .02, 1.02], luz: [560, 300, 260], barrido: [0, 0, 620]}
+  // ── Acto II · Encendido ──────────────────────────────────────────────────────────────────────────
+  // [tiempo desde el ojo, piezas que encuadra, de, a]. Cada plano entra en corte seco sobre un golpe.
+  const PLANOS = [
+    [0, ['cooler'], [.62, .06, 1.5], [.42, .03, 1.2]],
+    [4, ['lado0', 'lado1'], [.72, .08, 1.12], [.5, .05, 1.28]],
+    [6, ['trasero'], [.86, .1, .95], [.7, .07, 1.15]],
+    [8, ['techo0', 'techo1', 'techo2'], [.75, -.42, 1.05], [.4, -.3, 1.2]],
+    [10, ['gpu'], [.6, .14, 1.25], [.36, .08, 1.45]],
+    [12, ['hyper1', 'hyper2', 'patriot'], [.7, .16, .9], [.62, .14, 1]],
+    [13, ['cooler'], [.3, .02, 1.7], [.34, .02, 1.85]],
+    [14, ['lado0'], [.55, .06, 1.2], [.5, .05, 1.32]],
+    [15, ['chassis'], [.72, -.05, 1.05], [.7, -.05, 1.14]]
   ];
+  // En qué tiempo prende cada uno (desde el ojo): el mismo del corte que lo muestra.
+  const PRENDE = {cooler: 0, lado0: 4, lado1: 5, trasero: 6, techo0: 8, techo1: 8.5, techo2: 9, gpu: 10};
+  // ── Acto III · Estallido: cuándo vuelve a calzar cada grupo (tiempos desde que estalla) ────────────
+  const REARME = [[5, ['cpu', 'nvme', 'hyper1', 'hyper2', 'patriot']], [6, ['cooler', 'psu', 'wd', 'bx', 'mx']], [6.5, ['gpu']],
+    [7, VENT], [7.5, ['roofIO', 'dustTop', 'service', 'cablesTraseros']], [8, ['glassSide', 'glassFront']]];
 
   const cercano = (desde, hacia) => desde + Math.atan2(Math.sin(hacia - desde), Math.cos(hacia - desde));
   const tomas = [], vuelos = new Map(), impactos = [], eventos = [];
   const ev = (t, tipo, extra) => eventos.push({t, tipo, ...extra});
   const poseVer = (ver, [a, b, z]) => { const e = encuadre(ver.filter(k => byKey.has(k)), a, b); return e && {t: e.t, a, b, f: e.f, w: e.w, z}; };
-  const poseMacro = (m, [a, b]) => ({t: new T.Vector3(...m.t), a, b, f: m.f, w: m.f * 1.4, z: 1});
   function toma(T0, dur, p0, p1, curva = 'sale') { if (p0 && p1) tomas.push({T: T0, dur, p0, p1, curva: curvas[curva]}); }
   const centro = keys => { const b = new T.Box3(); for (const k of keys) { const p = byKey.get(k); if (p) b.union(p.box); } return b.isEmpty() ? null : b.getCenter(new T.Vector3()); };
   const num = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1).padStart(5, '0');
 
-  // Intro: negro, un texto que se descifra y un golpe grave.
+  // Intro: negro, dos textos que se descifran y un golpe grave.
   ev(0, 'aclarar');
-  ev(.9, 'intro', {texto: 'PROYECTO PC-2027'});
-  ev(2.4, 'boom', {f: .7});
-  ev(2.6, 'intro', {texto: 'SECUENCIA DE ARMADO', segunda: true});
-  ev(M.rayos - .25, 'intro', {texto: null});
+  ev(.5, 'intro', {texto: 'PROYECTO PC-2027'}); ev(2, 'boom', {f: .8});
+  ev(2, 'intro', {texto: 'SECUENCIA DE ARMADO', segunda: true}); ev(2, 'subida', {dur: 2, f: .5});
+  ev(M.rayos - .2, 'intro', {texto: null});
 
   const total = Object.keys(DATOS).filter(k => byKey.has(k)).length;
   let n = 0;
@@ -3793,16 +3798,17 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     s.keys.forEach((k, j) => {
       if (!byKey.has(k) || vuelos.has(k)) return;
       const llegada = t0 + s.llega[Math.min(j, s.llega.length - 1)] * B, grande = k === 'chassis' || k === 'roofIO';
-      const dur = grande ? 2.4 : VUELO, inicio = llegada - dur;
+      const dur = grande ? 4 * B : k === 'gpu' || k === 'board' ? 3 * B : VUELO, inicio = llegada - dur;
       const dir = Array.isArray(s.desde) ? s.desde : s.desde && s.desde[k];
       const off = dir && !quieto.matches ? new T.Vector3(...dir).normalize().multiplyScalar(LEJOS[k] ?? 130) : null;
       // solida: cuándo deja de ser holograma; desde ahí viaja hasta `llegada`.
       vuelos.set(k, {inicio, solida: inicio + dur * (grande ? .78 : .4), llegada, off, semilla: (j * 37 + i * 11) % 17});
-      if (k !== 'roofIO') ev(llegada, 'pieza', {f: grande ? 1 : k === 'gpu' ? .95 : s.keys.length > 5 ? .45 : .75});
-      if (PESO[k]) { impactos.push({t: llegada, f: PESO[k]}); ev(llegada - dur * .6, 'vuela', {dur: dur * .6}); }
+      if (k !== 'roofIO' && k !== 'service' && k !== 'cablesTraseros') ev(llegada, 'pieza', {f: grande ? 1 : k === 'gpu' ? .95 : s.keys.length > 5 ? .45 : .75});
+      if (PESO[k]) { impactos.push({t: llegada, f: PESO[k]}); ev(llegada - 2 * B, 'vuela', {dur: 2 * B, f: PESO[k]}); }
       const d = DATOS[k];
       if (d) {
         const keys = (d.grupo || [k]).filter(x => byKey.has(x)), c = centro(keys);
+        ev(inicio + .02, 'escaneo', {dur: dur * .4});
         ev(inicio + .02, 'dato', {n: ++n, total, lineas: d.lineas, coords: c ? `X ${num(c.x)}  Y ${num(c.y)}  Z ${num(c.z)}` : ''});
         ev(inicio + .02, 'mira', {keys});
       }
@@ -3811,52 +3817,51 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   // Lo que no está en el guion aparece con el gabinete.
   const conChasis = vuelos.get('chassis');
   for (const p of parts) if (!vuelos.has(p.key)) vuelos.set(p.key, {...(conChasis || {inicio: M.rayos, solida: M.rayos, llegada: M.rayos}), off: null, semilla: 3});
-  ev(M.corte - 2.4, 'subida', {dur: 2.4});
-  ev(M.corte - .15, 'dato', {ocultar: true}); ev(M.corte - .15, 'mira', {keys: null});
+  ev(M.ojo - 4 * B, 'subida', {dur: 4 * B, f: .8});
 
-  // Acto II: blanco y negro, luz rasante y un golpe por plano.
-  ev(M.corte, 'gris', {v: true});
-  FRAG.forEach((f, i) => {
-    const t0 = M.fragmentos + i * DUR_F;
-    if (f.pieza) toma(t0, DUR_F, poseVer([f.pieza], f.de), poseVer([f.pieza], f.a), 'lineal');
-    else if (f.chasis) toma(t0, DUR_F, poseVer(['chassis'], f.de), poseVer(['chassis'], f.a), 'lineal');
-    else toma(t0, DUR_F, poseMacro(f, f.de), poseMacro(f, f.a), 'lineal');
-    ev(t0, 'braam', {f: i === FRAG.length - 1 ? 1.3 : .85 + i * .1, dur: DUR_F + .2}); ev(t0, 'barrido', {dur: DUR_F});
-    impactos.push({t: t0, f: .35});
+  // Acto II: el estudio se apaga y en el mismo golpe prende la corona; después, un corte por ventilador.
+  ev(M.ojo, 'dato', {ocultar: true}); ev(M.ojo, 'mira', {keys: null}); ev(M.ojo, 'ojo');
+  const planos = PLANOS.map(([b, ver, de, a]) => [b, poseVer(ver, de), poseVer(ver, a)]).filter(p => p[1]);
+  planos.forEach(([b, de, a], i) => {
+    const fin = i + 1 < planos.length ? planos[i + 1][0] : (M.ignicion - M.ojo) / B;
+    toma(M.ojo + b * B, (fin - b) * B, de, a, 'sale');
+    impactos.push({t: M.ojo + b * B, f: .3});
+    if (b >= 12) ev(M.ojo + b * B, 'tajo', {i: b - 12});
   });
+  const prende = {}, golpes = [...new Set(Object.values(PRENDE))].sort((a, b) => a - b);
+  for (const [k, b] of Object.entries(PRENDE)) prende[k] = b * B;
+  golpes.forEach((b, i) => { if (b) ev(M.ojo + b * B, 'led', {i}); });
+  ev(M.ojo + 8 * B, 'subida', {dur: M.aliento - M.ojo - 8 * B, f: 1});
 
-  // Acto III: la silueta respira en la oscuridad, latidos, y despierta.
-  // Dos planos: la silueta se acerca despacio; en el ojo, corte a la corona del GameMax y la cámara
-  // retrocede mientras se enciende un ventilador tras otro, hasta ver el gabinete entero.
-  toma(M.sombra, M.ojo - M.sombra, poseVer(['chassis'], [.7, -.08, .9]), poseVer(['chassis'], [.62, -.04, 1.06]), 'lineal');
-  toma(M.ojo, M.ignicion - M.ojo, poseVer(['cooler'], [.5, .04, 1.18]), poseVer(['chassis'], [.56, -.02, .98]), 'suave');
-  for (const d of PELICULA_LATIDOS) ev(M.despierta + d, 'latido');
-  ev(M.ojo, 'gris', {v: false}); ev(M.ojo, 'ojo'); impactos.push({t: M.ojo, f: .45});
-  const nLed = modoRgb ? modoRgb.cantidad : 0;
-  for (let i = 1; i < nLed; i++) { const t = M.ojo + PELICULA_LED[Math.min(i, PELICULA_LED.length - 1)]; ev(t, 'led', {i}); impactos.push({t, f: .18 + i * .04}); }
-  ev(M.ojo + 4 * B, 'subida', {dur: M.hueco - M.ojo - 4 * B}); // trepa desde el compás siguiente al ojo
+  // Acto III: ignición, dos planos de un compás a todo color, el estallido y el rearme.
+  toma(M.ignicion, BAR, poseVer(['chassis'], [1.5, .1, 1.24]), poseVer(['chassis'], [.72, .05, 1.06]), 'sale');
+  toma(M.ignicion + BAR, BAR, poseVer(['chassis'], [.12, -.03, 1.55]), poseVer(['chassis'], [.5, .02, 1.3]), 'sale');
+  toma(M.estalla, M.final - M.estalla, poseVer(['chassis'], [.36, .16, .98]), poseVer(['chassis'], [.92, .12, .9]), 'lineal');
   ev(M.ignicion, 'ignicion'); impactos.push({t: M.ignicion, f: 1.5});
-  // Final: la cámara se aleja girando mientras todo se calma; el título y negro.
-  // Gira por el lado de los cristales y se detiene en la mejor vista; en el título, el equipo sube y deja libre el tercio inferior.
-  const cierre0 = poseVer(['chassis'], [-.06, .05, 1.16]), cierre1 = poseVer(['chassis'], [.66, .12, .98]), cierre2 = poseVer(['chassis'], [.84, .1, .78]);
-  if (cierre2) cierre2.t.y -= 112;
-  toma(M.ignicion, M.final - M.ignicion, cierre0, cierre1, 'suave');
-  toma(M.final, M.fin - M.final + 1, cierre1, cierre2, 'suave');
-  ev(M.final, 'final'); ev(M.negro, 'negro'); ev(M.fin + .2, 'fin');
+  ev(M.estalla, 'estalla'); impactos.push({t: M.estalla, f: 1});
+  const vuelve = new Map();
+  REARME.forEach(([b, keys], i) => {
+    const t = M.estalla + b * B; for (const k of keys) vuelve.set(k, t);
+    if (t < M.final) { ev(t, 'encaje', {f: .6 + i * .08}); impactos.push({t, f: .25 + i * .05}); }
+  });
+  ev(M.estalla + 4 * B, 'subida', {dur: 4 * B, f: .8});
+  // Título: el equipo sube un poco y deja libre el tercio inferior.
+  const cierre1 = poseVer(['chassis'], [.62, .12, .98]), cierre2 = poseVer(['chassis'], [.84, .1, .8]);
+  if (cierre1) cierre1.t.y -= 60;
+  if (cierre2) cierre2.t.y -= 108;
+  toma(M.final, M.fin - M.final, cierre1, cierre2, 'sale');
+  ev(M.final, 'final'); impactos.push({t: M.final, f: 1.1});
+  ev(M.negro, 'negro'); ev(M.fin, 'fin');
+  // Cuánto se abre una pieza en el estallido: sale disparada, flota y vuelve acelerando hasta calzar.
+  const abre = new Map(parts.filter(p => p.off).map(p => [p.key, p.off.clone().multiply(new T.Vector3(1.3, .6, 1.3))])); // hacia arriba, menos: que no salga de cuadro
+  function apertura(k, t) {
+    const hasta = vuelve.get(k), d = t - M.estalla; if (d <= 0 || !hasta || t >= hasta || quieto.matches) return 0;
+    return (1.15 * (1 - Math.exp(-d * 7)) + d * .07) * (1 - Math.pow(limitar(1 - (hasta - t) / (1.5 * B), 0, 1), 2.6));
+  }
   eventos.sort((x, y) => x.t - y.t); impactos.sort((x, y) => x.t - y.t);
 
-  // Negro entre actos y fundidos de los fragmentos (lo pinta la capa de cine).
-  const NEGROS = [[-9, M.rayos], [M.corte, M.fragmentos], [M.sombra, M.despierta], [M.hueco, M.ignicion]];
-  function cortina(t) {
-    for (const [a, b] of NEGROS) if (t >= a && t < b) return 1;
-    if (t >= M.fragmentos && t < M.sombra) {
-      const l = (t - M.fragmentos) % DUR_F;
-      return Math.max(0, 1 - l / .08, 1 - (DUR_F - l) / .38);
-    }
-    if (t >= M.despierta && t < M.despierta + 1.6) return 1 - (t - M.despierta) / 1.6;
-    if (t >= M.fin) return 1;
-    return 0;
-  }
+  // El único negro después de la entrada es el aliento antes de la ignición (lo pinta la capa de cine).
+  const cortina = t => t < M.rayos || (t >= M.aliento && t < M.ignicion) || t >= M.fin ? 1 : 0;
 
   // ── Rayos X: cada pieza recibe un material propio que solo dibuja sus bordes (fresnel aditivo) ─────
   // y una línea de escaneo que la recorre de arriba abajo al materializarse.
@@ -3899,63 +3904,57 @@ void main(){
     renderer.shadowMap.needsUpdate = true;
   }
 
-  // ── Luces propias: un foco estrecho (la franja de luz) y un contraluz que sigue a la cámara ─────────
-  const foco = new T.SpotLight(0xf4f8ff, 0, 0, .16, .7, 0);
+  // ── Luz propia: un contraluz que sigue a la cámara ───────────────────────────────────────────────
   const contra = new T.DirectionalLight(0xd6e4ff, 0);
-  // Polvo suspendido: brilla apenas en la oscuridad y mucho donde lo cruza el foco.
+  // Polvo suspendido: brilla apenas en la oscuridad.
   const NP = 1500, posP = new Float32Array(NP * 3), semP = new Float32Array(NP);
   for (let i = 0; i < NP; i++) {
     posP.set([-330 + Math.random() * 660, -40 + Math.random() * 640, -260 + Math.random() * 520], i * 3); semP[i] = Math.random();
   }
   const geoP = new T.BufferGeometry();
   geoP.setAttribute('position', new T.BufferAttribute(posP, 3)); geoP.setAttribute('semilla', new T.BufferAttribute(semP, 1));
-  const uP = {gama: {value: 2.2}, tiempo: {value: 0}, escala: {value: 800}, luzPos: {value: new T.Vector3()}, luzDir: {value: new T.Vector3(0, -1, 0)},
-    cono: {value: .98}, haz: {value: 0}, ambiente: {value: 0}, color: {value: new T.Color(.82, .87, 1)}};
+  const uP = {tiempo: {value: 0}, escala: {value: 800}, ambiente: {value: 0}, color: {value: new T.Color(.82, .87, 1)}};
   const polvo = new T.Points(geoP, new T.ShaderMaterial({uniforms: uP, blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false,
-    vertexShader: `uniform float tiempo, escala, cono; uniform vec3 luzPos, luzDir; attribute float semilla; varying float vLuz, vS;
+    vertexShader: `uniform float tiempo, escala; attribute float semilla; varying float vS;
 void main(){
   vec3 p = position;
   p.y = mod(p.y + tiempo * (2. + semilla * 5.) + 40., 640.) - 40.;
   p.x += sin(tiempo * .23 + semilla * 40.) * 9.; p.z += cos(tiempo * .19 + semilla * 23.) * 9.;
-  vLuz = smoothstep(cono, mix(cono, 1., .6), dot(normalize(p - luzPos), luzDir)); vS = semilla;
-  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  vS = semilla; vec4 mv = modelViewMatrix * vec4(p, 1.);
   gl_PointSize = clamp((.8 + semilla * 1.9) * escala / -mv.z, 1., 14.);
   gl_Position = projectionMatrix * mv;
 }`,
-    fragmentShader: `uniform float haz, ambiente, gama; uniform vec3 color; varying float vLuz, vS;
-void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
-  float b = (ambiente * (.3 + vS) + vLuz * haz * (.4 + vS)) * a; if (b < .002) discard; gl_FragColor = vec4(pow(color * b, vec3(gama)), 1.); }`}));
+    fragmentShader: `uniform float ambiente; uniform vec3 color; varying float vS;
+void main(){ float b = ambiente * (.3 + vS) * smoothstep(.5, 0., length(gl_PointCoord - .5));
+  if (b < .002) discard; gl_FragColor = vec4(pow(color * b, vec3(2.2)), 1.); }`}));
   polvo.frustumCulled = false; polvo.visible = false;
   let lucesPuestas = false;
   const tam = new T.Vector2(), adelante = new T.Vector3(), aux = new T.Vector3(), violeta = new T.Color(.78, .66, 1), frio = new T.Color(.82, .87, 1);
 
   function iluminar(t) {
-    let pen = 1, rim = 0, foc = 0, amb = .09, br = 1;
-    const fi = Math.floor((t - M.fragmentos) / DUR_F);
-    if (t < M.corte) {
+    let pen = 1, rim = 0, amb = .09, br = 1;
+    if (t < M.ojo) {
       // A oscuras mientras el gabinete es un holograma; al volverse sólido entra la luz de estudio.
-      const k = curvas.suave(limitar((t - vuelos.get('chassis').solida + .15) / 1.1, 0, 1));
+      const k = curvas.suave(limitar((t - vuelos.get('chassis').solida + .15) / .8, 0, 1));
       pen = 1 - .92 * k; rim = 1.7 * k; amb = .1 + .06 * k;
+    } else if (t < M.ignicion) {
+      // Solo LED y un contraluz que crece; en los cortes rápidos todo el equipo parpadea con el golpe.
+      const b = (t - M.ojo) / B;
+      rim = .7 + b * .07; amb = .05; br = .9 + (b >= 12 ? .8 * Math.exp(-(b % 1) * B / .12) : 0);
+    } else {
+      const d = t - M.ignicion, e = t - M.estalla, f = t - M.final, golpe = (x, v, c) => x >= 0 ? v * Math.exp(-x / c) : 0;
+      pen = 1 - curvas.sale(limitar(d / .9, 0, 1)); rim = .7 + (e >= 0 ? 1.7 * Math.min(1, e / .15) * (1 - limitar(f / 1.2, 0, 1)) : 0); amb = .22;
+      // Los LED laten con el bombo hasta el estallido.
+      br = 1 + golpe(d, 1.3, .3) + golpe(e, 1, .3) + golpe(f, 1.2, .5) + (e < 0 ? .4 * Math.exp(-(d % B) / .13) : 0);
     }
-    else if (fi >= 0 && fi < FRAG.length) {
-      const f = FRAG[fi], k = ((t - M.fragmentos) % DUR_F) / DUR_F;
-      const c = f.chasis || f.pieza ? (centro([f.pieza || 'chassis']) || new T.Vector3(0, 245, 0)) : aux.set(...f.t);
-      foco.target.position.copy(c).add(new T.Vector3(...f.barrido).multiplyScalar(k - .5));
-      foco.position.copy(foco.target.position).add(new T.Vector3(...f.luz));
-      pen = .8; foc = (f.chasis ? 26 : 17) * Math.pow(Math.sin(Math.PI * limitar(k * 1.1, 0, 1)), .5);
-      rim = f.chasis ? 1.8 : 1; amb = .035;
-    } else if (t < M.ignicion) { rim = t < M.despierta ? 0 : (t < M.ojo ? 5 : 1.1) * limitar((t - M.despierta) / 1.6, 0, 1); amb = .03; br = .8; }
-    else { const d = t - M.ignicion; pen = 1 - curvas.suave(limitar(d / 1.8, 0, 1)); rim = .45; br = 1 + 1.5 * Math.exp(-d / .45); amb = .22; }
     if (modoRgb) { modoRgb.penumbra = pen; modoRgb.brillo = br; }
     // El contraluz viene de detrás del gabinete, siempre opuesto a la cámara y un poco desde arriba.
     adelante.set(Math.sin(cam.a) * Math.cos(cam.b), Math.sin(cam.b), Math.cos(cam.a) * Math.cos(cam.b));
     contra.target.position.copy(cam.t); contra.position.copy(cam.t).addScaledVector(adelante, -900).add(aux.set(0, 520, 0));
-    contra.intensity = rim; foco.intensity = foc;
+    contra.intensity = rim;
     renderer.getDrawingBufferSize(tam);
     uP.escala.value = tam.y / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
-    uP.tiempo.value = t; uP.gama.value = 2.2; uP.ambiente.value = amb; uP.haz.value = foc * .09;
-    uP.luzPos.value.copy(foco.position); uP.luzDir.value.copy(foco.target.position).sub(foco.position).normalize();
-    uP.cono.value = Math.cos(foco.angle);
+    uP.tiempo.value = t; uP.ambiente.value = amb;
     uP.color.value.copy(t >= M.ignicion ? violeta : frio);
   }
 
@@ -3996,14 +3995,18 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
       // Al volverse real queda envuelta en luz, que se apaga en el viaje y vuelve en un pulso al calzar.
       let brillo = 0;
       if (!holo && t < v.llegada + 1) brillo = 1.5 * Math.exp(-(t - v.solida) / .2) + (t >= v.llegada ? 1.1 * Math.exp(-(t - v.llegada) / .16) : 0);
+      const calce = vuelve.get(p.key); if (t >= calce && t < calce + .6) brillo = .5 * Math.exp(-(t - calce) / .12);
       const ver = brillo > .02;
       if (ver !== r.verGemelas) { r.verGemelas = ver; for (const g of r.gemelas) g.visible = ver; }
       r.uG.alfa.value = brillo;
       const base = bases.get(p.key), pos = p.group.position;
       if (v.off && t < v.llegada) {
-        const e = curvas.suave(limitar((t - v.solida) / (v.llegada - v.solida), 0, 1));
+        const e = curvas.cae(limitar((t - v.solida) / (v.llegada - v.solida), 0, 1));
         pos.copy(base).addScaledVector(v.off, 1 - e); mueve = true;
-      } else if (!pos.equals(base)) { pos.copy(base); mueve = true; }
+      } else {
+        const e = p.off ? apertura(p.key, t) : 0;
+        if (e) { pos.copy(base).addScaledVector(abre.get(p.key), e); mueve = true; } else if (!pos.equals(base)) { pos.copy(base); mueve = true; }
+      }
     }
     if (mueve) renderer.shadowMap.needsUpdate = true;
   }
@@ -4027,7 +4030,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
   function restaurar() {
     for (const r of rayos.values()) { ponerRayos(r, false); r.verGemelas = false; for (const g of r.gemelas) g.visible = false; }
     for (const p of parts) { const b = bases.get(p.key); if (b) p.group.position.copy(b); }
-    foco.intensity = 0; contra.intensity = 0; polvo.visible = false;
+    contra.intensity = 0; polvo.visible = false;
     if (modoRgb) { modoRgb.penumbra = 0; modoRgb.brillo = 1; }
     renderer.shadowMap.needsUpdate = true;
   }
@@ -4043,11 +4046,12 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
     // Las luces nuevas cambian los shaders de todo el modelo, y compilarlos puede tardar varios segundos.
     // Se hace antes de empezar, en paralelo y con la pantalla en negro, para que la película no salte.
     async preparar() {
-      if (!lucesPuestas) { lucesPuestas = true; scene.add(foco, foco.target, contra, contra.target, polvo); }
+      if (!lucesPuestas) { lucesPuestas = true; scene.add(contra, contra.target, polvo); }
       if (modoRgb) modoRgb.prepararLuces();
       polvo.visible = true;
-      try { await compilar(); modoRayos(true); await compilar(); } catch (err) {}
-      modoRayos(false); polvo.visible = false;
+      const gemelas = v => { for (const r of rayos.values()) for (const g of r.gemelas) g.visible = v; };
+      try { gemelas(true); await compilar(); modoRayos(true); await compilar(); } catch (err) {}
+      gemelas(false); modoRayos(false); polvo.visible = false;
     },
     iniciar(r) {
       bases.clear(); for (const p of parts) bases.set(p.key, p.group.position.clone());
@@ -4075,18 +4079,22 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
       if (reloj) {
         const r = reloj();
         // Si el audio no avanza (el navegador lo frenó), la película sigue con su propio reloj.
-        if (r === ultimoReloj) { relojQuieto += dt; if (relojQuieto > .6) reloj = null; else return true; }
-        else { relojQuieto = 0; ultimoReloj = r; t = r; }
+        if (r === ultimoReloj) relojQuieto += dt; else { relojQuieto = 0; ultimoReloj = r; }
+        if (relojQuieto > .6) reloj = null;
+        else if (relojQuieto > .06) return true;
+        // El reloj del audio avanza a saltitos: la imagen corre pareja y se corrige de a poco hacia él.
+        else { const falta = r - t - dt; t = Math.abs(falta) > .07 ? r : Math.max(antes, t + dt + falta * .12); }
       }
       if (!reloj) t += dt;
       const tv = Math.max(0, t);
-      camara(tv); piezas(tv); iluminar(tv);
       for (const e of eventos) {
         if (e.t <= antes) continue; if (e.t > t) break;
-        if (e.tipo === 'ojo' && modoRgb) { modoRgb.set(true, {tiempos: PELICULA_LED, rampa: .3, subida: .25}); alEstado(); }
+        if (e.tipo === 'ojo' && modoRgb) { modoRgb.set(true, {tiempos: prende, rampa: .04, subida: .01, golpe: 1.4}); alEstado(); }
         emitir(e);
         if (!activa) return false; // 'fin' cierra la película
       }
+      if (modoRgb && tv >= M.ojo) modoRgb.escalon = tv - M.ojo; // los LED siguen este reloj, no el suyo
+      camara(tv); piezas(tv); iluminar(tv);
       return true;
     }
   };
@@ -4136,11 +4144,11 @@ function montarPelicula(viewer, app, h) {
   const limitarP = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   // Mientras hay datos en pantalla el equipo se corre a la derecha, para que el texto no lo tape.
   let conTexto = false;
-  function barras() {
+  function barras(instantaneo) {
     const W = app.clientWidth, H = app.clientHeight;
     const b = Math.round(limitarP((H - W / 2.39) / 2, H * .08, H * .15));
     capa.style.setProperty('--barra', b + 'px');
-    viewer.setMargenes({l: conTexto && W > 900 ? W * .2 : 0, r: 0, t: b + H * .03, b: b + H * .03});
+    viewer.setMargenes({l: conTexto && W > 900 ? W * .2 : 0, r: 0, t: b + H * .03, b: b + H * .03}, instantaneo);
   }
   function mostrarAyuda() {
     capa.classList.add('mueve'); clearTimeout(ayudaTimer);
@@ -4181,7 +4189,6 @@ function montarPelicula(viewer, app, h) {
     if (sonido) { sonido.cerrar(); sonido = null; }
     capa.classList.remove('activa', 'preparando', 'pausada', 'aclarada', 'mueve', 'a-negro', 'escaneando', 'con-dato', 'con-mira', 'intro-visible');
     $('.pelicula-final').classList.remove('visible');
-    app.classList.remove('pelicula-gris');
     $('.pelicula-corte').style.opacity = 0;
     setTimeout(() => { if (!activa) capa.hidden = true; }, 1300);
     app.classList.remove('en-pelicula');
@@ -4195,15 +4202,15 @@ function montarPelicula(viewer, app, h) {
     switch (e.tipo) {
       case 'aclarar': capa.classList.add('aclarada'); break;
       case 'intro': {
-        if (!e.texto) { conTexto = true; barras(); }
+        if (!e.texto) { conTexto = true; barras(true); }
         const [a, b] = capa.querySelectorAll('.pelicula-intro p');
         if (!e.texto) { capa.classList.remove('intro-visible'); break; }
         capa.classList.add('intro-visible'); descifrar(e.segunda ? b : a, e.texto, 700);
         break;
       }
       case 'dato': {
-        if (e.ocultar) { capa.classList.remove('con-dato', 'escaneando'); conTexto = false; setTimeout(barras, 150); break; }
-        capa.classList.add('con-dato', 'escaneando');
+        if (e.ocultar) { capa.classList.add('seco'); capa.classList.remove('con-dato', 'escaneando'); conTexto = false; barras(true); break; }
+        capa.classList.remove('seco'); capa.classList.add('con-dato', 'escaneando');
         descifrar($('.pd-num'), String(e.n).padStart(2, '0') + ' / ' + String(e.total).padStart(2, '0'), 300);
         descifrar($('.pd-tipo'), e.lineas[0], 380);
         descifrar($('.pelicula-dato h3'), e.lineas[1], 620);
@@ -4220,7 +4227,6 @@ function montarPelicula(viewer, app, h) {
         miraTimer = setTimeout(() => capa.classList.remove('con-mira'), 2100);
         break;
       }
-      case 'gris': app.classList.toggle('pelicula-gris', e.v); break;
       case 'ignicion': {
         const d = $('.pelicula-destello'); d.classList.remove('activo'); void d.offsetWidth; d.classList.add('activo');
         break;
@@ -4236,7 +4242,7 @@ function montarPelicula(viewer, app, h) {
     $('.pelicula-progreso i').style.transform = 'scaleX(' + p.progreso + ')';
     $('.pelicula-corte').style.opacity = p.cortina;
     if (capa.classList.contains('escaneando')) {
-      const k = limitarP((p.tiempo - M.rayos) / (M.corte - M.rayos), 0, 1);
+      const k = limitarP((p.tiempo - M.rayos) / (M.ojo - M.rayos), 0, 1);
       $('.pelicula-escaneo b').textContent = String(Math.round(k * 100)).padStart(3, '0') + '%';
     }
     if (miraKeys) {
@@ -4270,218 +4276,227 @@ function montarPelicula(viewer, app, h) {
 }
 
 // ── Banda sonora sintetizada con Web Audio (sin archivos) ──────────────────────────────────────────
-// Re menor, oscura: un dron grave que respira, un tic-tac que se acelera durante la radiografía, silencios
-// secos, "braams" (metales graves y saturados) en cada fragmento, latidos, un golpe por ventilador que se
-// enciende y, en la ignición, todo junto con un colchón de acordes y un pulso épico. Todo se programa por
-// adelantado en ventanas cortas (programar) sobre el reloj del audio, con las mismas marcas del guion.
+// Re menor, 120 BPM. En el armado, cada escena trae un acorde nuevo y suma una capa (pulso, bajo, platillos,
+// arpegio); los golpes de las piezas son parte de la batería y van afinados al acorde. En el encendido la
+// base se vacía y vuelve a crecer; en la ignición entra completa; el estallido la suspende y el rearme la
+// devuelve hasta el golpe del título. Todo se programa por adelantado en ventanas cortas (programar) sobre
+// el reloj del audio, con las mismas marcas y eventos del guion que mueven la imagen.
 function crearSonido(guion) {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   let ctx;
   try { ctx = new AC(); } catch (err) { return null; }
-  const B = 60 / PELICULA_BPM, M = PELICULA_T;
+  const B = 60 / PELICULA_BPM, BAR = 4 * B, M = PELICULA_T;
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .25; comp.connect(master);
-  const salida = ctx.createGain(); salida.connect(comp);           // silencio (M)
-  const corte = ctx.createGain(); corte.connect(salida);           // los silencios del guion
-  const sala = ctx.createConvolver(), largo = Math.round(ctx.sampleRate * 4.5), ir = ctx.createBuffer(2, largo, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < largo; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / largo, 2.6); }
-  sala.buffer = ir; const salaGan = ctx.createGain(); salaGan.gain.value = .34; sala.connect(salaGan).connect(corte);
-  const bus = ctx.createGain(); bus.connect(corte); bus.connect(sala);   // con sala
-  const seco = ctx.createGain(); seco.connect(corte);                   // sin sala
+  const ganancia = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const compresor = (umbral, razon, ataque, suelta) => {
+    const c = ctx.createDynamicsCompressor(); c.threshold.value = umbral; c.ratio.value = razon; c.attack.value = ataque; c.release.value = suelta; return c;
+  };
+  // Mezcla: música (se agacha con cada golpe) y golpes → compresor → limitador → volumen final.
+  const master = ganancia(0), limite = compresor(-4, 20, .001, .09), comp = compresor(-14, 2.5, .006, .16);
+  const salida = ganancia(1), corte = ganancia(1), previo = ganancia(.55); // salida: silencio (M) · corte: el aliento
+  // El tope redondea los picos que se le escapan al limitador: nunca satura.
+  const tope = ctx.createWaveShaper(), curva = new Float32Array(2049);
+  for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); curva[i] = Math.sign(x) * (a < .6 ? a : .6 + .36 * Math.tanh((a - .6) / .36)); }
+  tope.curve = curva; const mitad = ganancia(.5);
+  corte.connect(salida).connect(previo).connect(comp).connect(limite).connect(mitad).connect(tope).connect(master).connect(ctx.destination);
+  const golpes = ganancia(1), agacha = ganancia(1), musica = ganancia(1); golpes.connect(corte); musica.connect(agacha).connect(corte);
+  const sala = ctx.createConvolver(), largo = Math.round(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, largo, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < largo; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / largo, 4); }
+  sala.buffer = ir;
+  const grave = ctx.createBiquadFilter(); grave.type = 'highpass'; grave.frequency.value = 220; // la sala no embarra los bajos
+  const salaGan = ganancia(.3); grave.connect(sala).connect(salaGan).connect(corte);
+  golpes.connect(grave); musica.connect(grave);
   const sat = ctx.createWaveShaper(); {
     const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 2.4) / Math.tanh(2.4); }
     sat.curve = c; sat.oversample = '2x';
   }
-  const satGan = ctx.createGain(); satGan.gain.value = .8; sat.connect(satGan); satGan.connect(bus);
+  sat.connect(ganancia(.5)).connect(golpes);
   const ruido = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   { const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const fuenteRuido = () => { const s = ctx.createBufferSource(); s.buffer = ruido; s.loop = true; return s; };
+
+  // ── Piezas básicas (t en segundos del reloj de audio) ──
   const env = (g, t, ataque, pico, caida) => {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pico, t + ataque);
     g.gain.exponentialRampToValueAtTime(.0001, t + ataque + caida);
   };
   const filtro = (tipo, f, q = .7) => { const x = ctx.createBiquadFilter(); x.type = tipo; x.frequency.value = f; x.Q.value = q; return x; };
-  const osc = (tipo, f) => { const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = f; return o; };
+  const unir = (nodos, destinos) => { for (let i = 1; i < nodos.length; i++) nodos[i - 1].connect(nodos[i]); for (const d of destinos) nodos[nodos.length - 1].connect(d); };
+  // Un oscilador con envolvente: de f0 a f1 en `baja` segundos.
+  function tono(t, tipo, f0, f1, baja, ataque, pico, caida, destinos, medio) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tipo;
+    o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + baja);
+    env(g, t, ataque, pico, caida); unir(medio ? [o, medio, g] : [o, g], destinos); o.start(t); o.stop(t + ataque + caida + .02);
+  }
+  function soplo(t, filtros, ataque, pico, caida, destino) {
+    const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = ruido; n.loop = true;
+    env(g, t, ataque, pico, caida); unir([n, ...filtros, g], [destino]); n.start(t, Math.random()); n.stop(t + ataque + caida + .02);
+  }
+  // La música baja un instante y vuelve: hace sitio al golpe y da el bombeo.
+  function agachar(t, hondo, vuelve = .22) {
+    agacha.gain.setTargetAtTime(1 - hondo, t, .004); agacha.gain.setTargetAtTime(1, t + .04, vuelve / 2.5);
+  }
 
-  // ── Instrumentos (t en segundos del reloj de audio) ──
-  function boom(t, f = 1) { // golpe grave que baja y retumba
-    const o = osc('sine', 62), g = ctx.createGain();
-    o.frequency.setValueAtTime(64, t); o.frequency.exponentialRampToValueAtTime(27, t + 2.2);
-    env(g, t, .006, .95 * f, 2.6); o.connect(g); g.connect(seco); g.connect(sat); o.start(t); o.stop(t + 3);
-    const n = fuenteRuido(), gn = ctx.createGain(); env(gn, t, .004, .45 * f, 1.6);
-    n.connect(filtro('lowpass', 260)).connect(gn).connect(bus); n.start(t, Math.random()); n.stop(t + 2);
-  }
-  function tic(t, v) { // el reloj de la radiografía
-    const n = fuenteRuido(), g = ctx.createGain(); env(g, t, .0008, .2 * v, .022);
-    n.connect(filtro('bandpass', 5600, 4)).connect(g).connect(bus); n.start(t, Math.random()); n.stop(t + .05);
-  }
-  function pulsoGrave(t, v) {
-    const o = osc('sine', 56), g = ctx.createGain(); o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(41, t + .2);
-    env(g, t, .004, .5 * v, .28); o.connect(g).connect(seco); o.start(t); o.stop(t + .35);
-  }
-  function pieza(t, f) { // una pieza que se materializa: golpe sordo y un ping digital lejano
-    const o = osc('sine', 90), g = ctx.createGain(); o.frequency.setValueAtTime(96, t); o.frequency.exponentialRampToValueAtTime(42, t + .25);
-    env(g, t, .003, .55 * f, .32); o.connect(g).connect(seco); o.start(t); o.stop(t + .4);
-    for (const [fr, v, d] of [[1318.5, .05, 0], [1975.5, .03, .045]]) {
-      const p = osc('sine', fr), gp = ctx.createGain(); env(gp, t + d, .002, v * f, .5); p.connect(gp).connect(bus); p.start(t + d); p.stop(t + d + .6);
-    }
-    const n = fuenteRuido(), gn = ctx.createGain(); env(gn, t, .001, .08 * f, .05);
-    n.connect(filtro('highpass', 6000)).connect(gn).connect(bus); n.start(t, Math.random()); n.stop(t + .08);
-  }
-  function braam(t, f = 1, dur = 2.6) { // metales graves, saturados, con el filtro abriéndose y cerrándose
-    const lp = filtro('lowpass', 120, 2.2), g = ctx.createGain();
-    lp.frequency.setValueAtTime(110, t); lp.frequency.exponentialRampToValueAtTime(700 + 500 * f, t + .22);
-    lp.frequency.exponentialRampToValueAtTime(160, t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3 * f, t + .05);
-    g.gain.setTargetAtTime(.17 * f, t + .3, .5); g.gain.setTargetAtTime(0, t + dur - .5, .35);
-    lp.connect(g); g.connect(sat); g.connect(bus);
-    for (const [m, d] of [[26, -9], [26, 9], [38, -6], [38, 7], [45, 4], [50, -5]]) {
-      const o = osc('sawtooth', mtof(m)); o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + dur + .5);
-    }
-    boom(t, .55 * f);
-  }
-  function barrido(t, dur, v = .09) { // el aire que mueve la franja de luz
-    const n = fuenteRuido(), bp = filtro('bandpass', 500, 5), g = ctx.createGain();
-    bp.frequency.setValueAtTime(420, t); bp.frequency.exponentialRampToValueAtTime(3600, t + dur * .55); bp.frequency.exponentialRampToValueAtTime(900, t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + dur * .5); g.gain.linearRampToValueAtTime(0, t + dur);
-    n.connect(bp).connect(g).connect(bus); n.start(t, Math.random()); n.stop(t + dur + .05);
-  }
-  function latido(t) {
-    for (const [d, v] of [[0, 1], [.27, .7]]) {
-      const o = osc('sine', 60), g = ctx.createGain(); o.frequency.setValueAtTime(64, t + d); o.frequency.exponentialRampToValueAtTime(38, t + d + .16);
-      env(g, t + d, .006, .85 * v, .26); o.connect(g).connect(seco); o.connect(sat); o.start(t + d); o.stop(t + d + .35);
-    }
-  }
-  function golpeLed(t, i) { // cada ventilador que despierta: golpe y una campana oscura que sube
-    const NOTAS = [62, 65, 69, 72, 74, 77, 81];
-    pulsoGrave(t, .9); boom(t, .28 + i * .05);
-    const f0 = mtof(NOTAS[Math.min(i, NOTAS.length - 1)]);
-    for (const [m, v] of [[1, .07], [2.76, .022], [5.4, .01]]) {
-      const o = osc('sine', f0 * m), g = ctx.createGain(); env(g, t, .002, v, 1.8 / m); o.connect(g).connect(bus); o.start(t); o.stop(t + 2);
-    }
-  }
-  function subida(t, dur) { // ruido y un tono que trepan hasta cortarse en seco
-    const n = fuenteRuido(), bp = filtro('bandpass', 300, 2), g = ctx.createGain();
-    bp.frequency.setValueAtTime(240, t); bp.frequency.exponentialRampToValueAtTime(6800, t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + dur - .02); g.gain.linearRampToValueAtTime(0, t + dur);
-    n.connect(bp).connect(g).connect(bus); n.start(t); n.stop(t + dur + .05);
-    for (const d of [-8, 8]) {
-      const o = osc('sawtooth', 73.4), go = ctx.createGain(); o.detune.value = d;
-      o.frequency.setValueAtTime(73.4, t); o.frequency.exponentialRampToValueAtTime(587, t + dur);
-      go.gain.setValueAtTime(0, t); go.gain.linearRampToValueAtTime(.04, t + dur - .02); go.gain.linearRampToValueAtTime(0, t + dur);
-      o.connect(filtro('lowpass', 1800)).connect(go).connect(bus); o.start(t); o.stop(t + dur + .05);
-    }
-  }
-  function choque(t) { // platillo enorme de la ignición
-    const n = fuenteRuido(), g = ctx.createGain(); env(g, t, .002, .32, 3.2);
-    n.connect(filtro('highpass', 2600)).connect(g).connect(bus); n.start(t); n.stop(t + 3.4);
-  }
+  // ── Armonía: bajo y acorde de cada compás ──
+  const ACORDES = {Dm: [38, 62, 65, 69], Bb: [34, 62, 65, 70], F: [41, 60, 65, 69], Gm: [31, 62, 67, 70], A: [33, 61, 64, 69]};
+  const PROG = ['Dm', 'Dm', 'Dm', 'Dm', 'Bb', 'Bb', 'F', 'F', 'Gm', 'Gm', 'Dm', 'Dm', 'A', 'A', 'Dm', 'Dm', 'Bb', 'A', 'Dm', 'Bb', 'Gm', 'A', 'Dm'];
+  const acorde = s => ACORDES[PROG[Math.min(PROG.length - 1, Math.max(0, Math.floor(s / BAR + .001)))]];
+
+  // ── Batería y notas ──
   function bombo(t, v = 1) {
-    const o = osc('sine', 150), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + .14);
-    env(g, t, .002, .9 * v, .5); o.connect(g).connect(seco); o.start(t); o.stop(t + .6);
+    tono(t, 'sine', 165, 46, .09, .001, .95 * v, .34, [golpes]); soplo(t, [filtro('highpass', 3000)], .001, .1 * v, .012, golpes); agachar(t, .6 * v);
   }
-  function caja(t, v = 1) { // golpe de caja grande con mucha sala
-    const n = fuenteRuido(), g = ctx.createGain(); env(g, t, .001, .34 * v, .3);
-    n.connect(filtro('bandpass', 1500, .8)).connect(g).connect(bus); n.start(t, Math.random()); n.stop(t + .4);
-    const o = osc('triangle', 190), go = ctx.createGain(); o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(140, t + .1);
-    env(go, t, .001, .25 * v, .14); o.connect(go).connect(bus); o.start(t); o.stop(t + .2);
+  function palma(t, v = 1) {
+    soplo(t, [filtro('bandpass', 1700, .9)], .001, .5 * v, .17, golpes); tono(t, 'triangle', 210, 160, .06, .001, .28 * v, .1, [golpes]);
   }
-  function arpa(t, nota, v) {
-    const o = osc('sawtooth', mtof(nota)), lp = filtro('lowpass', 1600, 3), g = ctx.createGain();
-    lp.frequency.setValueAtTime(2600, t); lp.frequency.exponentialRampToValueAtTime(500, t + .14);
-    env(g, t, .002, .035 * v, .16); o.connect(lp).connect(g).connect(bus); o.start(t); o.stop(t + .2);
+  const plato = (t, v, caida = .035) => soplo(t, [filtro('highpass', 8200)], .001, .16 * v, caida, musica);
+  const redoble = (t, v) => soplo(t, [filtro('bandpass', 1200 + 2200 * v, 1)], .001, .3 * v, .07, golpes);
+  function bajo(t, nota, v, brillo) {
+    const f = mtof(nota), lp = filtro('lowpass', 300, 4); lp.frequency.setValueAtTime(180 + 1500 * brillo, t); lp.frequency.exponentialRampToValueAtTime(140, t + .2);
+    tono(t, 'sawtooth', f, f, 1, .003, .3 * v, .2, [musica], lp); tono(t, 'sine', f, f, 1, .003, .34 * v, .2, [musica]);
   }
-  function brillo(t) { // destellos agudos sobre el título
-    [86, 89, 93, 98].forEach((m, i) => {
-      const o = osc('sine', mtof(m)), g = ctx.createGain(); env(g, t + i * .09, .01, .02, 2.4); o.connect(g).connect(bus); o.start(t + i * .09); o.stop(t + i * .09 + 2.6);
-    });
+  function arpa(t, nota, v, brillo) {
+    const lp = filtro('lowpass', 1600, 3); lp.frequency.setValueAtTime(900 + 4200 * brillo, t); lp.frequency.exponentialRampToValueAtTime(500, t + .13);
+    tono(t, 'sawtooth', mtof(nota), mtof(nota), 1, .002, .075 * v, .15, [musica], lp);
+  }
+  function acordeGrande(t, notas, v, dur) { // sierras abiertas: el tema de la ignición
+    for (const m of notas) for (const d of [-11, 0, 11]) {
+      const f = mtof(m) * Math.pow(2, d / 1200), lp = filtro('lowpass', 4200, .8); lp.frequency.setValueAtTime(5200, t); lp.frequency.exponentialRampToValueAtTime(900, t + dur);
+      tono(t, 'sawtooth', f, f, 1, .004, .045 * v, dur, [musica], lp);
+    }
   }
 
-  // ── Dron (siempre sonando, se mueve por automatización) y colchón del final ──
-  const dronF = filtro('lowpass', 140, 2.5), dronG = ctx.createGain(); dronG.gain.value = 0; dronF.connect(dronG).connect(bus);
-  const lfo = osc('sine', .07), lfoG = ctx.createGain(); lfoG.gain.value = 45; lfo.connect(lfoG).connect(dronF.frequency);
-  const dron = [[26, 0, 'sine', 1.4], [38, -9, 'sawtooth', .5], [38, 9, 'sawtooth', .5], [45, 4, 'sawtooth', .28]].map(([m, d, tipo, v]) => {
-    const o = osc(tipo, mtof(m)), g = ctx.createGain(); o.detune.value = d; g.gain.value = v * .3; o.connect(g).connect(dronF); return o;
-  });
-  const colF = filtro('lowpass', 400, .6), bombeo = ctx.createGain(), colG = ctx.createGain(); colG.gain.value = 0;
-  colG.connect(colF).connect(bombeo).connect(bus);
-  const colchon = [50, 53, 57, 60, 64, 69].map((m, i) => {
-    const a = osc('sawtooth', mtof(m)), b = osc('triangle', mtof(m)), g = ctx.createGain();
-    a.detune.value = i % 2 ? 6 : -6; g.gain.value = .05 / (1 + i * .15); a.connect(g); b.connect(g); g.connect(colG); return [a, b];
-  });
-  const ARP = [62, 69, 72, 76, 74, 69, 65, 72];
+  // ── Efectos ──
+  function boom(t, f = 1) {
+    tono(t, 'sine', 92, 30, .5, .002, .95 * f, 1.5, [golpes, sat]); soplo(t, [filtro('lowpass', 420)], .001, .6 * f, .5, golpes); agachar(t, .7, .5);
+  }
+  function choque(t, v = 1) { soplo(t, [filtro('highpass', 3200)], .001, .34 * v, 2.2, golpes); }
+  function calce(t, f, n) { // una pieza que calza: golpe, chasquido metálico y la nota del acorde
+    f = .35 + f * .95;
+    const a = acorde(t - inicio), nota = a[1 + n % 3] + 12;
+    tono(t, 'sine', 190, 52, .07, .001, .8 * f, .22, [golpes, sat]);
+    soplo(t, [filtro('bandpass', 2600, 1.2)], .0005, .75 * f, .045, golpes);
+    for (const [m, v, c] of [[1, .13, .5], [2.76, .07, .16], [5.4, .045, .07]]) tono(t, 'triangle', mtof(nota) * m, mtof(nota) * m, 1, .001, v * (.5 + f * .5), c, [golpes]);
+    agachar(t, .45 * f);
+  }
+  function escaneo(t, dur) { // el holograma: dos tonos finos que trepan y titilan
+    const base = mtof(acorde(t - inicio)[1] + 24);
+    for (let i = 0; i < 4; i++) tono(t + i * dur / 4, 'sine', base * (1 + i * .25), base * (1.12 + i * .25), dur / 4, .004, .035, dur / 3, [musica]);
+  }
+  function vuelo(t, dur, v) { // aire que crece hasta el calce y se corta ahí
+    const n = ctx.createBufferSource(), bp = filtro('bandpass', 300, 1.4), g = ctx.createGain(); n.buffer = ruido; n.loop = true;
+    bp.frequency.setValueAtTime(260, t); bp.frequency.exponentialRampToValueAtTime(2600, t + dur);
+    g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.12 + .22 * v, t + dur - .008); g.gain.linearRampToValueAtTime(0, t + dur);
+    unir([n, bp, g], [golpes]); n.start(t, Math.random()); n.stop(t + dur + .02);
+  }
+  function subida(t, dur, v = 1) { // ruido y un tono que trepan, y se cortan justo en la marca
+    const n = ctx.createBufferSource(), bp = filtro('bandpass', 300, 1.6), g = ctx.createGain(); n.buffer = ruido; n.loop = true;
+    bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(7500, t + dur);
+    g.gain.setValueAtTime(.002, t); g.gain.exponentialRampToValueAtTime(.3 * v, t + dur - .01); g.gain.linearRampToValueAtTime(0, t + dur);
+    unir([n, bp, g], [musica]); n.start(t); n.stop(t + dur + .02);
+    for (const d of [-9, 9]) {
+      const o = ctx.createOscillator(), lp = filtro('lowpass', 2400), go = ctx.createGain(); o.type = 'sawtooth'; o.detune.value = d;
+      o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(880, t + dur);
+      go.gain.setValueAtTime(.001, t); go.gain.exponentialRampToValueAtTime(.06 * v, t + dur - .01); go.gain.linearRampToValueAtTime(0, t + dur);
+      unir([o, lp, go], [musica]); o.start(t); o.stop(t + dur + .02);
+    }
+  }
+  function prende(t, i) { // un ventilador: chispa eléctrica, golpe y campana; cada uno más agudo
+    const nota = [62, 65, 69, 72, 74, 77, 81][i % 7];
+    tono(t, 'sine', 130, 44, .1, .001, .85, .4, [golpes, sat]);
+    tono(t, 'square', 120, 60, .12, .001, .16, .1, [golpes], filtro('bandpass', 2400, 1)); soplo(t, [filtro('highpass', 4800)], .0005, .4, .05, golpes);
+    for (const [m, v, c] of [[1, .2, 1.4], [2, .08, .8], [2.76, .06, .4]]) tono(t, 'sine', mtof(nota) * m, mtof(nota) * m, 1, .002, v, c, [golpes]);
+    agachar(t, .6);
+  }
+  const tajo = (t, i) => { tono(t, 'sine', 170 + i * 45, 70 + i * 20, .12, .001, .9, .26, [golpes, sat]); palma(t, .45 + i * .1); agachar(t, .5); };
+  const brillo = t => [74, 81, 86, 89, 93].forEach((m, i) => tono(t + i * B / 4, 'sine', mtof(m), mtof(m), 1, .004, .06, 2.2, [golpes]));
 
-  let inicio = 0, siguiente = 0, proximo = 0;
+  // ── Colchón: seis voces que siempre suenan y cambian de nota con el acorde ──
+  const colF = filtro('lowpass', 300, .7), colG = ganancia(0); colF.connect(colG).connect(musica);
+  const voces = [0, 1, 2, 3, 1, 3].map((v, i) => {
+    const o = ctx.createOscillator(), g = ganancia(i ? .07 : .2); o.type = 'sawtooth'; o.detune.value = i % 2 ? 7 : -7; o.connect(g).connect(colF);
+    return {o, nota: a => a[v] + (i > 3 ? -12 : 0)};
+  });
+
+  let inicio = 0, siguiente = 0, proximo = 0, calces = 0;
+  // La base, semicorchea a semicorchea. `pos`: lugar dentro del compás.
+  const ARP = [1, 2, 3, 2, 1, 3, 2, 3];
   function semicorchea(n) {
-    const s = n * B / 4, t = inicio + s, pos = n % 16;
-    if (s >= M.rayos && s < M.corte - .01) { // radiografía: el tic-tac se vuelve más denso escena a escena
-      const e = Math.floor((s - M.rayos) / (8 * B));
-      const dens = [4, 2, 2, 1, 1][Math.min(e, 4)];
-      if (pos % dens === 0) tic(t, (pos % 4 === 0 ? 1 : .55) * (.55 + e * .12));
-      if (e >= 1 && (pos === 0 || pos === 8 || (e >= 3 && pos % 4 === 0))) pulsoGrave(t, .5 + e * .1);
-    }
-    if (s >= M.fragmentos && s < M.sombra - .01) { // fragmentos: el reloj sigue, lejano, para no perder el pulso
-      if (pos % 4 === 0) tic(t, pos % 8 === 4 ? .5 : .32);
-      if (pos === 4 || pos === 12) pulsoGrave(t, .32);
-    }
-    if (s >= M.ignicion && s < M.negro) { // final: pulso épico a medio tiempo y un arpegio que vibra
-      const k = s < M.final + 2 * B * 4 ? 1 : Math.max(0, 1 - (s - M.final - 8 * B) / 3);
-      if (pos === 0 || pos === 10) { bombo(t, k); bombeo.gain.setValueAtTime(.35, t); bombeo.gain.linearRampToValueAtTime(1, t + .4); }
-      if (pos === 8) caja(t, k);
-      arpa(t, ARP[n % 8] + (pos >= 8 ? 12 : 0), .9 * k);
+    const s = n * B / 4, t = inicio + s, pos = n % 16, negra = pos % 4 === 0, a = acorde(s);
+    if (pos === 0) for (const v of voces) v.o.frequency.setTargetAtTime(mtof(v.nota(a)), t, .012);
+    if (s < M.rayos) return;
+    if (s < M.ojo) { // armado: una capa más en cada escena
+      const e = Math.floor((s - M.rayos) / (2 * BAR)), remate = s >= M.ojo - 2 * B;
+      if (e < 2 ? pos % 4 === 0 : e < 4 ? pos % 2 === 0 : true) plato(t, (pos % 4 === 2 ? .9 : negra ? .55 : .3) * (.6 + e * .1));
+      if (!remate && (e < 1 ? pos === 0 : e < 3 ? pos === 0 || pos === 10 : negra)) bombo(t, .5 + e * .08);
+      if (e >= 2 && !remate && (e < 3 ? pos === 8 : pos === 4 || pos === 12)) palma(t, .3 + e * .05);
+      if (e >= 1 && pos % 2 === 0) bajo(t, a[0] + (pos === 14 ? 12 : 0), .45 + e * .07, e * .1);
+      if (e >= 3) arpa(t, a[ARP[n % 8]] + (pos >= 8 ? 12 : 0), .5 + (e - 3) * .2, (e - 3) * .25);
+      if (remate) redoble(t, .3 + .6 * (s - M.ojo + 2 * B) / (2 * B));
+    } else if (s < M.aliento - .01) { // encendido: vacío, y crece hasta el aliento
+      const k = (s - M.ojo) / (M.aliento - M.ojo);
+      if (pos % 2 === 0) bajo(t, a[0], .5 + k * .3, .08 + k * .5);
+      if (pos % 4 === 2 || k > .5) plato(t, .25 + k * .5);
+      if (k < .5 ? pos === 0 || pos === 8 : negra) bombo(t, .6 + k * .3);
+      if (k > .5) arpa(t, a[ARP[n % 8]] + 12, k * .8, k * .7);
+      if (s >= M.ignicion - BAR) redoble(t, .2 + .8 * (s - M.ignicion + BAR) / BAR);
+    } else if (s >= M.ignicion && s < M.estalla) { // todo
+      if (negra) bombo(t, 1); if (pos === 4 || pos === 12) palma(t, .9);
+      plato(t, pos % 4 === 2 ? 1 : .45, pos % 4 === 2 ? .09 : .035);
+      if (pos % 4) bajo(t, a[0] + (pos % 4 === 2 ? 12 : 0), .9, .7);
+      arpa(t, a[ARP[n % 8]] + (pos % 8 >= 4 ? 24 : 12), 1, .9);
+      if ([0, 3, 6, 10, 12].includes(pos)) acordeGrande(t, [a[1], a[2], a[3], a[1] + 12], 1, .3);
+    } else if (s >= M.estalla && s < M.final) { // en el aire: solo el arpegio, y el rearme trae de vuelta la batería
+      const k = (s - M.estalla) / (M.final - M.estalla);
+      arpa(t, a[ARP[n % 8]] + 12, .8, .25 + k * .6);
+      if (pos % 4 === 2) plato(t, .5);
+      if (k >= .5) { if (pos % 2 === 0) bajo(t, a[0], .6, k * .6); redoble(t, .15 + 1.5 * (k - .5)); }
+    } else if (s >= M.final && s < M.negro) { // título: la base se aleja
+      const k = 1 - (s - M.final) / (M.negro - M.final);
+      arpa(t, a[ARP[n % 8]] + 12, .7 * k, .5 * k); if (pos === 0 && s > M.final) bombo(t, .7 * k); if (pos % 4 === 2) plato(t, .4 * k);
     }
   }
   function marca(e) {
     const t = inicio + e.t;
     switch (e.tipo) {
       case 'boom': boom(t, e.f); break;
-      case 'pieza': pieza(t, e.f); break;
-      case 'braam': braam(t, e.f, e.dur); break;
-      case 'barrido': barrido(t, e.dur); break;
-      case 'vuela': barrido(t, e.dur, .05); break;
-      case 'latido': latido(t); break;
-      case 'ojo': braam(t, .7, 3.4); pulsoGrave(t, 1); break;
-      case 'led': golpeLed(t, e.i); break;
-      case 'subida': subida(t, e.dur); break;
-      case 'ignicion': braam(t, 1.6, 4.2); boom(t, 1.3); choque(t); break;
-      case 'final': boom(t, .6); brillo(t + .1); break;
+      case 'escaneo': escaneo(t, e.dur); break;
+      case 'vuela': vuelo(t, e.dur, e.f); break;
+      case 'pieza': if (e.f >= .9) boom(t, .6 * e.f); calce(t, e.f, calces++); break;
+      case 'encaje': calce(t, e.f, calces++); break;
+      case 'subida': subida(t, e.dur, e.f); break;
+      case 'ojo': boom(t, .9); prende(t, 0); break;
+      case 'led': prende(t, e.i); break;
+      case 'tajo': tajo(t, e.i); break;
+      case 'ignicion': boom(t, 1.1); choque(t); break;
+      case 'estalla': boom(t, 1.1); choque(t, .9); acordeGrande(t, [50, 62, 67, 70, 74], 1.2, 2.4); break;
+      case 'final': boom(t, 1.1); choque(t, .8); calce(t, .9, 0); acordeGrande(t, [50, 57, 62, 65, 69, 74], 1.2, 3.4); brillo(t + B); break;
     }
   }
-  function automatizar() { // dron, silencios, colchón y volumen
-    const at = s => inicio + s, g = dronG.gain, f = dronF.frequency;
-    g.setValueAtTime(0, at(0)); g.linearRampToValueAtTime(.55, at(3.5)); g.linearRampToValueAtTime(.8, at(M.corte));
-    f.setValueAtTime(110, at(0)); f.linearRampToValueAtTime(320, at(M.corte));
-    f.setValueAtTime(170, at(M.fragmentos)); g.setValueAtTime(.6, at(M.fragmentos));
-    g.setValueAtTime(.6, at(M.sombra)); g.linearRampToValueAtTime(.45, at(M.ojo));
-    f.setValueAtTime(130, at(M.despierta)); f.linearRampToValueAtTime(700, at(M.hueco));
-    g.linearRampToValueAtTime(.7, at(M.hueco)); g.setValueAtTime(.32, at(M.ignicion)); g.linearRampToValueAtTime(0, at(M.fin));
-    // Silencios secos: el corte de la radiografía, el negro antes de despertar y el hueco de la ignición.
-    const C = corte.gain;
-    for (const [a, b] of [[M.corte, M.fragmentos], [M.sombra, M.despierta], [M.hueco, M.ignicion]]) {
-      C.setValueAtTime(1, at(a) - .012); C.linearRampToValueAtTime(0, at(a)); C.setValueAtTime(0, at(b) - .004); C.linearRampToValueAtTime(1, at(b));
-    }
-    colG.gain.setValueAtTime(0, at(M.ignicion)); colG.gain.linearRampToValueAtTime(.7, at(M.ignicion + 1.2));
-    colF.frequency.setValueAtTime(500, at(M.ignicion)); colF.frequency.exponentialRampToValueAtTime(3400, at(M.ignicion + 1.5));
-    colF.frequency.setValueAtTime(3400, at(M.final)); colF.frequency.exponentialRampToValueAtTime(420, at(M.fin));
-    colG.gain.setValueAtTime(.7, at(M.negro - 1)); colG.gain.linearRampToValueAtTime(0, at(M.fin + .3));
-    master.gain.setValueAtTime(.9, at(M.fin - .6)); master.gain.linearRampToValueAtTime(0, at(M.fin + .4));
+  function automatizar() { // colchón, aliento y volumen
+    const at = s => inicio + s, linea = (p, puntos) => puntos.forEach(([s, v], i) => i ? p.linearRampToValueAtTime(v, at(s)) : p.setValueAtTime(v, at(s)));
+    linea(colG.gain, [[0, 0], [2, .5], [M.ojo - .02, .8], [M.ojo, .35], [M.aliento, .7], [M.ignicion, .75], [M.estalla, .75], [M.estalla + .3, 1.1], [M.final, .9], [M.fin - .4, 0]]);
+    linea(colF.frequency, [[0, 160], [M.rayos, 260], [M.ojo - .02, 1100], [M.ojo, 200], [M.aliento, 1500], [M.ignicion, 2200], [M.estalla, 2000], [M.final - BAR, 700], [M.final, 2600], [M.fin, 200]]);
+    const C = corte.gain; C.setValueAtTime(1, at(M.aliento) - .01); C.linearRampToValueAtTime(0, at(M.aliento)); C.setValueAtTime(0, at(M.ignicion) - .003); C.linearRampToValueAtTime(1, at(M.ignicion));
+    master.gain.setValueAtTime(.9, at(M.negro)); master.gain.linearRampToValueAtTime(0, at(M.fin));
   }
 
   const ahora = () => ctx.currentTime;
   return {
-    // Empieza la banda sonora dentro de `retardo` segundos y devuelve su reloj (segundos desde el comienzo).
+    // Empieza la banda sonora dentro de `retardo` segundos y devuelve su reloj: los segundos de lo que se
+    // está oyendo, es decir, descontando lo que el sonido tarda en salir (mucho con audífonos Bluetooth).
     arrancar(retardo = .7) {
-      inicio = ahora() + retardo; siguiente = 0; proximo = 0;
+      inicio = ahora() + retardo; siguiente = 0; proximo = 0; calces = 0;
       master.gain.setValueAtTime(.9, ahora());
-      lfo.start(inicio); for (const o of dron) o.start(inicio);
-      for (const [a, b] of colchon) { a.start(inicio); b.start(inicio); }
+      for (const v of voces) { v.o.frequency.setValueAtTime(mtof(v.nota(ACORDES.Dm)), inicio); v.o.start(inicio); }
       automatizar();
-      return () => ctx.currentTime - inicio;
+      let retraso = null;
+      return () => {
+        const r = Math.min(.5, Math.max(0, ctx.outputLatency || ctx.baseLatency || 0));
+        retraso = retraso === null || Math.abs(r - retraso) > .08 ? r : retraso + (r - retraso) * .02;
+        return ctx.currentTime - inicio - retraso;
+      };
     },
-    programar() {
-      const hasta = ahora() - inicio + .3;
+    programar(hasta = ahora() - inicio + .3) {
       while (siguiente * B / 4 <= hasta) { semicorchea(siguiente); siguiente++; }
       while (proximo < guion.length && guion[proximo].t <= hasta) { if (guion[proximo].t >= 0) marca(guion[proximo]); proximo++; }
     },

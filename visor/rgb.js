@@ -38,13 +38,16 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
   secuencia.forEach((f, i) => { f.orden = Math.min(i, encendidos.length - 1); });
   const ultimoVentilador = encendidos[encendidos.length - 1];
   let escalon = null, ultimoRetardo = 0, rampa = .45, subida = .9; // escalon: segundos desde el encendido; null = todos a la vez
-  // tiempos: lista explícita (segundos, en el mismo orden); si no, base + orden · paso.
-  function escalonar({base = .35, paso = .38, rampa: r = .45, tiempos = null} = {}) {
-    for (const f of fans) f.retardo = tiempos ? tiempos[Math.min(f.orden, tiempos.length - 1)] : base + f.orden * paso;
-    ultimoRetardo = Math.max(0, ...fans.map(f => f.retardo)); rampa = r;
+  let golpe = 0, retardoLogo = 0; // golpe: destello extra con que prende cada uno
+  // tiempos: lista en el mismo orden, o segundos por pieza ({cooler: 0, lado0: 2, gpu: 5}); si no, base + orden · paso.
+  function escalonar({base = .35, paso = .38, rampa: r = .45, tiempos = null, golpe: g = 0} = {}) {
+    for (const f of fans) f.retardo = tiempos && !Array.isArray(tiempos) ? tiempos[f.parte && f.parte.key] ?? 0 : tiempos ? tiempos[Math.min(f.orden, tiempos.length - 1)] : base + f.orden * paso;
+    retardoLogo = tiempos && tiempos.gpu !== undefined ? tiempos.gpu : ultimoVentilador ? ultimoVentilador.retardo : 0;
+    ultimoRetardo = Math.max(retardoLogo, ...fans.map(f => f.retardo)); rampa = r; golpe = g;
   }
   escalonar();
-  const nivel = f => escalon === null ? 1 : suave(Math.min(1, Math.max(0, (escalon - f.retardo) / rampa)));
+  const nivel = r => escalon === null ? 1 : suave(Math.min(1, Math.max(0, (escalon - r) / rampa)));
+  const destello = r => escalon === null || escalon < r ? 1 : 1 + golpe * Math.exp(-(escalon - r) / .16);
   const luces = estudio.map(l => ({l, i: l.intensity}));
   const entornos = [];
   for (const p of parts) for (const m of p.mats) if (m.envMapIntensity !== undefined) entornos.push({m, e: m.envMapIntensity});
@@ -88,9 +91,9 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
     mat.userData.base.emissive.setScalar(Math.max(r,g,b) * (f.apagado ? .15 : 1));
   }
   function colorear() {
-    const kTodos = suave(mezcla);
+    const kTodos = suave(mezcla), brilloBase = brillo;
     for (const f of fans) {
-      const k = kTodos * nivel(f);
+      const k = kTodos * nivel(f.retardo); brillo = brilloBase * destello(f.retardo);
       const fase = (t * .10 + f.desfase) % 1;
       if (f.tipo === 'g20a') {
         for (const [i, offset] of fasesTiras.entries()) iluminar(f.segmentos[i], fase + offset, K_ARGB * .82, k);
@@ -137,7 +140,9 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
       }
       if (f.barrido) dibujarBarrido(f, k, fase);
     }
-    if (logoGpu.length) iluminar(logoGpu, t * .10 + .63, 1.27, kTodos * nivel(ultimoVentilador));
+    brillo = brilloBase * destello(retardoLogo);
+    if (logoGpu.length) iluminar(logoGpu, t * .10 + .63, 1.27, kTodos * nivel(retardoLogo));
+    brillo = brilloBase;
     for (const p of afectadas) aplicarBrillo(p);
   }
   function paso(dt, transcurrido) {
@@ -147,7 +152,7 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
       aplicarEstudio();
     }
     if (mezcla <= 0 && !cambio) return false;
-    if (escalon !== null) { escalon += transcurrido; if (escalon > ultimoRetardo + rampa + .2) escalon = null; }
+    if (escalon !== null) { escalon += transcurrido; if (escalon > ultimoRetardo + rampa + (golpe ? 1 : .2)) escalon = null; }
     const anima = mezcla > 0 && !quieto.matches;
     if (anima) {
       t += transcurrido;
@@ -171,7 +176,8 @@ function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBri
     },
     // Momento (en segundos desde el encendido escalonado) en que se prende cada ventilador, en orden.
     get retardos() { return fans.map(f => f.retardo).sort((a, b) => a - b); },
-    get cantidad() { return encendidos.length; },
+    // La película lleva el encendido con su propio reloj.
+    set escalon(s) { if (escalon !== null) escalon = s; },
     get penumbra() { return penumbra; },
     set penumbra(v) { if (v !== penumbra) { penumbra = v; aplicarEstudio(); } },
     get brillo() { return brillo; },
