@@ -315,7 +315,7 @@ float ruido3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   // Lo que imagen.js necesita saber del momento: cuánto piso y halo hay, y si es una radiografía (sin revelar).
   const ambiente = () => {
     const rx = !!(pelicula && pelicula.radiografia);
-    return {piso: rx ? 0 : chasis ? chasis.alpha : 1, halo: .16 + (modoRgb ? modoRgb.halo : 0), led: modoRgb ? modoRgb.nivel : 0, crudo: rx, contacto: shadow, anima: !muestra};
+    return {piso: rx ? 0 : (chasis ? chasis.alpha : 1) * (pelicula ? pelicula.piso : 1), halo: .16 + (modoRgb ? modoRgb.halo : 0), led: modoRgb ? modoRgb.nivel : 0, crudo: rx, contacto: shadow, anima: !muestra};
   };
   let muestra = 0, refinando = false; // muestras acumuladas con todo quieto
   function render() {
@@ -386,7 +386,7 @@ float ruido3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
     const rx = !!(pelicula && pelicula.rayos && !enPelicula());
     if (rx) pelicula.alfasRayos();
     const base = chasis ? chasis.alpha : (aislado ? 0 : 1);
-    shadow.material.opacity = base; shadow.visible = base > .003 && !rx;
+    shadow.material.opacity = base * (pelicula ? pelicula.piso : 1); shadow.visible = base > .003 && !rx;
     if (sombras) renderer.shadowMap.needsUpdate = true;
     if (modoRgb && modoRgb.paso(dt, Math.min(.75, transcurrido))) activo = true;
     if (modoAire && modoAire.paso(dt)) activo = true;

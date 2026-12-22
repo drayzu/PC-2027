@@ -1,8 +1,8 @@
-// Modo película: una revelación, no un comercial. Primero el PC aparece como radiografía, pieza por pieza,
-// mientras unos datos técnicos se descifran en pantalla. Corte a negro y silencio. Después, a oscuras y en
-// blanco y negro, una luz rasante recorre fragmentos sueltos. Por último despierta: se enciende la corona
-// RGB del GameMax como un ojo, luego un ventilador tras otro, y todo estalla en color. Corre sola;
-// Espacio la pausa.
+// Modo película: el armado. Cada pieza se escanea como holograma fuera del gabinete, se vuelve real y vuela a
+// su sitio para calzar justo en un tiempo de la música, mientras sus datos se descifran en pantalla. Corte a
+// negro y silencio. Después, en blanco y negro, una luz rasante recorre fragmentos sueltos. Por último
+// despierta: se enciende la corona RGB del GameMax como un ojo, luego un ventilador tras otro, y todo estalla
+// en color. Corre sola; Espacio la pausa.
 // crearPelicula (motor: piezas, luces y cámara en función del tiempo) vive dentro de view.js;
 // montarPelicula (capa de cine, teclado y sonido) la monta ui.js. Cuando hay sonido, el reloj de la
 // película es el del audio: así la imagen y la música no se desfasan, y la pausa detiene las dos.
@@ -16,7 +16,7 @@ const PELICULA_BPM = 100;
 // Marcas del guion, en segundos. La imagen y el sonido se arman sobre las mismas, y todas caen en la
 // grilla de 100 BPM (negra = 0,6 s, compás = 2,4 s) para que la segunda mitad no pierda el pulso.
 const PELICULA_T = {
-  rayos: 4.8,        // empieza la radiografía (cinco escenas de dos compases)
+  rayos: 4.8,        // empieza el armado (seis escenas, 40 negras)
   corte: 28.8,       // negro y silencio, una negra
   fragmentos: 29.4,  // cuatro planos de un compás con luz rasante; el tic-tac sigue, apagado
   sombra: 39,        // negro otra vez, dos negras
@@ -55,30 +55,41 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
     cooler: {lineas: ['DISIPACIÓN', 'GAMEMAX GAMMA 500 RGB', 'CINCO HEATPIPES DE COBRE']},
     gpu: {lineas: ['GRÁFICA', 'RADEON RX 9070 GRE', 'GIGABYTE GAMING OC · 12 GB']},
     psu: {lineas: ['ENERGÍA', 'XILENCE PERFORMANCE X+', '750 W']},
-    wd: {lineas: ['DISCOS', 'WD BLUE 1 TB · CRUCIAL BX500 960 GB', 'CRUCIAL MX100 256 GB'], grupo: ['wd', 'bx', 'mx']},
+    wd: {lineas: ['DISCOS', 'WD BLUE · BX500 · MX100', '1 TB · 960 GB · 256 GB'], grupo: ['wd', 'bx', 'mx']},
     lado0: {lineas: ['FLUJO DE AIRE', '7 VENTILADORES', '6 XIGMATEK G20A ARGB · 1 DE ACRÍLICO'], grupo: VENT},
     glassSide: {lineas: ['CIERRE', 'CRISTAL TEMPLADO', 'PANEL DE ACERO · FILTRO ANTIPOLVO'], grupo: CIERRE}
   };
 
-  // ── Acto I · Radiografía ─────────────────────────────────────────────────────────────────────────
-  // Cinco escenas de dos compases. La cámara viaja de `de` a `a` ([giro, elevación, acercamiento];
-  // giro 0 = lado del cristal, π/2 = frente). `llega`: en qué tiempo (negra) se materializa cada pieza.
-  const RAYOS = [
-    {keys: ['chassis', 'roofIO'], ver: ['chassis'], de: [1.0, .62, .74], a: [.64, .34, .88], llega: [0, .5], desde: ARRIBA},
-    {keys: ['board', 'cpu'], ver: ['board'], de: [.04, .1, .86], a: [.36, .22, 1.02], llega: [0, 4], desde: LADO},
-    {keys: ['hyper1', 'hyper2', 'patriot', 'nvme', 'cooler'], ver: ['board', 'cooler'], de: [1.05, .32, .86], a: [.72, .18, .98], llega: [0, .5, 1, 3, 5], desde: LADO},
-    {keys: ['gpu', 'psu', 'wd', 'bx', 'mx'], ver: ['chassis'], de: [-.2, -.1, .98], a: [.3, .02, 1.06], llega: [0, 2, 4, 4.5, 5],
-      desde: {gpu: LADO, psu: ATRAS, wd: ATRAS, bx: ATRAS, mx: ATRAS}},
-    {keys: [...VENT, 'loom', 'cablesTraseros', ...CIERRE], ver: ['chassis'], de: [.78, .2, .88], a: [1.12, .3, .98],
-      llega: [0, .5, 1, 1.5, 2.5, 3, 3.5, 4, 4, 6, 6.5, 7, 7.5], desde: ARRIBA}
+  // ── Acto I · Armado ──────────────────────────────────────────────────────────────────────────────
+  // La cámara viaja de `de` a `a` ([giro, elevación, acercamiento]; giro 0 = lado del cristal, π/2 = frente).
+  // `dur`: tiempos (negras) de la escena; entre todas suman los 40 que van de `rayos` a `corte`.
+  // `llega`: en qué tiempo calza cada pieza. Antes necesita su vuelo (VUELO segundos: escaneo y viaje).
+  const VUELO = 1.2;
+  const ARMADO = [
+    {dur: 6, keys: ['chassis', 'roofIO'], ver: ['chassis'], de: [1.05, .34, .9], a: [.66, .16, 1.08], llega: [4, 4], desde: ARRIBA},
+    {dur: 8, keys: ['board', 'cpu'], ver: ['board'], de: [.62, .2, .92], a: [.2, .1, 1.22], llega: [2.5, 5.5], desde: LADO},
+    {dur: 8, keys: ['hyper1', 'hyper2', 'patriot', 'nvme', 'cooler'], ver: ['board'], de: [.95, .26, 1.12], a: [.5, .14, 1.08], llega: [2, 2.5, 3, 4.5, 7], desde: LADO},
+    // La fuente y los discos entran por el lado del panel de servicio: la cámara pasa atrás.
+    {dur: 6, keys: ['psu', 'wd', 'bx', 'mx'], ver: ['chassis'], de: [-2.45, .2, .98], a: [-2.85, .12, 1.12], llega: [2, 4.5, 4.9, 5.3],
+      desde: {psu: ATRAS, wd: LADO, bx: ATRAS, mx: ATRAS}},
+    {dur: 5, keys: ['gpu'], ver: ['gpu', 'cooler'], de: [.78, .2, .86], a: [.42, .1, 1.04], llega: [3.5], desde: LADO},
+    {dur: 7, keys: [...VENT, 'loom', 'cablesTraseros', 'dustTop', 'service', 'glassSide', 'glassFront'], ver: ['chassis'], de: [.4, .24, .82], a: [.86, .1, .98],
+      llega: [2, 2.5, 3, 3.5, 4, 4.25, 4.5, 3, 3, 5.25, 5.25, 5.75, 6.25],
+      desde: {lado0: LADO, lado1: LADO, trasero: [-1, 0, 0], rojoInf: LADO, techo0: ARRIBA, techo1: ARRIBA, techo2: ARRIBA,
+        loom: ATRAS, cablesTraseros: [-1, 0, 0], dustTop: ARRIBA, service: ATRAS, glassSide: LADO, glassFront: [1, 0, 0]}}
   ];
+  // Desde qué distancia (mm) llega cada una; las grandes, desde más lejos.
+  const LEJOS = {chassis: 46, roofIO: 46, board: 190, cpu: 80, cooler: 170, gpu: 165, psu: 240, wd: 190, nvme: 80, hyper1: 110, hyper2: 110, patriot: 110,
+    glassSide: 210, glassFront: 210, service: 190, dustTop: 120, trasero: 120, loom: 90};
+  // Las que además sacuden un poco la cámara al calzar.
+  const PESO = {chassis: .7, board: .3, cpu: .12, cooler: .35, psu: .35, gpu: .7, glassSide: .25, glassFront: .4};
   // ── Acto II · Fragmentos ─────────────────────────────────────────────────────────────────────────
   // Planos cercanos a oscuras; una franja de luz (foco estrecho) se desliza por `barrido` sobre el punto `t`.
   // `luz`: desde dónde ilumina, relativo al punto. `chasis`: encuadra el gabinete entero en vez de un punto.
   const DUR_F = 2.4; // un compás por plano
   const FRAG = [
-    {t: [-36 + PC_OFFSET[0], 200 + PC_OFFSET[1], 119 + PC_OFFSET[2]], f: 96, de: [-.42, .12], a: [.1, .2], luz: [60, 230, 170], barrido: [170, 0, 0]},
-    {t: [10 + PC_OFFSET[0], 104 + PC_OFFSET[1], 100 + PC_OFFSET[2]], f: 72, de: [.95, -.05], a: [.2, .05], luz: [-30, 190, 190], barrido: [200, 0, 0]},
+    {pieza: 'cooler', de: [.95, .16, 1.25], a: [.6, .1, 1.5], luz: [230, 170, 200], barrido: [150, -60, 0]},
+    {t: [10 + PC_OFFSET[0], 104 + PC_OFFSET[1], 100 + PC_OFFSET[2]], f: 120, de: [.8, .12], a: [.25, .08], luz: [-30, 190, 230], barrido: [230, 0, 0]},
     // Los dos ventiladores laterales, junto al frente.
     {t: [140, 250, -40], f: 380, de: [.05, .1], a: [.4, .18], luz: [240, 60, 260], barrido: [0, 380, 0]},
     {chasis: true, de: [.98, -.05, .92], a: [.74, .02, 1.02], luz: [560, 300, 260], barrido: [0, 0, 620]}
@@ -97,31 +108,36 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   ev(0, 'aclarar');
   ev(.9, 'intro', {texto: 'PROYECTO PC-2027'});
   ev(2.4, 'boom', {f: .7});
-  ev(2.6, 'intro', {texto: 'ESCANEO ESTRUCTURAL', segunda: true});
+  ev(2.6, 'intro', {texto: 'SECUENCIA DE ARMADO', segunda: true});
   ev(M.rayos - .25, 'intro', {texto: null});
 
   const total = Object.keys(DATOS).filter(k => byKey.has(k)).length;
   let n = 0;
-  RAYOS.forEach((s, i) => {
-    const t0 = M.rayos + i * 2 * BAR;
-    toma(t0, 2 * BAR, poseVer(s.ver, s.de), poseVer(s.ver, s.a), i ? 'sale' : 'suave');
+  let inicioEscena = M.rayos;
+  ARMADO.forEach((s, i) => {
+    const t0 = inicioEscena; inicioEscena += s.dur * B;
+    toma(t0, s.dur * B, poseVer(s.ver, s.de), poseVer(s.ver, s.a), i ? 'sale' : 'suave');
     s.keys.forEach((k, j) => {
       if (!byKey.has(k) || vuelos.has(k)) return;
-      const llegada = t0 + s.llega[Math.min(j, s.llega.length - 1)] * B;
+      const llegada = t0 + s.llega[Math.min(j, s.llega.length - 1)] * B, grande = k === 'chassis' || k === 'roofIO';
+      const dur = grande ? 2.4 : VUELO, inicio = llegada - dur;
       const dir = Array.isArray(s.desde) ? s.desde : s.desde && s.desde[k];
-      const off = dir && !quieto.matches ? new T.Vector3(...dir).normalize().multiplyScalar(k === 'chassis' ? 60 : 26) : null;
-      vuelos.set(k, {inicio: llegada, dur: k === 'chassis' ? 1.9 : .8, off, semilla: (j * 37 + i * 11) % 17});
-      ev(llegada, 'pieza', {f: k === 'chassis' ? 1 : s.keys.length > 3 ? .45 : .75});
+      const off = dir && !quieto.matches ? new T.Vector3(...dir).normalize().multiplyScalar(LEJOS[k] ?? 130) : null;
+      // solida: cuándo deja de ser holograma; desde ahí viaja hasta `llegada`.
+      vuelos.set(k, {inicio, solida: inicio + dur * (grande ? .78 : .4), llegada, off, semilla: (j * 37 + i * 11) % 17});
+      if (k !== 'roofIO') ev(llegada, 'pieza', {f: grande ? 1 : k === 'gpu' ? .95 : s.keys.length > 5 ? .45 : .75});
+      if (PESO[k]) { impactos.push({t: llegada, f: PESO[k]}); ev(llegada - dur * .6, 'vuela', {dur: dur * .6}); }
       const d = DATOS[k];
       if (d) {
         const keys = (d.grupo || [k]).filter(x => byKey.has(x)), c = centro(keys);
-        ev(llegada + .05, 'dato', {n: ++n, total, lineas: d.lineas, coords: c ? `X ${num(c.x)}  Y ${num(c.y)}  Z ${num(c.z)}` : ''});
-        ev(llegada, 'mira', {keys});
+        ev(inicio + .02, 'dato', {n: ++n, total, lineas: d.lineas, coords: c ? `X ${num(c.x)}  Y ${num(c.y)}  Z ${num(c.z)}` : ''});
+        ev(inicio + .02, 'mira', {keys});
       }
     });
   });
   // Lo que no está en el guion aparece con el gabinete.
-  for (const p of parts) if (!vuelos.has(p.key)) vuelos.set(p.key, {inicio: M.rayos, dur: 1.9, off: null, semilla: 3});
+  const conChasis = vuelos.get('chassis');
+  for (const p of parts) if (!vuelos.has(p.key)) vuelos.set(p.key, {...(conChasis || {inicio: M.rayos, solida: M.rayos, llegada: M.rayos}), off: null, semilla: 3});
   ev(M.corte - 2.4, 'subida', {dur: 2.4});
   ev(M.corte - .15, 'dato', {ocultar: true}); ev(M.corte - .15, 'mira', {keys: null});
 
@@ -129,7 +145,8 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   ev(M.corte, 'gris', {v: true});
   FRAG.forEach((f, i) => {
     const t0 = M.fragmentos + i * DUR_F;
-    if (f.chasis) toma(t0, DUR_F, poseVer(['chassis'], f.de), poseVer(['chassis'], f.a), 'lineal');
+    if (f.pieza) toma(t0, DUR_F, poseVer([f.pieza], f.de), poseVer([f.pieza], f.a), 'lineal');
+    else if (f.chasis) toma(t0, DUR_F, poseVer(['chassis'], f.de), poseVer(['chassis'], f.a), 'lineal');
     else toma(t0, DUR_F, poseMacro(f, f.de), poseMacro(f, f.a), 'lineal');
     ev(t0, 'braam', {f: i === FRAG.length - 1 ? 1.3 : .85 + i * .1, dur: DUR_F + .2}); ev(t0, 'barrido', {dur: DUR_F});
     impactos.push({t: t0, f: .35});
@@ -147,7 +164,11 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   ev(M.ojo + 4 * B, 'subida', {dur: M.hueco - M.ojo - 4 * B}); // trepa desde el compás siguiente al ojo
   ev(M.ignicion, 'ignicion'); impactos.push({t: M.ignicion, f: 1.5});
   // Final: la cámara se aleja girando mientras todo se calma; el título y negro.
-  toma(M.ignicion, M.fin - M.ignicion + 1, poseVer(['chassis'], [.3, .09, .76]), poseVer(['chassis'], [.3 + 1.9, .16, 1.0]), 'sale');
+  // Gira por el lado de los cristales y se detiene en la mejor vista; en el título, el equipo sube y deja libre el tercio inferior.
+  const cierre0 = poseVer(['chassis'], [-.06, .05, 1.16]), cierre1 = poseVer(['chassis'], [.66, .12, .98]), cierre2 = poseVer(['chassis'], [.84, .1, .78]);
+  if (cierre2) cierre2.t.y -= 112;
+  toma(M.ignicion, M.final - M.ignicion, cierre0, cierre1, 'suave');
+  toma(M.final, M.fin - M.final + 1, cierre1, cierre2, 'suave');
   ev(M.final, 'final'); ev(M.negro, 'negro'); ev(M.fin + .2, 'fin');
   eventos.sort((x, y) => x.t - y.t); impactos.sort((x, y) => x.t - y.t);
 
@@ -167,32 +188,41 @@ function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, re
   // ── Rayos X: cada pieza recibe un material propio que solo dibuja sus bordes (fresnel aditivo) ─────
   // y una línea de escaneo que la recorre de arriba abajo al materializarse.
   const azulRx = new T.Color(.62, .8, 1), mentaRx = new T.Color(.42, .95, .8);
-  const uRx = {color: {value: azulRx.clone()}, fuerza: {value: .3}};
+  // lineal: 0 en la vista «Rayos X» (valores de pantalla) y 1 en la película, donde convive con piezas reales y se revela.
+  const uRx = {lineal: {value: 0}, color: {value: azulRx.clone()}, fuerza: {value: .3}};
   const vertRx = `varying vec3 vN, vV; varying float vY;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.); vY = w.y; vec4 mv = viewMatrix * w;
   vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
-  const fragRx = `uniform vec3 color; uniform float fuerza, alfa, corte, banda, densidad; varying vec3 vN, vV; varying float vY;
+  const fragRx = `uniform vec3 color; uniform float lineal, fuerza, alfa, corte, banda, densidad; varying vec3 vN, vV; varying float vY;
 void main(){
   float d = vY - corte; if (d < 0.) discard;
   float f = 1. - abs(dot(normalize(vN), normalize(vV)));
   float r = (pow(f, 2.2) * .6 + .03) * fuerza * densidad * alfa + exp(-d / banda) * .9 * densidad * alfa;
-  gl_FragColor = vec4(color * r, 1.);
+  vec3 c = color * r; gl_FragColor = vec4(mix(c, pow(c, vec3(1.7)) * 2.2, lineal), 0.);
 }`;
   // Piezas con muchas capas una detrás de otra (aletas, cables, rejillas): sumadas se quemarían en blanco.
   const DENSAS = {cooler: .3, gpu: .2, loom: .4, psu: .5, wd: .6, cablesTraseros: .55, patriot: .8};
   const rayos = new Map();
   for (const p of parts) {
-    const u = {color: uRx.color, fuerza: uRx.fuerza, alfa: {value: 0}, corte: {value: -1e5}, banda: {value: 5},
+    const u = {lineal: uRx.lineal, color: uRx.color, fuerza: uRx.fuerza, alfa: {value: 0}, corte: {value: -1e5}, banda: {value: 5},
       densidad: {value: DENSAS[p.key] ?? 1}};
-    const mat = new T.ShaderMaterial({uniforms: u, vertexShader: vertRx, fragmentShader: fragRx, side: T.DoubleSide,
-      blending: T.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false});
-    const mallas = []; p.group.traverse(o => { if (o.isMesh) mallas.push([o, o.material]); });
-    rayos.set(p.key, {u, mat, mallas});
+    const holograma = (uniforms, extra) => new T.ShaderMaterial({uniforms, vertexShader: vertRx, fragmentShader: fragRx, side: T.DoubleSide,
+      blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, ...extra});
+    const mat = holograma(u), uG = {...u, alfa: {value: 0}, corte: {value: -1e5}};
+    // Gemelas: la misma malla con el holograma encima, para el destello con que la pieza se vuelve real y calza.
+    const matG = holograma(uG, {depthTest: true, side: T.FrontSide});
+    const mallas = [], gemelas = []; p.group.traverse(o => { if (o.isMesh) mallas.push([o, o.material, o.castShadow]); });
+    for (const [o] of mallas) { const g = new T.Mesh(o.geometry, matG); g.visible = false; g.renderOrder = 5; o.add(g); gemelas.push(g); }
+    rayos.set(p.key, {u, uG, mat, mallas, gemelas, holo: false, verGemelas: false});
   }
   let enRayos = false;
+  function ponerRayos(r, v) {
+    r.holo = v; for (const [o, m, sombra] of r.mallas) { o.material = v ? r.mat : m; o.castShadow = sombra && !v; }
+  }
   function modoRayos(v) {
     if (v === enRayos) return; enRayos = v;
-    for (const {mat, mallas} of rayos.values()) for (const [o, m] of mallas) o.material = v ? mat : m;
+    uRx.lineal.value = 0;
+    for (const r of rayos.values()) ponerRayos(r, v);
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -206,7 +236,7 @@ void main(){
   }
   const geoP = new T.BufferGeometry();
   geoP.setAttribute('position', new T.BufferAttribute(posP, 3)); geoP.setAttribute('semilla', new T.BufferAttribute(semP, 1));
-  const uP = {gama: {value: 1}, tiempo: {value: 0}, escala: {value: 800}, luzPos: {value: new T.Vector3()}, luzDir: {value: new T.Vector3(0, -1, 0)},
+  const uP = {gama: {value: 2.2}, tiempo: {value: 0}, escala: {value: 800}, luzPos: {value: new T.Vector3()}, luzDir: {value: new T.Vector3(0, -1, 0)},
     cono: {value: .98}, haz: {value: 0}, ambiente: {value: 0}, color: {value: new T.Color(.82, .87, 1)}};
   const polvo = new T.Points(geoP, new T.ShaderMaterial({uniforms: uP, blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false,
     vertexShader: `uniform float tiempo, escala, cono; uniform vec3 luzPos, luzDir; attribute float semilla; varying float vLuz, vS;
@@ -229,15 +259,19 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
   function iluminar(t) {
     let pen = 1, rim = 0, foc = 0, amb = .09, br = 1;
     const fi = Math.floor((t - M.fragmentos) / DUR_F);
-    if (t < M.corte) amb = .1;
+    if (t < M.corte) {
+      // A oscuras mientras el gabinete es un holograma; al volverse sólido entra la luz de estudio.
+      const k = curvas.suave(limitar((t - vuelos.get('chassis').solida + .15) / 1.1, 0, 1));
+      pen = 1 - .92 * k; rim = 1.7 * k; amb = .1 + .06 * k;
+    }
     else if (fi >= 0 && fi < FRAG.length) {
       const f = FRAG[fi], k = ((t - M.fragmentos) % DUR_F) / DUR_F;
-      const c = f.chasis ? (centro(['chassis']) || new T.Vector3(0, 245, 0)) : aux.set(...f.t);
+      const c = f.chasis || f.pieza ? (centro([f.pieza || 'chassis']) || new T.Vector3(0, 245, 0)) : aux.set(...f.t);
       foco.target.position.copy(c).add(new T.Vector3(...f.barrido).multiplyScalar(k - .5));
       foco.position.copy(foco.target.position).add(new T.Vector3(...f.luz));
-      foc = (f.chasis ? 9 : 7) * Math.pow(Math.sin(Math.PI * limitar(k * 1.1, 0, 1)), .5);
-      rim = f.chasis ? .9 : .45; amb = .035;
-    } else if (t < M.ignicion) { rim = t < M.despierta ? 0 : .38 * limitar((t - M.despierta) / 2.5, 0, 1); amb = .03; br = .8; }
+      pen = .8; foc = (f.chasis ? 26 : 17) * Math.pow(Math.sin(Math.PI * limitar(k * 1.1, 0, 1)), .5);
+      rim = f.chasis ? 1.8 : 1; amb = .035;
+    } else if (t < M.ignicion) { rim = t < M.despierta ? 0 : (t < M.ojo ? 5 : 1.1) * limitar((t - M.despierta) / 1.6, 0, 1); amb = .03; br = .8; }
     else { const d = t - M.ignicion; pen = 1 - curvas.suave(limitar(d / 1.8, 0, 1)); rim = .45; br = 1 + 1.5 * Math.exp(-d / .45); amb = .22; }
     if (modoRgb) { modoRgb.penumbra = pen; modoRgb.brillo = br; }
     // El contraluz viene de detrás del gabinete, siempre opuesto a la cámara y un poco desde arriba.
@@ -246,7 +280,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
     contra.intensity = rim; foco.intensity = foc;
     renderer.getDrawingBufferSize(tam);
     uP.escala.value = tam.y / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
-    uP.tiempo.value = t; uP.gama.value = t < M.corte ? 1 : 2.2; uP.ambiente.value = amb; uP.haz.value = foc * .09;
+    uP.tiempo.value = t; uP.gama.value = 2.2; uP.ambiente.value = amb; uP.haz.value = foc * .09;
     uP.luzPos.value.copy(foco.position); uP.luzDir.value.copy(foco.target.position).sub(foco.position).normalize();
     uP.cono.value = Math.cos(foco.angle);
     uP.color.value.copy(t >= M.ignicion ? violeta : frio);
@@ -273,31 +307,38 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
   }
   const bases = new Map(), parpadeo = (t, s) => (Math.sin(t * 97 + s * 3.1) + Math.sin(t * 61 + s * 7.7)) > -.3 ? 1 : .15;
   function piezas(t) {
-    const rx = t < M.corte; modoRayos(rx);
-    let mueve = false; uRx.fuerza.value = .3;
+    let mueve = false; uRx.fuerza.value = .42; uRx.lineal.value = 1;
     for (const p of parts) {
       const v = vuelos.get(p.key), r = rayos.get(p.key);
-      const k = limitar((t - v.inicio) / v.dur, 0, 1), llego = t >= v.inicio;
-      const alfa = rx && !llego ? 0 : 1;
+      const alfa = t >= v.inicio ? 1 : 0, holo = t < v.solida;
       if (alfa !== p.alpha) { p.alpha = p.goal = alfa; aplicarAlfa(p); mueve = true; }
-      if (rx && r && llego) {
+      if (r.holo !== holo) { ponerRayos(r, holo); mueve = true; }
+      if (holo && alfa) {
         // Parpadea al encenderse, y la línea de escaneo baja de la tapa al fondo de su caja.
-        r.u.alfa.value = k < .45 ? parpadeo(t, v.semilla) * (.35 + k * 1.4) : 1;
-        r.u.corte.value = k < 1 ? p.box.max.y + 2 - (p.box.max.y - p.box.min.y + 14) * curvas.sale(k) : -1e5;
-        r.u.banda.value = Math.max(3, (p.box.max.y - p.box.min.y) * .05);
-        const d = t - v.inicio; if (d < .5) uRx.fuerza.value += .03 * Math.exp(-d / .12);
+        const k = limitar((t - v.inicio) / Math.max(.01, v.solida - v.inicio), 0, 1), alto = p.box.max.y - p.box.min.y, dy = v.off ? v.off.y : 0;
+        r.u.alfa.value = k < .4 ? parpadeo(t, v.semilla) * (.4 + k * 1.5) : 1;
+        r.u.corte.value = k < .85 ? p.box.max.y + dy + 2 - (alto + 14) * curvas.sale(k / .85) : -1e5;
+        r.u.banda.value = Math.max(3, alto * .05);
       }
+      // Al volverse real queda envuelta en luz, que se apaga en el viaje y vuelve en un pulso al calzar.
+      let brillo = 0;
+      if (!holo && t < v.llegada + 1) brillo = 1.5 * Math.exp(-(t - v.solida) / .2) + (t >= v.llegada ? 1.1 * Math.exp(-(t - v.llegada) / .16) : 0);
+      const ver = brillo > .02;
+      if (ver !== r.verGemelas) { r.verGemelas = ver; for (const g of r.gemelas) g.visible = ver; }
+      r.uG.alfa.value = brillo;
       const base = bases.get(p.key), pos = p.group.position;
-      if (rx && v.off && k < 1) { pos.copy(base).addScaledVector(v.off, 1 - curvas.sale(k)); mueve = true; }
-      else if (!pos.equals(base)) { pos.copy(base); mueve = true; }
+      if (v.off && t < v.llegada) {
+        const e = curvas.suave(limitar((t - v.solida) / (v.llegada - v.solida), 0, 1));
+        pos.copy(base).addScaledVector(v.off, 1 - e); mueve = true;
+      } else if (!pos.equals(base)) { pos.copy(base); mueve = true; }
     }
     if (mueve) renderer.shadowMap.needsUpdate = true;
   }
 
   // El rectángulo en pantalla (0–1) que ocupan unas piezas, para la mira.
-  const esquina = new T.Vector3();
+  const esquina = new T.Vector3(), cajaVuelo = new T.Box3();
   function marco(keys) {
-    const b = new T.Box3(); for (const k of keys || []) { const p = byKey.get(k); if (p) b.union(p.box); }
+    const b = new T.Box3(); for (const k of keys || []) { const p = byKey.get(k); if (p) b.union(keys.length > 1 ? p.box : cajaVuelo.copy(p.box).translate(esquina.copy(p.group.position).sub(bases.get(k) || p.group.position))); }
     if (b.isEmpty()) return null;
     let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
     for (let i = 0; i < 8; i++) {
@@ -311,7 +352,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
 
   let t = 0, activa = false, pausada = false, reloj = null, ultimoReloj = null, relojQuieto = 0;
   function restaurar() {
-    modoRayos(false);
+    for (const r of rayos.values()) { ponerRayos(r, false); r.verGemelas = false; for (const g of r.gemelas) g.visible = false; }
     for (const p of parts) { const b = bases.get(p.key); if (b) p.group.position.copy(b); }
     foco.intensity = 0; contra.intensity = 0; polvo.visible = false;
     if (modoRgb) { modoRgb.penumbra = 0; modoRgb.brillo = 1; }
@@ -343,7 +384,9 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
     saltar(s) { reloj = null; t = s; }, // para revisar planos sueltos
     // Vista «Rayos X» del visor: el mismo material de bordes, quieto, en el acento de la interfaz.
     get rayos() { return enRayos && !activa; },
-    get radiografia() { return enRayos; },
+    get radiografia() { return enRayos && !activa; },
+    // Cuánto piso se ve: aparece cuando el gabinete se vuelve sólido.
+    get piso() { return activa ? limitar((t - vuelos.get('chassis').solida) / .8, 0, 1) : 1; },
     rayosX(v) {
       if (activa) return;
       uRx.color.value.copy(v ? mentaRx : azulRx); uRx.fuerza.value = .3;
@@ -388,7 +431,7 @@ function montarPelicula(viewer, app, h) {
     <div class="pelicula-barra arriba"></div>
     <div class="pelicula-barra abajo"><div class="pelicula-progreso"><i></i></div></div>
     <div class="pelicula-intro"><p></p><p></p></div>
-    <div class="pelicula-escaneo"><span>ESCANEO</span><b>000%</b></div>
+    <div class="pelicula-escaneo"><span>ARMADO</span><b>000%</b></div>
     <div class="pelicula-dato" aria-live="polite"><span class="pd-num"></span><p class="pd-tipo"></p><h3></h3><p class="pd-detalle"></p><p class="pd-coords"></p></div>
     <div class="pelicula-final"><h2></h2><p class="pf-bajada"></p></div>
     <div class="pelicula-pausa" aria-hidden="true"><i></i><i></i><span>Pausa</span></div>
@@ -418,11 +461,13 @@ function montarPelicula(viewer, app, h) {
 
   let activa = false, sonido = null, mudo = false, entroCompleta = false, ayudaTimer, programador, miraKeys = null, miraTimer;
   const limitarP = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  // Mientras hay datos en pantalla el equipo se corre a la derecha, para que el texto no lo tape.
+  let conTexto = false;
   function barras() {
     const W = app.clientWidth, H = app.clientHeight;
     const b = Math.round(limitarP((H - W / 2.39) / 2, H * .08, H * .15));
     capa.style.setProperty('--barra', b + 'px');
-    viewer.setMargenes({l: 0, r: 0, t: b + H * .03, b: b + H * .03});
+    viewer.setMargenes({l: conTexto && W > 900 ? W * .2 : 0, r: 0, t: b + H * .03, b: b + H * .03});
   }
   function mostrarAyuda() {
     capa.classList.add('mueve'); clearTimeout(ayudaTimer);
@@ -434,7 +479,7 @@ function montarPelicula(viewer, app, h) {
     if (sonido) v ? sonido.pausar() : sonido.seguir();
   }
   async function iniciar() {
-    if (activa) return; activa = true;
+    if (activa) return; activa = true; conTexto = false;
     h.antes();
     app.classList.add('en-pelicula');
     capa.hidden = false; capa.className = 'pelicula'; void capa.offsetWidth; capa.classList.add('activa');
@@ -477,13 +522,14 @@ function montarPelicula(viewer, app, h) {
     switch (e.tipo) {
       case 'aclarar': capa.classList.add('aclarada'); break;
       case 'intro': {
+        if (!e.texto) { conTexto = true; barras(); }
         const [a, b] = capa.querySelectorAll('.pelicula-intro p');
         if (!e.texto) { capa.classList.remove('intro-visible'); break; }
         capa.classList.add('intro-visible'); descifrar(e.segunda ? b : a, e.texto, 700);
         break;
       }
       case 'dato': {
-        if (e.ocultar) { capa.classList.remove('con-dato', 'escaneando'); break; }
+        if (e.ocultar) { capa.classList.remove('con-dato', 'escaneando'); conTexto = false; setTimeout(barras, 150); break; }
         capa.classList.add('con-dato', 'escaneando');
         descifrar($('.pd-num'), String(e.n).padStart(2, '0') + ' / ' + String(e.total).padStart(2, '0'), 300);
         descifrar($('.pd-tipo'), e.lineas[0], 380);
@@ -623,10 +669,10 @@ function crearSonido(guion) {
     }
     boom(t, .55 * f);
   }
-  function barrido(t, dur) { // el aire que mueve la franja de luz
+  function barrido(t, dur, v = .09) { // el aire que mueve la franja de luz
     const n = fuenteRuido(), bp = filtro('bandpass', 500, 5), g = ctx.createGain();
     bp.frequency.setValueAtTime(420, t); bp.frequency.exponentialRampToValueAtTime(3600, t + dur * .55); bp.frequency.exponentialRampToValueAtTime(900, t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + dur * .5); g.gain.linearRampToValueAtTime(0, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + dur * .5); g.gain.linearRampToValueAtTime(0, t + dur);
     n.connect(bp).connect(g).connect(bus); n.start(t, Math.random()); n.stop(t + dur + .05);
   }
   function latido(t) {
@@ -721,6 +767,7 @@ function crearSonido(guion) {
       case 'pieza': pieza(t, e.f); break;
       case 'braam': braam(t, e.f, e.dur); break;
       case 'barrido': barrido(t, e.dur); break;
+      case 'vuela': barrido(t, e.dur, .05); break;
       case 'latido': latido(t); break;
       case 'ojo': braam(t, .7, 3.4); pulsoGrave(t, 1); break;
       case 'led': golpeLed(t, e.i); break;

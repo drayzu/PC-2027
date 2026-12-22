@@ -607,6 +607,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .pelicula.escaneando .pelicula-escaneo{opacity:1}
 .pelicula-dato{position:absolute;left:max(5vw,24px);bottom:calc(var(--barra) + 4vh);max-width:60vw;pointer-events:none;opacity:0;transition:opacity .35s;font-family:var(--mono);color:rgba(214,228,255,.9)}
 .pelicula.con-dato .pelicula-dato{opacity:1}
+.pelicula-dato::before{content:"";position:absolute;z-index:-1;left:-12vw;bottom:-8vh;width:max(150%,46vw);height:calc(100% + 24vh);background:radial-gradient(farthest-side at 30% 62%,rgba(0,0,0,.82),rgba(0,0,0,.5) 50%,transparent);pointer-events:none}
 .pelicula-dato>*{margin:0;white-space:pre}
 .pd-num{display:block;font:500 clamp(10px,.8vw,11px)/1 var(--mono);letter-spacing:.3em;color:rgba(214,228,255,.4);margin-bottom:12px}
 .pd-tipo{font:500 clamp(10px,.85vw,12px)/1 var(--mono);letter-spacing:.34em;color:rgba(150,200,255,.75)}
@@ -629,14 +630,14 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .pelicula.con-mira .pelicula-mira i:nth-child(4){--dx:18px;--dy:18px}
 @keyframes pelicula-mira{0%{transform:translate(var(--dx),var(--dy));opacity:0}40%{opacity:1}55%{opacity:.2}70%{opacity:1}100%{transform:none}}
 /* Cierre: el nombre en letras finas y espaciadas */
-.pelicula-final{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;filter:drop-shadow(0 6px 36px rgba(0,0,0,.8))}
+.pelicula-final{position:absolute;left:0;right:0;bottom:calc(var(--barra) + 5vh);text-align:center;pointer-events:none;filter:drop-shadow(0 6px 36px rgba(0,0,0,.8))}
 .pelicula-final::before{content:"";position:absolute;left:50%;top:50%;width:min(110vw,1500px);height:340%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.3) 55%,transparent);opacity:0;transition:opacity 2s var(--suave);z-index:-1}
 .pelicula-final.visible::before{opacity:1}
 .pelicula-final>*{opacity:0;filter:blur(10px);letter-spacing:.9em;transition:opacity 1.8s var(--suave),filter 1.8s var(--suave),letter-spacing 4.5s cubic-bezier(.15,.7,.25,1)}
 .pelicula-final.visible>*{opacity:1;filter:none}
 .pelicula-final.visible h2{letter-spacing:.32em}
 .pelicula-final.visible .pf-bajada{letter-spacing:.3em;transition-delay:.7s}
-.pelicula-final h2{margin:0;padding-left:.32em;font:300 clamp(40px,7.4vw,112px)/1 var(--display);color:#fff;text-transform:uppercase}
+.pelicula-final h2{margin:0;padding-left:.32em;font:300 clamp(36px,6vw,92px)/1 var(--display);color:#fff;text-transform:uppercase}
 .pf-bajada{margin:26px 0 0;font:500 clamp(10px,.95vw,13px)/1.4 var(--mono);text-transform:uppercase;color:rgba(214,228,255,.6)}
 .pelicula-pausa{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:6px;padding:14px 22px 14px 18px;border-radius:999px;background:rgba(8,10,12,.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--linea);font:600 15px/1 var(--sans);letter-spacing:.06em;color:var(--texto);opacity:0;transform:translate(-50%,-50%) scale(.94);transition:opacity .3s,transform .4s var(--suave);pointer-events:none}
 .pelicula-pausa i{width:5px;height:16px;border-radius:2px;background:var(--texto)}
@@ -645,7 +646,7 @@ kbd{background:transparent;border-color:rgba(255,255,255,.16);font-size:10.5px}
 .pelicula-ayuda{position:absolute;right:max(5vw,24px);bottom:calc(var(--barra) / 2);transform:translateY(50%);display:flex;align-items:center;gap:6px;font:500 12px/1 var(--sans);color:var(--texto-3);opacity:0;transition:opacity .6s;pointer-events:none}
 .pelicula-ayuda span{opacity:.5}
 .pelicula.mueve .pelicula-ayuda,.pelicula.pausada .pelicula-ayuda{opacity:1}
-@media (max-width:720px){.pelicula-ayuda,.pelicula-escaneo{display:none}.pelicula-dato{max-width:90vw}.pelicula-dato>*{white-space:normal}}
+@media (max-width:720px){.pelicula-final.visible .pf-bajada{letter-spacing:.08em;font-size:10.5px}.pelicula-ayuda,.pelicula-escaneo{display:none}.pelicula-dato{max-width:90vw}.pelicula-dato>*{white-space:normal}}
 
 @media (prefers-reduced-motion:reduce){
   #horizontes-ebox *,#horizontes-ebox *::before,#horizontes-ebox *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}
