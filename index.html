@@ -364,12 +364,20 @@ li[data-modo=sale] .aire-modo{color:#ffb15c;border-color:rgba(255,177,92,.35);ba
 /* ── Instrumento ─────────────────────────────────────────────────────────────────────────────────
    Capa visual sobre la estructura de arriba: paneles sólidos con borde de 1 px y escuadras en las
    esquinas, rótulos en mono con espaciado, cifras tabulares y un único acento verde agua. */
-/* Fondo: en vez del aura, una retícula técnica que se apaga hacia los bordes, y escuadras en el visor */
+/* Carga: una línea que respira mientras se compilan los shaders */
+.escena-ebox::after{content:"";position:absolute;left:50%;top:50%;width:132px;height:1px;margin-left:-66px;background:linear-gradient(90deg,transparent,var(--acento),transparent) -132px 0/132px 1px no-repeat,rgba(255,255,255,.09);animation:carga 1.3s linear infinite;opacity:0;transition:opacity .4s}
+[data-estado=cargando] .escena-ebox::after{opacity:1}
+[data-estado=listo] .escena-ebox::after,[data-estado=respaldo] .escena-ebox::after{animation:none}
+@keyframes carga{to{background-position:132px 0,0 0}}
+/* Entrada: primero el equipo; el nombre se revela con un barrido de luz y luego aparece la interfaz */
+.entrada .marca{animation:aparece .8s 1.9s var(--suave) both}
+.entrada .marca h1{padding-bottom:.25em;margin-bottom:-.25em;animation:revela 1.7s 2s var(--suave) both;-webkit-mask:linear-gradient(100deg,#000 40%,rgba(0,0,0,0) 60%) 100% 0/260% 100%;mask:linear-gradient(100deg,#000 40%,rgba(0,0,0,0) 60%) 100% 0/260% 100%}
+.entrada :is(.riel,.barra,.dock,.lectura,.ayuda-ebox){animation:aparece .9s 3.3s var(--suave) both}
+@keyframes aparece{from{opacity:0}}
+@keyframes revela{from{-webkit-mask-position:100% 0;mask-position:100% 0;letter-spacing:.06em}to{-webkit-mask-position:0 0;mask-position:0 0}}
+/* Fondo: la luz de la pared del estudio, y escuadras en el visor */
 .aura i{display:none}
-.aura{background:
-  linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px) center/48px 48px,
-  linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px) center/48px 48px;
-  -webkit-mask-image:radial-gradient(70% 70% at var(--cx) 50%,#000 20%,transparent 75%);mask-image:radial-gradient(70% 70% at var(--cx) 50%,#000 20%,transparent 75%)}
+.aura{background:radial-gradient(46% 38% at var(--cx) 40%,rgba(120,146,176,.13),transparent 78%)}
 .velo::before{content:"";position:absolute;inset:calc(12px + var(--sa-t)) calc(12px + var(--sa-r)) calc(12px + var(--sa-b)) calc(12px + var(--sa-l));--k:rgba(255,255,255,.16);--l:14px;
   background:linear-gradient(var(--k),var(--k)) top left/var(--l) 1px,linear-gradient(var(--k),var(--k)) top left/1px var(--l),
     linear-gradient(var(--k),var(--k)) top right/var(--l) 1px,linear-gradient(var(--k),var(--k)) top right/1px var(--l),
@@ -996,7 +1004,7 @@ function buildEbox(T) {
   const pcb = material('PCB · máscara de soldadura',0x242a29,.14,.46);
   const chip = material('Encapsulado de silicio',0x292b30,.04,.64);
   const frost = material('Aspas opalinas ARGB',0xf6f8ff,.08,.42,{vertexColors:true, emissive:0x342d43,emissiveIntensity:.19, side:T.DoubleSide});
-  const g20aFrost = material('G20A · aspas opalinas translúcidas',0xe3e6e8,.025,.44,
+  const g20aFrost = material('G20A · aspas opalinas translúcidas',0xa9aeb4,.025,.44,
     {vertexColors:true,transparent:true,opacity:.89,depthWrite:false,envMapIntensity:.46});
   const fanGlass = new T.MeshPhysicalMaterial({color:0x19191d,metalness:.37,roughness:.17,
     clearcoat:.86,clearcoatRoughness:.11,envMapIntensity:.77});
@@ -1008,8 +1016,8 @@ function buildEbox(T) {
   const gammaShoulder = material('GameMax · hombros moldeados en U',0x1e2023,.024,.57,{envMapIntensity:.38});
   const gammaEar = material('GameMax · orejas y apoyos antivibración',0x2b2c2e,.018,.68,{envMapIntensity:.43});
   const gammaHub = material('GameMax · tapa mate del buje',0x242427,.014,.68,{envMapIntensity:.33});
-  const glass = new T.MeshPhysicalMaterial({color:0x65737e,roughness:.12,clearcoat:.83,
-    clearcoatRoughness:.13,transparent:true,opacity:.112,depthWrite:false,envMapIntensity:.74});
+  const glass = new T.MeshPhysicalMaterial({color:0x3c464e,roughness:.035,clearcoat:0,
+    transparent:true,opacity:.10,depthWrite:false,envMapIntensity:1});
   glass.name = 'Vidrio templado ahumado · 4 mm';
   glass.userData.cristalTemplado=true;
   const glassEdge = material('Canto pulido · gris humo',0x202a2e,.08,.19,{envMapIntensity:.58});
@@ -1314,7 +1322,7 @@ function buildEbox(T) {
     mesh(g,arco,m,0,0,z).rotation.z=angulo;
   }
   function rotorTrail(rot,radius){
-    const trail=material('Barrido óptico de las aspas',0xe0e3e6,.025,.53,
+    const trail=material('Barrido óptico de las aspas',0x54575a,.025,.53,
       {map:bladeTrail,vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,envMapIntensity:.42});
     trail.userData.barridoAspas=true;
     trail.userData.espectroLed=true;
@@ -3233,14 +3241,256 @@ function buildEbox(T) {
   return {root,pieces,rgb:{ventiladores:glow,aspas:frost,rotores:spinners,logotipoGpu:gpuLogo}};
 }
 
+// Imagen final del visor: la escena se pinta en HDR y pasa por oclusión ambiental, halo y revelado de película.
+// También pone el piso del estudio (refleja el equipo y recibe su luz) y, con la cámara quieta, acumula
+// muestras con la luz principal repartida en un área: sombras blandas y bordes limpios como en un render.
+// view.js lo crea y le pide cada cuadro; rgb.js y pelicula.js solo aportan intensidades.
+function crearImagen(T, {renderer, scene, camera, key}) {
+  const tacto = matchMedia('(pointer: coarse)').matches;
+  // Calidad: baja sola si el equipo no sostiene la animación. 0 = completa.
+  const NIVELES = [
+    {dprMin: 1.5, dprMax: 2, msaa: 4, reflejo: .5, ao: true, muestras: 48},
+    {dprMin: 1, dprMax: 1.5, msaa: 4, reflejo: .34, ao: true, muestras: 24},
+    {dprMin: 1, dprMax: 1, msaa: 2, reflejo: 0, ao: false, muestras: 12}
+  ];
+  let nivel = tacto ? 1 : 0, lentos = 0;
+  const N = () => NIVELES[nivel];
+
+  // ── Pasadas a pantalla completa ────────────────────────────────────────────────────────────────
+  const vert = 'varying vec2 vUv;\nvoid main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+  const pasada = (frag, uniforms = {}, extra = {}) => new T.ShaderMaterial({
+    uniforms: {tMap: {value: null}, texel: {value: new T.Vector2()}, ...uniforms}, vertexShader: vert,
+    fragmentShader: 'uniform sampler2D tMap;uniform vec2 texel;varying vec2 vUv;\n' + frag,
+    depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false, ...extra});
+  const m = 'vec3 m(float x,float y){return texture2D(tMap,vUv+texel*vec2(x,y)).rgb;}\n';
+  const tienda9 = '(m(-1.,-1.)+m(1.,-1.)+m(-1.,1.)+m(1.,1.)+2.*(m(0.,-1.)+m(0.,1.)+m(-1.,0.)+m(1.,0.))+4.*m(0.,0.))*.0625';
+
+  // Oclusión: puntos en espiral alrededor de cada píxel; lo que asoma por encima de la superficie tapa luz.
+  const oclusion = pasada(`uniform sampler2D tFondo;uniform mat4 inversa;uniform mat4 proy;uniform float giro,radio;uniform vec2 alto;
+vec3 pos(vec2 uv){float z=texture2D(tFondo,uv).x;vec4 p=inversa*vec4(vec3(uv,z)*2.-1.,1.);return p.xyz/p.w;}
+void main(){
+  float z0=texture2D(tFondo,vUv).x;if(z0>=1.){gl_FragColor=vec4(1.,1e5,0.,1.);return;}
+  vec3 p=pos(vUv);
+  vec3 r=pos(vUv+vec2(alto.x,0.))-p,l=p-pos(vUv-vec2(alto.x,0.)),u=pos(vUv+vec2(0.,alto.y))-p,d=p-pos(vUv-vec2(0.,alto.y));
+  vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d));
+  float azar=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+giro)*6.2831853;
+  float suma=0.;
+  for(int e=0;e<2;e++){
+    float R=e==0?radio:radio*.22,s=0.;
+    vec2 pr=vec2(proy[0][0],proy[1][1])*.5*R/-p.z;
+    for(int i=0;i<9;i++){
+      float k=(float(i)+.5)/9.,a=azar+float(i)*2.3999632+float(e);
+      vec3 v=pos(vUv+vec2(cos(a),sin(a))*pr*sqrt(k))-p;
+      float vv=dot(v,v),vn=dot(v,n)-.012*R;
+      float f=max(1.-vv/(R*R),0.);
+      s+=f*f*max(vn/sqrt(vv+.01*R*R),0.);
+    }
+    suma+=s/9.*(e==0?2.9:2.);
+  }
+  gl_FragColor=vec4(clamp(1.-suma,0.,1.),-p.z,0.,1.);
+}`, {tFondo: {value: null}, inversa: {value: new T.Matrix4()}, proy: {value: new T.Matrix4()}, giro: {value: 0}, radio: {value: 46}, alto: {value: new T.Vector2()}});
+  const suaviza = pasada(`void main(){vec2 c=texture2D(tMap,vUv).xy;float s=0.,w=0.;
+  for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec2 q=texture2D(tMap,vUv+(vec2(float(x),float(y))+.5)*texel).xy;float k=1./(.4+abs(q.y-c.y));s+=q.x*k;w+=k;}
+  gl_FragColor=vec4(s/w,c.y,0.,1.);}`);
+
+  // Une color y oclusión. Con la cámara quieta, `mezcla` promedia el resultado con lo acumulado (peso 1/n).
+  const une = pasada(`uniform sampler2D tAo;uniform float fuerzaAo;
+void main(){
+  vec4 c=min(texture2D(tMap,vUv),vec4(64.));
+  float ao=mix(1.,texture2D(tAo,vUv).x,fuerzaAo);
+  ao=mix(ao,1.,smoothstep(.5,1.6,max(c.r,max(c.g,c.b)))); // lo que emite luz no se oscurece
+  gl_FragColor=vec4(c.rgb*ao,clamp(c.a,0.,1.));
+}`, {tAo: {value: null}, fuerzaAo: {value: 1}});
+  const mezcla = pasada('void main(){gl_FragColor=texture2D(tMap,vUv);}', {},
+    {blending: T.CustomBlending, blendSrc: T.ConstantAlphaFactor, blendDst: T.OneMinusConstantAlphaFactor, transparent: true});
+
+  // Halo: umbral suave, cadena de mitades y vuelta sumando.
+  const umbral = pasada(m + `uniform float corte,rodilla;
+void main(){
+  vec3 c=min((m(-1.,-1.)+m(1.,-1.)+m(-1.,1.)+m(1.,1.))*.25,vec3(24.));
+  float l=max(c.r,max(c.g,c.b)),s=clamp(l-corte+rodilla,0.,2.*rodilla);s=s*s/(4.*rodilla+1e-4);
+  gl_FragColor=vec4(c*max(s,l-corte)/max(l,1e-4),1.);
+}`, {corte: {value: .95}, rodilla: {value: .45}});
+  const baja = pasada(m + 'void main(){gl_FragColor=vec4((m(0.,0.)*4.+m(-1.,-1.)+m(1.,-1.)+m(-1.,1.)+m(1.,1.))*.125,1.);}');
+  const sube = pasada(m + 'void main(){gl_FragColor=vec4(' + tienda9 + ',1.);}', {}, {blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: true});
+
+  // Revelado: ACES, grano fino que además rompe las bandas, y alfa premultiplicado sobre el fondo CSS.
+  const revela = pasada(`uniform sampler2D tHalo;uniform float halo,crudo,azar,exposicion;uniform vec2 texelHalo;
+vec3 h(float x,float y){return texture2D(tHalo,vUv+texelHalo*vec2(x,y)).rgb;}
+vec3 aces(vec3 c){
+  c*=exposicion/.6;
+  c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;
+  c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);
+  return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);
+}
+vec3 srgb(vec3 c){return mix(pow(c,vec3(.41666))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));}
+void main(){
+  vec4 c=texture2D(tMap,vUv);
+  vec3 b=(h(-1.,-1.)+h(1.,-1.)+h(-1.,1.)+h(1.,1.)+2.*(h(0.,-1.)+h(0.,1.)+h(-1.,0.)+h(1.,0.))+4.*h(0.,0.))*.0625*halo;
+  vec3 col=c.rgb+b*.42;
+  col=crudo>.5?clamp(c.rgb+b*.12,0.,1.):srgb(aces(col)); // la radiografía ya viene en valores de pantalla
+  float r=fract(52.9829189*fract(dot(gl_FragCoord.xy+azar*61.,vec2(.06711056,.00583715))))-.5;
+  float a=max(c.a,max(col.r,max(col.g,col.b)));
+  col+=r*.016*a*(1.-.6*dot(col,vec3(.333)));
+  gl_FragColor=vec4(clamp(col,0.,1.),a);
+}`, {tHalo: {value: null}, halo: {value: 0}, crudo: {value: 0}, azar: {value: 0}, exposicion: {value: 1.18}, texelHalo: {value: new T.Vector2()}});
+
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), une); quad.frustumCulled = false;
+  const escenaPasada = new T.Scene(); escenaPasada.add(quad);
+  const orto = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  function aplicar(mat, desde, hacia) {
+    quad.material = mat; mat.uniforms.tMap.value = desde.texture; mat.uniforms.texel.value.set(1 / desde.width, 1 / desde.height);
+    renderer.setRenderTarget(hacia); renderer.render(escenaPasada, orto);
+  }
+
+  // ── Lienzos ────────────────────────────────────────────────────────────────────────────────────
+  let hdr = null, aoA, aoB, unido, junta, reflejo = null, medida = ''; const mips = [];
+  const tam = new T.Vector2();
+  const HF = {type: T.HalfFloatType};
+  function preparar() {
+    renderer.getDrawingBufferSize(tam);
+    const w = tam.x, h = tam.y, id = w + 'x' + h + '/' + nivel; if (id === medida) return; medida = id;
+    for (const r of [hdr, aoA, aoB, unido, junta, reflejo, ...mips]) if (r) { if (r.depthTexture) r.depthTexture.dispose(); r.dispose(); }
+    mips.length = 0;
+    hdr = new T.WebGLRenderTarget(w, h, {...HF, samples: N().msaa, depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType)});
+    const w2 = Math.max(2, w >> 1), h2 = Math.max(2, h >> 1);
+    aoA = new T.WebGLRenderTarget(w2, h2, {...HF, depthBuffer: false}); aoB = aoA.clone();
+    unido = new T.WebGLRenderTarget(w, h, {...HF, depthBuffer: false}); junta = unido.clone();
+    const k = N().reflejo || .1;
+    reflejo = new T.WebGLRenderTarget(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)),
+      {...HF, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter});
+    piso.material.userData.u.tReflejo.value = reflejo.texture;
+    const b = Math.min(.5, 1100 / Math.max(w, h));
+    for (let i = 0, mw = Math.round(w * b), mh = Math.round(h * b); i < 6; i++) {
+      mips.push(new T.WebGLRenderTarget(Math.max(1, mw), Math.max(1, mh), {...HF, depthBuffer: false})); mw >>= 1; mh >>= 1;
+    }
+  }
+
+  // ── Piso: resina oscura satinada ───────────────────────────────────────────────────────────────
+  // El reflejo pierde nitidez con la distancia al gabinete, como en un material real.
+  const uPiso = {tReflejo: {value: null}, matReflejo: {value: new T.Matrix4()}, reflejo: {value: 1}, color: {value: 0}, visible: {value: 1}, caja: {value: new T.Vector2(212, 118)}};
+  const matPiso = new T.MeshStandardMaterial({color: 0x2f3237, roughness: 1, metalness: 0, transparent: true, envMapIntensity: 0});
+  matPiso.userData.u = uPiso;
+  matPiso.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uPiso);
+    s.vertexShader = 'varying vec3 vMundo;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMundo=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = 'uniform sampler2D tReflejo;uniform mat4 matReflejo;uniform float reflejo,visible,color;uniform vec2 caja;varying vec3 vMundo;\n' + s.fragmentShader
+      .replace('#include <opaque_fragment>', `
+float lejos=length(max(abs(vMundo.xz)-caja,0.));
+float borde=exp(-pow(length(vMundo.xz*vec2(.86,1.))/470.,2.2));
+vec4 pr=matReflejo*vec4(vMundo,1.);vec2 uvR=pr.xy/pr.w;
+float lod=1.2+4.6*smoothstep(0.,520.,lejos);
+vec2 paso=exp2(lod)/vec2(textureSize(tReflejo,0))*.75;
+float az=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853;
+vec3 rf=vec3(0.);
+for(int i=0;i<6;i++){float a=az+float(i)*2.3999632;rf+=min(textureLod(tReflejo,uvR+vec2(cos(a),sin(a))*paso*sqrt((float(i)+.5)/6.),lod).rgb,vec3(6.));}
+// El color que derrama el gabinete: lo que hay a media altura justo encima del borde más cercano.
+vec4 pd=matReflejo*vec4(clamp(vMundo.x,-caja.x,caja.x),265.,clamp(vMundo.z,-caja.y,caja.y),1.);
+vec3 derrame=min(textureLod(tReflejo,pd.xy/pd.w,5.2).rgb,vec3(2.))*exp(-lejos/300.);
+float rasante=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
+float espejo=.10+.52*pow(rasante,4.);
+outgoingLight+=(rf/6.*espejo*(1.+1.2*color)+derrame*.25*(1.-color))*reflejo;
+// Cada ventilador tiñe el piso con su color; el zócalo del gabinete le hace sombra de cerca.
+#if NUM_POINT_LIGHTS > 0
+vec3 bano=vec3(0.);
+for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 d=pointLights[i].position+vViewPosition;float d2=dot(d,d);bano+=pointLights[i].color*max(dot(d,normal),0.)/(d2*sqrt(d2)+1e4);}
+bano=max(mix(vec3(dot(bano,vec3(.3333))),bano,1.7),0.);
+outgoingLight+=bano*.27*color*(.3+.7*smoothstep(0.,190.,lejos));
+#endif
+diffuseColor.a=borde*visible;
+#include <opaque_fragment>`);
+  };
+  const piso = new T.Mesh(new T.PlaneGeometry(2400, 2400), matPiso);
+  piso.rotation.x = -Math.PI / 2; piso.position.y = -.7; piso.receiveShadow = true; piso.renderOrder = -5; scene.add(piso);
+
+  const espejo = new T.PerspectiveCamera(), mira = new T.Vector3();
+  const sesgo = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
+  function pintarReflejo(ocultos) {
+    const y0 = piso.position.y;
+    camera.updateMatrixWorld();
+    espejo.position.copy(camera.position); espejo.position.y = 2 * y0 - camera.position.y;
+    camera.getWorldDirection(mira).add(camera.position); mira.y = 2 * y0 - mira.y;
+    espejo.up.set(0, 1, 0).applyQuaternion(camera.quaternion); espejo.up.y *= -1;
+    espejo.lookAt(mira); espejo.near = camera.near; espejo.far = camera.far;
+    espejo.projectionMatrix.copy(camera.projectionMatrix); espejo.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    espejo.updateMatrixWorld();
+    uPiso.matReflejo.value.copy(sesgo).multiply(espejo.projectionMatrix).multiply(espejo.matrixWorldInverse);
+    const antes = ocultos.map(o => o.visible); ocultos.forEach(o => { o.visible = false; });
+    renderer.setRenderTarget(reflejo); renderer.render(scene, espejo);
+    ocultos.forEach((o, i) => { o.visible = antes[i]; });
+  }
+
+  // ── Cuadro ─────────────────────────────────────────────────────────────────────────────────────
+  const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+  const keyBase = key.position.clone(), lado = new T.Vector3(), arriba = new T.Vector3(), eje = new T.Vector3();
+  eje.copy(keyBase).normalize(); lado.crossVectors(eje, new T.Vector3(0, 1, 0)).normalize(); arriba.crossVectors(lado, eje);
+  // n: número de muestra con la cámara quieta (0 = cuadro normal). o: {piso, halo, led, crudo, contacto}
+  function pintar(n, o) {
+    preparar();
+    const previo = renderer.getRenderTarget(), auto = renderer.autoClear; renderer.autoClear = true;
+    if (n) {
+      // Corre la proyección menos de un píxel y mueve la luz principal dentro de un panel de 260 mm.
+      camera.projectionMatrix.elements[8] += (halton(n, 2) - .5) * 2 / tam.x; camera.projectionMatrix.elements[9] += (halton(n, 3) - .5) * 2 / tam.y;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      const r = 130 * Math.sqrt(halton(n, 5)), a = halton(n, 7) * Math.PI * 2;
+      key.position.copy(keyBase).addScaledVector(lado, r * Math.cos(a)).addScaledVector(arriba, r * Math.sin(a));
+      renderer.shadowMap.needsUpdate = true;
+    } else if (!key.position.equals(keyBase)) { key.position.copy(keyBase); renderer.shadowMap.needsUpdate = true; }
+    // Desde abajo del piso no hay piso: se desvanece al acercarse la cámara a su plano.
+    const v = o.piso * Math.min(1, Math.max(0, (camera.position.y - 25) / 110));
+    piso.visible = v > .004; uPiso.visible.value = v; uPiso.color.value = o.led; uPiso.reflejo.value = N().reflejo ? 1 : 0;
+    if (piso.visible && N().reflejo) pintarReflejo([piso, o.contacto]);
+    renderer.setRenderTarget(hdr); renderer.render(scene, camera);
+    const conAo = N().ao && !o.crudo;
+    if (conAo) {
+      const u = oclusion.uniforms; u.tFondo.value = hdr.depthTexture; u.inversa.value.copy(camera.projectionMatrixInverse); u.proy.value.copy(camera.projectionMatrix);
+      u.giro.value = halton(n, 11); u.alto.value.set(1 / tam.x, 1 / tam.y);
+      aplicar(oclusion, hdr, aoA); aplicar(suaviza, aoA, aoB);
+    }
+    une.uniforms.tAo.value = aoB.texture; une.uniforms.fuerzaAo.value = conAo ? .92 : 0;
+    aplicar(une, hdr, unido);
+    let fin = unido;
+    if (n) {
+      renderer.autoClear = false; mezcla.blendAlpha = 1 / n; aplicar(mezcla, unido, junta); renderer.autoClear = true; fin = junta;
+    }
+    aplicar(umbral, fin, mips[0]);
+    for (let i = 1; i < mips.length; i++) aplicar(baja, mips[i - 1], mips[i]);
+    renderer.autoClear = false;
+    for (let i = mips.length - 2; i >= 0; i--) aplicar(sube, mips[i + 1], mips[i]);
+    renderer.autoClear = true;
+    const u = revela.uniforms; u.tHalo.value = mips[0].texture; u.texelHalo.value.set(1 / mips[0].width, 1 / mips[0].height);
+    u.halo.value = o.halo; u.crudo.value = o.crudo ? 1 : 0; u.azar.value = o.anima ? Math.random() : 0;
+    aplicar(revela, fin, null);
+    renderer.autoClear = auto; renderer.setRenderTarget(previo);
+  }
+
+  return {
+    pintar, piso,
+    get muestras() { return N().muestras; },
+    dpr: d => Math.min(N().dprMax, Math.max(N().dprMin, d)),
+    // Compila todo para el lienzo HDR sin congelar la página.
+    async compilar() {
+      preparar(); const previo = renderer.getRenderTarget(), v = piso.visible; piso.visible = true;
+      renderer.setRenderTarget(hdr);
+      const espera = renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
+      renderer.setRenderTarget(previo); piso.visible = v; await espera;
+    },
+    // Tiempo entre cuadros animados: si se sostiene bajo ~26 por segundo, baja un nivel.
+    medir(s) {
+      if (s > .3) return false; // pausa o pestaña en segundo plano
+      lentos = Math.max(0, lentos + (s > .038 ? 1 : -1));
+      if (lentos < 45 || nivel >= NIVELES.length - 1) return false;
+      lentos = 0; nivel++; return true;
+    }
+  };
+}
 // Modo RGB: atenúa el estudio y anima un arcoíris en el GameMax y los siete ventiladores del gabinete.
-// Derrama su color sobre las piezas cercanas con luces puntuales, hace girar los rotores y
-// suma un halo propio: una pasada a baja resolución con umbral, una cadena de mipmaps y una mezcla aditiva.
-// view.js lo crea con lo que devuelve buildEbox (rgb), le avisa en cada cuadro y le pide el halo al pintar.
-function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo, giraOtro = () => false}) {
+// Derrama su color sobre las piezas cercanas con luces puntuales y hace girar los rotores. El halo lo pinta imagen.js.
+// view.js lo crea con lo que devuelve buildEbox (rgb) y le avisa en cada cuadro.
+function crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBrillo, giraOtro = () => false}) {
   const K_ARGB = 2.1, K_ASPAS = .42, K_GAMMA = 2.35;     // brillo del marco, las aspas opalinas y el aro GameMax
-  const I_ARGB = 2.2e4, I_GAMMA = 1.5e4;                 // candelas en mm: lo que alcanza a la GPU y la RAM
-  const HALO = .6, GIRO = 8.5, GIRO_GABINETE = 50;       // halo y velocidades visuales de los rotores
+  const I_ARGB = 5.2e4, I_GAMMA = 3.4e4;                 // candelas en mm: lo que alcanza a la GPU y la RAM
+  const HALO = .5, GIRO = 8.5, GIRO_GABINETE = 50;       // halo y velocidades visuales de los rotores
   const fasesTiras = [0, .5, .09, .59];                // dos tiras frontales y dos laterales
   const mezclar = (a, b, k) => a + (b - a) * k, suave = k => k * k * (3 - 2 * k);
   const parteDe = m => parts.find(p => p.mats.includes(m));
@@ -3303,8 +3553,8 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
   }
   function aplicarEstudio() {
     const k = suave(mezcla);
-    for (const {l, i} of luces) l.intensity = i * mezclar(1, .12, k) * (1 - penumbra);
-    for (const {m, e} of entornos) m.envMapIntensity = e * mezclar(1, .3, k) * (1 - penumbra * .94);
+    for (const {l, i} of luces) l.intensity = i * mezclar(1, .17, k) * (1 - penumbra);
+    for (const {m, e} of entornos) m.envMapIntensity = e * mezclar(1, .36, k) * (1 - penumbra * .94);
     // Las luces puntuales entran la primera vez: así el modo estudio no paga su costo hasta que se usa.
     if (mezcla > 0) ponerLuces();
   }
@@ -3332,10 +3582,10 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
         for (const [i, offset] of fasesTiras.entries()) iluminar(f.segmentos[i], fase + offset, K_ARGB * .82, k);
         iluminar(f.segmentos[4], fase, 1.65, k);
         tono(tinteAspa, fase + .18);
-        col.copy(tinteAspa).multiplyScalar(.54 * brillo);
+        col.copy(tinteAspa).multiplyScalar(.50 * brillo);
         for (const r of f.aspas) {
           r.base.emissive.copy(r.orig).lerp(col, k);
-          r.material.color.copy(r.color).lerp(tinteAspa, k * .62);
+          r.material.color.copy(r.color).lerp(tinteAspa, k * .9).multiplyScalar(1 - .72 * k); // su propia luz, a 72 mm, no debe lavarlas
         }
         tono(f.luz.color, fase + .12);
         f.luz.intensity = I_ARGB * .57 * k * brillo;
@@ -3397,68 +3647,6 @@ function crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, 
     return anima || mezcla !== meta;
   }
 
-  // ── Halo ───────────────────────────────────────────────────────────────────────────────────────
-  const vert = 'varying vec2 vUv;\nvoid main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
-  const tienda = 'uniform sampler2D tMap;uniform vec2 texel;varying vec2 vUv;\nvec3 m(float x,float y){return texture2D(tMap,vUv+texel*vec2(x,y)).rgb;}\n';
-  const tienda9 = '(m(-1.,-1.)+m(1.,-1.)+m(-1.,1.)+m(1.,1.)+2.*(m(0.,-1.)+m(0.,1.)+m(-1.,0.)+m(1.,0.))+4.*m(0.,0.))*.0625';
-  const pasada = (frag, extra = {}, uniforms = {}) => new T.ShaderMaterial({
-    uniforms: {tMap: {value: null}, texel: {value: new T.Vector2()}, ...uniforms}, vertexShader: vert, fragmentShader: frag,
-    depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false, ...extra});
-  const suma = {blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor};
-  // Umbral suave sobre el promedio de cuatro muestras; se recorta lo muy intenso para que no parpadee.
-  const umbral = pasada(tienda + `uniform float corte,rodilla;
-void main(){
-  vec3 c=min((m(-1.,-1.)+m(1.,-1.)+m(-1.,1.)+m(1.,1.))*.25,vec3(48.));
-  float l=max(c.r,max(c.g,c.b)),s=clamp(l-corte+rodilla,0.,2.*rodilla);s=s*s/(4.*rodilla+1e-4);
-  gl_FragColor=vec4(c*max(s,l-corte)/max(l,1e-4),1.);
-}`, {}, {corte: {value: .95}, rodilla: {value: .45}});
-  const baja = pasada(tienda + 'void main(){gl_FragColor=vec4((m(0.,0.)*4.+m(-1.,-1.)+m(1.,-1.)+m(-1.,1.)+m(1.,1.))*.125,1.);}');
-  const sube = pasada(tienda + 'void main(){gl_FragColor=vec4(' + tienda9 + ',1.);}', suma);
-  // Al lienzo: color premultiplicado y alfa igual al canal más fuerte, para que el halo se vea también
-  // sobre el fondo transparente (el fondo del estudio es CSS, detrás del canvas).
-  const alLienzo = pasada(tienda + `uniform float fuerza;
-void main(){
-  gl_FragColor=vec4(1.-exp(-` + tienda9 + `*fuerza),1.);
-  #include <colorspace_fragment>
-  gl_FragColor.a=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));
-}`, {...suma, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor}, {fuerza: {value: 0}});
-  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), baja); quad.frustumCulled = false;
-  const escenaPasada = new T.Scene(); escenaPasada.add(quad);
-  const orto = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), tam = new T.Vector2();
-  let fuente = null, medida = ''; const mips = [];
-  function preparar() {
-    renderer.getDrawingBufferSize(tam);
-    const k = Math.min(.5, 1100 / Math.max(tam.x, tam.y, 1));
-    const w = Math.max(8, Math.round(tam.x * k)), h = Math.max(8, Math.round(tam.y * k)), id = w + 'x' + h;
-    if (id === medida) return; medida = id;
-    if (fuente) fuente.dispose(); for (const r of mips) r.dispose(); mips.length = 0;
-    fuente = new T.WebGLRenderTarget(w, h, {type: T.HalfFloatType});
-    for (let i = 0, mw = w, mh = h; i < 5; i++) {
-      mw = Math.max(1, mw >> 1); mh = Math.max(1, mh >> 1);
-      mips.push(new T.WebGLRenderTarget(mw, mh, {type: T.HalfFloatType, depthBuffer: false}));
-    }
-  }
-  function aplicar(mat, desde, hacia) {
-    quad.material = mat; mat.uniforms.tMap.value = desde.texture; mat.uniforms.texel.value.set(1 / desde.width, 1 / desde.height);
-    renderer.setRenderTarget(hacia); renderer.render(escenaPasada, orto);
-  }
-  // Se llama después de pintar la escena en el lienzo: la vuelve a pintar en lineal (HDR) a baja
-  // resolución, extrae lo que brilla, lo difumina y lo suma encima.
-  function pintar() {
-    if (mezcla <= 0) return;
-    preparar();
-    const previo = renderer.getRenderTarget(), auto = renderer.autoClear;
-    renderer.autoClear = true;
-    renderer.setRenderTarget(fuente); renderer.render(scene, camera);
-    aplicar(umbral, fuente, mips[0]);
-    for (let i = 1; i < mips.length; i++) aplicar(baja, mips[i - 1], mips[i]);
-    renderer.autoClear = false;
-    for (let i = mips.length - 2; i >= 0; i--) aplicar(sube, mips[i + 1], mips[i]);
-    alLienzo.uniforms.fuerza.value = HALO * suave(mezcla) * brillo;
-    aplicar(alLienzo, mips[0], null);
-    renderer.autoClear = auto; renderer.setRenderTarget(previo);
-  }
-
   return {
     get activo() { return meta === 1; },
     // escalonado: true, o {base, paso, rampa, subida, tiempos} en segundos (subida: lo que tarda en apagarse el estudio).
@@ -3476,21 +3664,10 @@ void main(){
     set brillo(v) { brillo = v; },
     // Suma ya las luces de los ventiladores (apagadas), para que los shaders no se recompilen a mitad de algo.
     prepararLuces: ponerLuces,
-    // El halo pinta la escena en un búfer lineal sin tone mapping: three.js arma otro programa por material
-    // para eso, y compilarlos todos en el primer cuadro del modo RGB congela la imagen un par de segundos.
-    // Esto los compila antes (y las cuatro pasadas del halo), dentro del mismo compileAsync de quien llama.
-    async compilarHalo() {
-      ponerLuces(); preparar();
-      const previo = renderer.getRenderTarget();
-      const espera = [];
-      const c = (esc, cam) => espera.push(renderer.compileAsync ? renderer.compileAsync(esc, cam) : Promise.resolve(renderer.compile(esc, cam)));
-      renderer.setRenderTarget(fuente); c(scene, camera);
-      for (const m of [umbral, baja, sube]) { quad.material = m; renderer.setRenderTarget(mips[0]); c(escenaPasada, orto); }
-      quad.material = alLienzo; renderer.setRenderTarget(null); c(escenaPasada, orto);
-      renderer.setRenderTarget(previo);
-      await Promise.all(espera);
-    },
-    paso, pintar
+    // Cuánto halo suman los LED al revelar la imagen (imagen.js).
+    get halo() { return HALO * suave(mezcla) * brillo; },
+    get nivel() { return suave(mezcla) * Math.min(1, brillo); },
+    paso
   };
 }
 // Modo película: una revelación, no un comercial. Primero el PC aparece como radiografía, pieza por pieza,
@@ -3528,7 +3705,7 @@ const PELICULA_LED = [0, 1.8, 3, 3.6, 4.2, 4.5, 4.8, 5.4];
 // Latidos (desde que despierta): negras 1, 3 y 4 del compás que lleva al ojo.
 const PELICULA_LATIDOS = [.6, 1.8, 2.4];
 
-function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto, emitir, alEstado}) {
+function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto, compilar, emitir, alEstado}) {
   const B = 60 / PELICULA_BPM, BAR = 4 * B, M = PELICULA_T;
   const LADO = [0, 0, 1], ATRAS = [0, 0, -1], ARRIBA = [0, 1, 0];
   const limitar = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -3701,7 +3878,7 @@ void main(){
   }
   const geoP = new T.BufferGeometry();
   geoP.setAttribute('position', new T.BufferAttribute(posP, 3)); geoP.setAttribute('semilla', new T.BufferAttribute(semP, 1));
-  const uP = {tiempo: {value: 0}, escala: {value: 800}, luzPos: {value: new T.Vector3()}, luzDir: {value: new T.Vector3(0, -1, 0)},
+  const uP = {gama: {value: 1}, tiempo: {value: 0}, escala: {value: 800}, luzPos: {value: new T.Vector3()}, luzDir: {value: new T.Vector3(0, -1, 0)},
     cono: {value: .98}, haz: {value: 0}, ambiente: {value: 0}, color: {value: new T.Color(.82, .87, 1)}};
   const polvo = new T.Points(geoP, new T.ShaderMaterial({uniforms: uP, blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false,
     vertexShader: `uniform float tiempo, escala, cono; uniform vec3 luzPos, luzDir; attribute float semilla; varying float vLuz, vS;
@@ -3714,9 +3891,9 @@ void main(){
   gl_PointSize = clamp((.8 + semilla * 1.9) * escala / -mv.z, 1., 14.);
   gl_Position = projectionMatrix * mv;
 }`,
-    fragmentShader: `uniform float haz, ambiente; uniform vec3 color; varying float vLuz, vS;
+    fragmentShader: `uniform float haz, ambiente, gama; uniform vec3 color; varying float vLuz, vS;
 void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
-  float b = (ambiente * (.3 + vS) + vLuz * haz * (.4 + vS)) * a; if (b < .002) discard; gl_FragColor = vec4(color * b, 1.); }`}));
+  float b = (ambiente * (.3 + vS) + vLuz * haz * (.4 + vS)) * a; if (b < .002) discard; gl_FragColor = vec4(pow(color * b, vec3(gama)), 1.); }`}));
   polvo.frustumCulled = false; polvo.visible = false;
   let lucesPuestas = false;
   const tam = new T.Vector2(), adelante = new T.Vector3(), aux = new T.Vector3(), violeta = new T.Color(.78, .66, 1), frio = new T.Color(.82, .87, 1);
@@ -3741,7 +3918,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
     contra.intensity = rim; foco.intensity = foc;
     renderer.getDrawingBufferSize(tam);
     uP.escala.value = tam.y / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
-    uP.tiempo.value = t; uP.ambiente.value = amb; uP.haz.value = foc * .09;
+    uP.tiempo.value = t; uP.gama.value = t < M.corte ? 1 : 2.2; uP.ambiente.value = amb; uP.haz.value = foc * .09;
     uP.luzPos.value.copy(foco.position); uP.luzDir.value.copy(foco.target.position).sub(foco.position).normalize();
     uP.cono.value = Math.cos(foco.angle);
     uP.color.value.copy(t >= M.ignicion ? violeta : frio);
@@ -3827,8 +4004,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
       if (!lucesPuestas) { lucesPuestas = true; scene.add(foco, foco.target, contra, contra.target, polvo); }
       if (modoRgb) modoRgb.prepararLuces();
       polvo.visible = true;
-      const compilar = () => renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
-      try { await compilar(); if (modoRgb && modoRgb.compilarHalo) await modoRgb.compilarHalo(); modoRayos(true); await compilar(); } catch (err) {}
+      try { await compilar(); modoRayos(true); await compilar(); } catch (err) {}
       modoRayos(false); polvo.visible = false;
     },
     iniciar(r) {
@@ -3839,6 +4015,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
     saltar(s) { reloj = null; t = s; }, // para revisar planos sueltos
     // Vista «Rayos X» del visor: el mismo material de bordes, quieto, en el acento de la interfaz.
     get rayos() { return enRayos && !activa; },
+    get radiografia() { return enRayos; },
     rayosX(v) {
       if (activa) return;
       uRx.color.value.copy(v ? mentaRx : azulRx); uRx.fuerza.value = .3;
@@ -5310,18 +5487,18 @@ function mountViewer(T, app) {
   const stage = app.querySelector('.escena-ebox'), canvas = stage.querySelector('canvas');
   let renderer;
   try {
-    renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: 'high-performance'});
+    renderer = new T.WebGLRenderer({canvas, alpha: true, antialias: false, powerPreference: 'high-performance'});
   } catch (err) { return null; }
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
-  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0; renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.NoToneMapping; // el revelado va en imagen.js
+  renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 1, 6500);
   const {root, pieces, rgb} = buildEbox(T); scene.add(root);
 
   // Entorno de estudio en coma flotante: degradados amplios que se reflejan en el metal y el vidrio.
-  const EW = 192, EH = 96, data = new Float32Array(EW * EH * 4);
+  const EW = 1024, EH = 512, data = new Float32Array(EW * EH * 4);
   const boxes = [[-2.02,.65,.66,.60,3.2,[.98,.99,1.0]],[.65,.36,.49,.70,2.7,[1,.96,.91]],[2.68,.47,.20,.7,3.6,[.86,.93,1]],[-.25,1.19,1.1,.15,2.9,[1,1,1]]];
   for (let y = 0; y < EH; y++) for (let x = 0; x < EW; x++) {
     const lon = (x / EW - .5) * Math.PI * 2, lat = (y / EH - .5) * Math.PI;
@@ -5331,6 +5508,14 @@ function mountViewer(T, app) {
       const light = energy * Math.exp(-Math.pow(delta / sw, 6) - Math.pow((lat - b) / sh, 6));
       for (let i = 0; i < 3; i++) color[i] += light * hue[i];
     }
+    // Tiras inclinadas alrededor del equipo: al girar, un brillo diagonal cruza los cristales.
+    const giro = ((lon - lat * .55 - .30) / (Math.PI / 3)); const dt = (giro - Math.round(giro)) * (Math.PI / 3);
+    const tira = Math.exp(-Math.pow(dt / .045, 4)) + Math.exp(-Math.pow((dt - .085) / .014, 2)) * .7;
+    const alto = .95 * tira * Math.exp(-Math.pow((lat - .02) / .42, 6));
+    color[0] += alto * .93; color[1] += alto * .97; color[2] += alto;
+    // Rebote del piso claro del estudio: levanta lo que mira hacia abajo.
+    const rebote = .5 * Math.exp(-Math.pow((lat + 1.25) / .55, 4));
+    color[0] += rebote; color[1] += rebote * 1.02; color[2] += rebote * 1.08;
     data.set([...color, 1], (y * EW + x) * 4);
   }
   const env = new T.DataTexture(data, EW, EH, T.RGBAFormat, T.FloatType);
@@ -5343,6 +5528,7 @@ function mountViewer(T, app) {
   const key = direct(400, 760, 660, 0xfff5e9, 1.75); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, {left: -380, right: 380, top: 380, bottom: -380, near: 150, far: 1700});
   key.shadow.camera.updateProjectionMatrix(); key.shadow.normalBias = .50; key.shadow.bias = -.00018;
+  const imagen = crearImagen(T, {renderer, scene, camera, key});
   direct(-400, 480, 200, 0xdce9ff, .98); direct(240, 380, -540, 0xe3edff, .85);
   direct(-700, 560, -280, 0xc9dcff, .55); // contraluz frío: separa la silueta del fondo oscuro
   const shadeW = 660, shadeH = 400;
@@ -5357,12 +5543,13 @@ function mountViewer(T, app) {
   }
   ctx.putImageData(img, 0, 0);
   const shadow = new T.Mesh(new T.PlaneGeometry(shadeW, shadeH), new T.MeshBasicMaterial({map: new T.CanvasTexture(shadeCanvas), transparent: true, depthWrite: false, toneMapped: false}));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, -.3, 0); scene.add(shadow);
+  shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, -.3, 0); shadow.renderOrder = -4; scene.add(shadow);
 
   // ── Piezas ─────────────────────────────────────────────────────────────────────────────────────
   // Cada pieza recibe copias propias de sus materiales para poder atenuarla o resaltarla sin tocar
   // las demás (model.js comparte materiales entre piezas).
   root.updateMatrixWorld(true);
+  const MICRO = /^(Acero pintado|ABS|Interior|Alphard|Cubierta|Tapas de ranura|Radeon · (placa|carenado|biseles)|GameMax · (cubierta|marco|hombros)|G20A · polímero|Xilence · (carcasa|panel)|Crucial BX500 · plástico|HyperX)/;
   const parts = [], byKey = new Map(), pickables = [], caja = new T.Box3(), copias = new Map(); // copias: material de model.js → sus copias
   for (const [k, group] of Object.entries(pieces)) {
     caja.setFromObject(group);
@@ -5381,7 +5568,12 @@ function mountViewer(T, app) {
         c.onBeforeCompile = shader => {
           shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
 float angulo = 1.0 - clamp(abs(dot(normalize(vViewPosition), normal)),0.0,1.0);
-diffuseColor.a = min(1.0, diffuseColor.a * (${opacidad}));
+diffuseColor.a = min(1.0, diffuseColor.a * (${opacidad}));${acrilico ? '' : `
+// El reflejo del estudio no se atenúa con la transparencia: solo lo que se ve a través.
+// Los paneles grandes se comprimen para que el cristal no se vuelva lechoso.
+vec3 brilloVidrio = reflectedLight.indirectSpecular;
+brilloVidrio /= 1.0 + 14.0 * max(brilloVidrio.r, max(brilloVidrio.g, brilloVidrio.b));
+outgoingLight = totalDiffuse + brilloVidrio / max(diffuseColor.a, .06);`}
 #include <opaque_fragment>`);
         };
       } else if (c.userData.espectroLed) {
@@ -5398,6 +5590,26 @@ vec3 ondaLed = clamp(abs(mod(tonoLed*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0
 vec3 espectro = pow(mix(vec3(.34),ondaLed,.91),vec3(1.7));
 ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
             .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= espectro;');
+        };
+      }
+      else if (c.isMeshStandardMaterial && !c.transparent && !c.map && MICRO.test(c.name)) {
+        // Pintura en polvo y plástico texturado: un relieve de décimas de milímetro y un brillo que varía apenas.
+        // Se desvanece cuando el grano es más chico que un píxel, para que no centellee.
+        c.customProgramCacheKey = () => 'micro';
+        c.onBeforeCompile = shader => {
+          shader.vertexShader = 'varying vec3 vLocal;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvLocal=(modelMatrix*vec4(transformed,1.)).xyz;');
+          shader.fragmentShader = `varying vec3 vLocal;
+float azar3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float ruido3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(azar3(i),azar3(i+vec3(1,0,0)),f.x),mix(azar3(i+vec3(0,1,0)),azar3(i+vec3(1,1,0)),f.x),f.y),
+    mix(mix(azar3(i+vec3(0,0,1)),azar3(i+vec3(1,0,1)),f.x),mix(azar3(i+vec3(0,1,1)),azar3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+` + shader.fragmentShader
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor*=.86+.28*ruido3(vLocal*.045+7.);')
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ float pie=length(fwidth(vLocal)),ver=1.-smoothstep(.08,.28,pie);
+  if(ver>0.){ vec3 q=vLocal*4.2;float h=ruido3(q)+.5*ruido3(q*2.1);
+    vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float det=dot(dx,r1);
+    vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*.016*ver;normal=normalize(abs(det)*normal+g); } }`);
         };
       }
       if (!copias.has(m)) copias.set(m, []); copias.get(m).push(c);
@@ -5431,9 +5643,9 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
   }
 
   const modoRgb = rgb && typeof crearModoRgb === 'function'
-    ? crearModoRgb(T, {renderer, scene, camera, rgb, parts, copias, estudio, quieto, aplicarBrillo, giraOtro: () => !!(modoAire && modoAire.gira)}) : null;
+    ? crearModoRgb(T, {scene, rgb, parts, copias, estudio, quieto, aplicarBrillo, giraOtro: () => !!(modoAire && modoAire.gira)}) : null;
   const modoAire = typeof crearModoAire === 'function' ? crearModoAire(T, {scene, parts, alCambio: d => emitir('aire', d), rotores: rgb ? rgb.rotores : [], quieto}) : null;
-  if (/[?&]depurar/.test(location.search)) { window.__aire = modoAire; window.__escena = {T, root, pieces, scene, camera, renderer}; }
+  if (/[?&]depurar/.test(location.search)) { window.__aire = modoAire; window.__escena = {T, imagen, root, pieces, scene, camera, renderer}; }
 
   // ── Vistas ─────────────────────────────────────────────────────────────────────────────────────
   // t: punto al que mira la cámara · a: giro (yaw) · b: elevación · f/w: alto y ancho que deben caber.
@@ -5498,8 +5710,18 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
   let teclas = {a: 0, b: 0};
   const GIRO_TECLA = {a: 1.55, b: .9};
   // Mientras corre, la película maneja la cámara y las piezas; el puntero y las vistas quedan quietos.
-  const pelicula = typeof crearPelicula === 'function' ? crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto,
+  const pelicula = typeof crearPelicula === 'function' ? crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto, compilar: () => imagen.compilar(),
     emitir: d => emitir('pelicula', d), alEstado: () => emitirEstado()}) : null;
+  // Encendido de la entrada: a oscuras, los ventiladores parten uno por uno y el estudio aparece detrás.
+  let encendido = null;
+  const terminarEncendido = () => { if (encendido) { encendido = null; modoRgb.penumbra = 0; } };
+  const depurar = /[?&]depurar/.test(location.search);
+  // Paralaje: con el mouse, la cámara se inclina apenas hacia el puntero y los brillos corren por el vidrio.
+  const par = {a: 0, b: 0, ma: 0, mb: 0};
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || quieto.matches || depurar || enPelicula()) return;
+    par.ma = -(e.clientX / innerWidth - .5) * .11; par.mb = (e.clientY / innerHeight - .5) * .055; despertar();
+  }, {passive: true});
   const enPelicula = () => !!(pelicula && pelicula.activa);
 
   function volar(destino, ms) {
@@ -5562,26 +5784,33 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
   function encuadrar(W, H) {
     const fw = Math.max(60, W - margen.l - margen.r), fh = Math.max(60, H - margen.t - margen.b);
     const hLibre = Math.max(cam.f, cam.w * fh / fw) / cam.z, h = hLibre * H / fh;
-    const r = h / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2))), ce = Math.cos(cam.b);
-    camera.position.set(cam.t.x + r * Math.sin(cam.a) * ce, cam.t.y + r * Math.sin(cam.b), cam.t.z + r * Math.cos(cam.a) * ce);
+    const r = h / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2))), ca = cam.a + par.a, cb = limitar(cam.b + par.b, -BMAX, BMAX), ce = Math.cos(cb);
+    camera.position.set(cam.t.x + r * Math.sin(ca) * ce, cam.t.y + r * Math.sin(cb), cam.t.z + r * Math.cos(ca) * ce);
     camera.lookAt(cam.t);
     camera.aspect = W / H; camera.near = Math.max(4, r - 900); camera.far = r + 1500;
     camera.setViewOffset(W, H, (margen.r - margen.l) / 2, (margen.b - margen.t) / 2, W, H);
     camera.updateProjectionMatrix();
   }
   let medida = '';
+  // Lo que imagen.js necesita saber del momento: cuánto piso y halo hay, y si es una radiografía (sin revelar).
+  const ambiente = () => {
+    const rx = !!(pelicula && pelicula.radiografia);
+    return {piso: rx ? 0 : chasis ? chasis.alpha : 1, halo: .16 + (modoRgb ? modoRgb.halo : 0), led: modoRgb ? modoRgb.nivel : 0, crudo: rx, contacto: shadow, anima: !muestra};
+  };
+  let muestra = 0, refinando = false; // muestras acumuladas con todo quieto
   function render() {
     const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2), m = W + 'x' + H + '@' + dpr;
+    const dpr = imagen.dpr(window.devicePixelRatio || 1), m = W + 'x' + H + '@' + dpr;
     if (m !== medida) { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); medida = m; }
-    encuadrar(W, H); renderer.render(scene, camera); if (modoRgb) modoRgb.pintar();
+    encuadrar(W, H); imagen.pintar(muestra, ambiente());
   }
 
   // ── Bucle: solo anima mientras hay algo en movimiento ──────────────────────────────────────────
   let raf = 0, ultimo = 0, arrastrando = false, primero = true;
-  function despertar() { if (!raf) raf = requestAnimationFrame(tick); }
+  function despertar() { refinando = false; if (!raf) raf = requestAnimationFrame(tick); }
+  let compilado = depurar; // los shaders se compilan antes del primer cuadro, para que la entrada no salte
   function tick(now) {
-    raf = 0;
+    raf = 0; if (!compilado) return;
     const transcurrido = ultimo ? (now - ultimo) / 1000 : 1 / 60;
     const dt = Math.min(.05, transcurrido);
     ultimo = now;
@@ -5605,6 +5834,16 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
         if (Math.abs(inercia.a) + Math.abs(inercia.b) <= .004) emitir('reposo');
       }
       if (auto) { cam.a += dt * .2; activo = true; }
+    }
+    if (enPelicula()) par.ma = par.mb = 0;
+    for (const [v, m] of [['a', 'ma'], ['b', 'mb']]) {
+      const d = par[m] - par[v]; if (!d) continue;
+      if (Math.abs(d) < .0004) par[v] = par[m]; else { par[v] += d * (1 - Math.exp(-dt * 4)); activo = true; }
+    }
+    if (encendido) {
+      encendido.t += dt; activo = true;
+      modoRgb.penumbra = 1 - suave(limitar((encendido.t - 1.9) / 2.6, 0, 1));
+      if (encendido.t > 4.6) terminarEncendido();
     }
     let sombras = false;
     for (const p of parts) {
@@ -5637,9 +5876,13 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
       if (Math.abs(d) < .5 || quieto.matches) margen[k] = margenMeta[k];
       else { margen[k] += d * (1 - Math.exp(-dt * 7.5)); activo = true; }
     }
+    muestra = activo || !refinando ? 0 : muestra + 1;
+    if (activo && imagen.medir(transcurrido)) medida = '';
     render(); emitir('cuadro');
     if (primero) { primero = false; emitir('listo'); }
-    if (activo) despertar(); else ultimo = 0;
+    if (activo) despertar();
+    else if (muestra < imagen.muestras) { refinando = true; if (!raf) raf = requestAnimationFrame(tick); }
+    else ultimo = 0;
   }
 
   // ── Eventos hacia la interfaz ──────────────────────────────────────────────────────────────────
@@ -5753,9 +5996,24 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
       if (Number.isFinite(a)) cam.a = a; if (Number.isFinite(b)) cam.b = limitar(b, -BMAX, BMAX);
       if (Number.isFinite(z)) cam.z = limitar(z, ZMIN, ZMAX); despertar();
     },
+    // Compila los shaders sin congelar la página; hasta entonces no se pinta nada.
+    async preparar() {
+      if (compilado) return;
+      if (modoRgb) modoRgb.prepararLuces();
+      renderer.setSize(stage.clientWidth || 1, stage.clientHeight || 1, false);
+      try { await imagen.compilar(); } catch (err) {}
+      compilado = true; despertar();
+    },
     intro() {
       if (quieto.matches) return;
       const v = deVista(vistas[vista]);
+      if (modoRgb && !depurar) {
+        // Parte cerca de los ventiladores laterales, a oscuras, y retrocede hasta ver el equipo entero.
+        encendido = {t: 0}; modoRgb.penumbra = 1;
+        modoRgb.set(true, {tiempos: [.35, .8, 1.15, 1.45, 1.7, 1.9, 2.08, 2.22], rampa: .35, subida: .01}); emitirEstado();
+        fijar({...v, t: v.t.clone().add(aux3.set(40, 45, 0)), a: v.a - .62, b: .015, z: v.z * 1.9});
+        vuelo = {from: foto(), to: v, t0: performance.now() + 250, ms: 5200, arco: 0}; despertar(); return;
+      }
       fijar({...v, a: v.a - 1.05, b: v.b + .32, z: v.z * .74});
       vuelo = {from: foto(), to: v, t0: performance.now() + 120, ms: 2300, arco: 0}; despertar();
     },
@@ -5805,7 +6063,7 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
     resaltar(keys) { sobre = new Set((keys || []).filter(k => byKey.has(k))); refrescarBrillo(); },
     elegir(k) { elegida = k && byKey.has(k) ? k : null; refrescarBrillo(); emitirEstado(); },
     setAuto(v) { auto = !!v; if (auto) inercia = {a: 0, b: 0}; despertar(); emitirEstado(); },
-    setRgb(v) { if (!modoRgb) return; modoRgb.set(v); despertar(); emitirEstado(); },
+    setRgb(v) { if (!modoRgb) return; terminarEncendido(); modoRgb.set(v); despertar(); emitirEstado(); },
     setAire(v) { if (!modoAire) return; modoAire.set(v); despertar(); emitirEstado(); },
     aire: modoAire && {
       get ventiladores() { return modoAire.ventiladores; },
@@ -5834,7 +6092,7 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
         vuelo = null; inercia = {a: 0, b: 0}; auto = false; vista = 'closed'; teclas = {a: 0, b: 0};
         // La película guarda las posiciones de reposo al empezar: el equipo tiene que estar armado.
         explosion = explosionMeta = 0; aplicarExplosion(); pelicula.rayosX(false);
-        if (modoRgb) modoRgb.set(false);
+        terminarEncendido(); if (modoRgb) modoRgb.set(false);
         if (modoAire) modoAire.set(false);
         refrescarBrillo(); pelicula.iniciar(reloj); despertar(); emitirEstado();
       },
@@ -5855,13 +6113,13 @@ ${difusor ? 'diffuseColor.rgb *= espectro;' : ''}`)
     },
     capturar(pintarFondo) {
       const W = stage.clientWidth, H = stage.clientHeight, escala = limitar(window.devicePixelRatio || 1, 2, 3);
-      renderer.setPixelRatio(escala); renderer.setSize(W, H, false); encuadrar(W, H); renderer.render(scene, camera);
-      if (modoRgb) modoRgb.pintar();
+      renderer.setPixelRatio(escala); renderer.setSize(W, H, false); 
+      for (let i = 1; i <= 48; i++) { encuadrar(W, H); imagen.pintar(i, {...ambiente(), anima: false}); }
       const out = document.createElement('canvas'); out.width = canvas.width; out.height = canvas.height;
       const g = out.getContext('2d');
       pintarFondo(g, out.width, out.height, escala, (W - margen.r + margen.l) / 2 * escala);
       g.drawImage(canvas, 0, 0);
-      medida = ''; render();
+      medida = ''; muestra = 0; render(); despertar();
       return out;
     }
   };
@@ -6544,7 +6802,11 @@ function mountUI(viewer) {
   // ── Arranque ───────────────────────────────────────────────────────────────────────────────────
   setPanel(false, 'piezas');
   viewer.irA('closed', 0);
-  if (!restaurar(window.openai?.widgetState)) viewer.intro();
+  viewer.preparar().then(() => {
+    if (restaurar(window.openai?.widgetState)) return;
+    app.classList.add('entrada'); viewer.intro();
+    setTimeout(() => app.classList.remove('entrada'), 6500);
+  });
   viewer.on('listo', () => requestAnimationFrame(() => { app.dataset.estado = 'listo'; }));
   viewer.on('perdido', () => {
     poster.hidden = false; canvas.hidden = true; app.dataset.estado = 'respaldo';

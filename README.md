@@ -36,6 +36,8 @@
 
 El modelo se construye por código en three.js, en milímetros. El hardware conserva la geometría que tenía en el EBOX y se desplaza en bloque a su lugar en el Alphard (`PC_OFFSET` en `visor/model.js`). La fuente va acostada en el sótano, con el ventilador hacia el piso. En la jaula de discos, el WD Blue va al centro, el MX100 debajo y el BX500 de 960 GB colgado bajo la cubierta.
 
+La imagen pasa por `visor/imagen.js`: escena en HDR, oclusión ambiental, halo y revelado ACES, con un piso que refleja el equipo y recibe el color de cada ventilador. Con la cámara quieta y luz de estudio acumula 48 muestras para suavizar sombras y bordes, y si el equipo no sostiene la animación baja la calidad solo. Al abrir, los ventiladores se encienden uno por uno; con `?depurar` se omite esa entrada.
+
 Las fuentes están en `visor/`. Después de cambiarlas, regenera `index.html` con:
 
 ```

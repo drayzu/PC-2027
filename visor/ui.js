@@ -673,7 +673,11 @@ function mountUI(viewer) {
   // ── Arranque ───────────────────────────────────────────────────────────────────────────────────
   setPanel(false, 'piezas');
   viewer.irA('closed', 0);
-  if (!restaurar(window.openai?.widgetState)) viewer.intro();
+  viewer.preparar().then(() => {
+    if (restaurar(window.openai?.widgetState)) return;
+    app.classList.add('entrada'); viewer.intro();
+    setTimeout(() => app.classList.remove('entrada'), 6500);
+  });
   viewer.on('listo', () => requestAnimationFrame(() => { app.dataset.estado = 'listo'; }));
   viewer.on('perdido', () => {
     poster.hidden = false; canvas.hidden = true; app.dataset.estado = 'respaldo';

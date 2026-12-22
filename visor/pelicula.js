@@ -33,7 +33,7 @@ const PELICULA_LED = [0, 1.8, 3, 3.6, 4.2, 4.5, 4.8, 5.4];
 // Latidos (desde que despierta): negras 1, 3 y 4 del compás que lleva al ojo.
 const PELICULA_LATIDOS = [.6, 1.8, 2.4];
 
-function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto, emitir, alEstado}) {
+function crearPelicula(T, {parts, byKey, cam, encuadre, aplicarAlfa, modoRgb, renderer, scene, camera, quieto, compilar, emitir, alEstado}) {
   const B = 60 / PELICULA_BPM, BAR = 4 * B, M = PELICULA_T;
   const LADO = [0, 0, 1], ATRAS = [0, 0, -1], ARRIBA = [0, 1, 0];
   const limitar = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -206,7 +206,7 @@ void main(){
   }
   const geoP = new T.BufferGeometry();
   geoP.setAttribute('position', new T.BufferAttribute(posP, 3)); geoP.setAttribute('semilla', new T.BufferAttribute(semP, 1));
-  const uP = {tiempo: {value: 0}, escala: {value: 800}, luzPos: {value: new T.Vector3()}, luzDir: {value: new T.Vector3(0, -1, 0)},
+  const uP = {gama: {value: 1}, tiempo: {value: 0}, escala: {value: 800}, luzPos: {value: new T.Vector3()}, luzDir: {value: new T.Vector3(0, -1, 0)},
     cono: {value: .98}, haz: {value: 0}, ambiente: {value: 0}, color: {value: new T.Color(.82, .87, 1)}};
   const polvo = new T.Points(geoP, new T.ShaderMaterial({uniforms: uP, blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false,
     vertexShader: `uniform float tiempo, escala, cono; uniform vec3 luzPos, luzDir; attribute float semilla; varying float vLuz, vS;
@@ -219,9 +219,9 @@ void main(){
   gl_PointSize = clamp((.8 + semilla * 1.9) * escala / -mv.z, 1., 14.);
   gl_Position = projectionMatrix * mv;
 }`,
-    fragmentShader: `uniform float haz, ambiente; uniform vec3 color; varying float vLuz, vS;
+    fragmentShader: `uniform float haz, ambiente, gama; uniform vec3 color; varying float vLuz, vS;
 void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
-  float b = (ambiente * (.3 + vS) + vLuz * haz * (.4 + vS)) * a; if (b < .002) discard; gl_FragColor = vec4(color * b, 1.); }`}));
+  float b = (ambiente * (.3 + vS) + vLuz * haz * (.4 + vS)) * a; if (b < .002) discard; gl_FragColor = vec4(pow(color * b, vec3(gama)), 1.); }`}));
   polvo.frustumCulled = false; polvo.visible = false;
   let lucesPuestas = false;
   const tam = new T.Vector2(), adelante = new T.Vector3(), aux = new T.Vector3(), violeta = new T.Color(.78, .66, 1), frio = new T.Color(.82, .87, 1);
@@ -246,7 +246,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
     contra.intensity = rim; foco.intensity = foc;
     renderer.getDrawingBufferSize(tam);
     uP.escala.value = tam.y / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
-    uP.tiempo.value = t; uP.ambiente.value = amb; uP.haz.value = foc * .09;
+    uP.tiempo.value = t; uP.gama.value = t < M.corte ? 1 : 2.2; uP.ambiente.value = amb; uP.haz.value = foc * .09;
     uP.luzPos.value.copy(foco.position); uP.luzDir.value.copy(foco.target.position).sub(foco.position).normalize();
     uP.cono.value = Math.cos(foco.angle);
     uP.color.value.copy(t >= M.ignicion ? violeta : frio);
@@ -332,8 +332,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
       if (!lucesPuestas) { lucesPuestas = true; scene.add(foco, foco.target, contra, contra.target, polvo); }
       if (modoRgb) modoRgb.prepararLuces();
       polvo.visible = true;
-      const compilar = () => renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
-      try { await compilar(); if (modoRgb && modoRgb.compilarHalo) await modoRgb.compilarHalo(); modoRayos(true); await compilar(); } catch (err) {}
+      try { await compilar(); modoRayos(true); await compilar(); } catch (err) {}
       modoRayos(false); polvo.visible = false;
     },
     iniciar(r) {
@@ -344,6 +343,7 @@ void main(){ float a = smoothstep(.5, 0., length(gl_PointCoord - .5));
     saltar(s) { reloj = null; t = s; }, // para revisar planos sueltos
     // Vista «Rayos X» del visor: el mismo material de bordes, quieto, en el acento de la interfaz.
     get rayos() { return enRayos && !activa; },
+    get radiografia() { return enRayos; },
     rayosX(v) {
       if (activa) return;
       uRx.color.value.copy(v ? mentaRx : azulRx); uRx.fuerza.value = .3;

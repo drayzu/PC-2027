@@ -364,12 +364,20 @@ li[data-modo=sale] .aire-modo{color:#ffb15c;border-color:rgba(255,177,92,.35);ba
 /* ── Instrumento ─────────────────────────────────────────────────────────────────────────────────
    Capa visual sobre la estructura de arriba: paneles sólidos con borde de 1 px y escuadras en las
    esquinas, rótulos en mono con espaciado, cifras tabulares y un único acento verde agua. */
-/* Fondo: en vez del aura, una retícula técnica que se apaga hacia los bordes, y escuadras en el visor */
+/* Carga: una línea que respira mientras se compilan los shaders */
+.escena-ebox::after{content:"";position:absolute;left:50%;top:50%;width:132px;height:1px;margin-left:-66px;background:linear-gradient(90deg,transparent,var(--acento),transparent) -132px 0/132px 1px no-repeat,rgba(255,255,255,.09);animation:carga 1.3s linear infinite;opacity:0;transition:opacity .4s}
+[data-estado=cargando] .escena-ebox::after{opacity:1}
+[data-estado=listo] .escena-ebox::after,[data-estado=respaldo] .escena-ebox::after{animation:none}
+@keyframes carga{to{background-position:132px 0,0 0}}
+/* Entrada: primero el equipo; el nombre se revela con un barrido de luz y luego aparece la interfaz */
+.entrada .marca{animation:aparece .8s 1.9s var(--suave) both}
+.entrada .marca h1{padding-bottom:.25em;margin-bottom:-.25em;animation:revela 1.7s 2s var(--suave) both;-webkit-mask:linear-gradient(100deg,#000 40%,rgba(0,0,0,0) 60%) 100% 0/260% 100%;mask:linear-gradient(100deg,#000 40%,rgba(0,0,0,0) 60%) 100% 0/260% 100%}
+.entrada :is(.riel,.barra,.dock,.lectura,.ayuda-ebox){animation:aparece .9s 3.3s var(--suave) both}
+@keyframes aparece{from{opacity:0}}
+@keyframes revela{from{-webkit-mask-position:100% 0;mask-position:100% 0;letter-spacing:.06em}to{-webkit-mask-position:0 0;mask-position:0 0}}
+/* Fondo: la luz de la pared del estudio, y escuadras en el visor */
 .aura i{display:none}
-.aura{background:
-  linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px) center/48px 48px,
-  linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px) center/48px 48px;
-  -webkit-mask-image:radial-gradient(70% 70% at var(--cx) 50%,#000 20%,transparent 75%);mask-image:radial-gradient(70% 70% at var(--cx) 50%,#000 20%,transparent 75%)}
+.aura{background:radial-gradient(46% 38% at var(--cx) 40%,rgba(120,146,176,.13),transparent 78%)}
 .velo::before{content:"";position:absolute;inset:calc(12px + var(--sa-t)) calc(12px + var(--sa-r)) calc(12px + var(--sa-b)) calc(12px + var(--sa-l));--k:rgba(255,255,255,.16);--l:14px;
   background:linear-gradient(var(--k),var(--k)) top left/var(--l) 1px,linear-gradient(var(--k),var(--k)) top left/1px var(--l),
     linear-gradient(var(--k),var(--k)) top right/var(--l) 1px,linear-gradient(var(--k),var(--k)) top right/1px var(--l),

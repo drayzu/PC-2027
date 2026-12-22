@@ -12,7 +12,7 @@ const html =
   read('head.html') +
   read('fragment.html') +
   '<script>\n' + read('three.js').trim() + '\n\n</script>\n' +
-  '<script>\n' + ['model.js', 'rgb.js', 'pelicula.js', 'aire.js', 'view.js', 'ui.js'].map(read).join('') + '</script>\n' +
+  '<script>\n' + ['model.js', 'imagen.js', 'rgb.js', 'pelicula.js', 'aire.js', 'view.js', 'ui.js'].map(read).join('') + '</script>\n' +
   '</main></html>';
 writeFileSync(out, html);
 console.log('index.html: ' + Buffer.byteLength(html).toLocaleString('es-CL') + ' bytes');

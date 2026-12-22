@@ -38,7 +38,7 @@ function buildEbox(T) {
   const pcb = material('PCB · máscara de soldadura',0x242a29,.14,.46);
   const chip = material('Encapsulado de silicio',0x292b30,.04,.64);
   const frost = material('Aspas opalinas ARGB',0xf6f8ff,.08,.42,{vertexColors:true, emissive:0x342d43,emissiveIntensity:.19, side:T.DoubleSide});
-  const g20aFrost = material('G20A · aspas opalinas translúcidas',0xe3e6e8,.025,.44,
+  const g20aFrost = material('G20A · aspas opalinas translúcidas',0xa9aeb4,.025,.44,
     {vertexColors:true,transparent:true,opacity:.89,depthWrite:false,envMapIntensity:.46});
   const fanGlass = new T.MeshPhysicalMaterial({color:0x19191d,metalness:.37,roughness:.17,
     clearcoat:.86,clearcoatRoughness:.11,envMapIntensity:.77});
@@ -50,8 +50,8 @@ function buildEbox(T) {
   const gammaShoulder = material('GameMax · hombros moldeados en U',0x1e2023,.024,.57,{envMapIntensity:.38});
   const gammaEar = material('GameMax · orejas y apoyos antivibración',0x2b2c2e,.018,.68,{envMapIntensity:.43});
   const gammaHub = material('GameMax · tapa mate del buje',0x242427,.014,.68,{envMapIntensity:.33});
-  const glass = new T.MeshPhysicalMaterial({color:0x65737e,roughness:.12,clearcoat:.83,
-    clearcoatRoughness:.13,transparent:true,opacity:.112,depthWrite:false,envMapIntensity:.74});
+  const glass = new T.MeshPhysicalMaterial({color:0x3c464e,roughness:.035,clearcoat:0,
+    transparent:true,opacity:.10,depthWrite:false,envMapIntensity:1});
   glass.name = 'Vidrio templado ahumado · 4 mm';
   glass.userData.cristalTemplado=true;
   const glassEdge = material('Canto pulido · gris humo',0x202a2e,.08,.19,{envMapIntensity:.58});
@@ -356,7 +356,7 @@ function buildEbox(T) {
     mesh(g,arco,m,0,0,z).rotation.z=angulo;
   }
   function rotorTrail(rot,radius){
-    const trail=material('Barrido óptico de las aspas',0xe0e3e6,.025,.53,
+    const trail=material('Barrido óptico de las aspas',0x54575a,.025,.53,
       {map:bladeTrail,vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,envMapIntensity:.42});
     trail.userData.barridoAspas=true;
     trail.userData.espectroLed=true;
